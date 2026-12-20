@@ -150,7 +150,7 @@ export function gateReason(
       case 'judge':
         return 'No code judge is configured on this server.'
       case 'search':
-        return 'This server cannot search the library — no embedding model.'
+        return 'This server cannot search the library. It has no embedding model.'
     }
   }
   if (capsProblem) return `${capsProblem} Nothing is wrong with your setup — try again in a moment.`

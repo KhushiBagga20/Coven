@@ -248,13 +248,13 @@ export function LivePet({
               exit={{ opacity: 0, y: -6, scale: 0.9 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               /* Wraps onto a second line rather than running past its edge. */
-              className="relative w-max max-w-[min(13rem,calc(100vw-1.25rem))] text-balance rounded-2xl bg-white px-3.5 py-2 text-[0.82rem] font-semibold leading-snug text-[#2a1f2f] shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]"
+              className="relative w-max max-w-[min(13rem,calc(100vw-1.25rem))] text-balance rounded-2xl bg-white px-3.5 py-2 text-[0.95rem] font-semibold leading-snug text-[#2a1f2f]"
             >
               {bubble.text}
-              {bubble.who && <span className="block text-[0.66rem] font-medium text-[#8a7690]">{bubble.who}</span>}
+              {bubble.who && <span className="block text-[0.95rem] font-medium text-[#8a7690]">{bubble.who}</span>}
               <span
                 className={cn(
-                  'absolute size-3 rotate-45 bg-white',
+                  'absolute size-4.5 rotate-45 bg-white',
                   bubbleSide === 'top' ? '-bottom-1 -translate-x-1/2' : bubbleSide === 'left' ? '-right-1 top-1/2 -translate-y-1/2' : '-left-1 top-1/2 -translate-y-1/2',
                 )}
                 /* The tail keeps pointing at the pet when the bubble slides. */
@@ -363,7 +363,7 @@ export function LivePet({
           animate={carried ? { y: -6, rotate: [-6, 6, -6] } : grooving ? { y: [0, -5, 0], rotate: [-3, 3, -3] } : { y: 0, rotate: 0 }}
           transition={carried || grooving ? { repeat: Infinity, duration: carried ? 0.7 : 0.9, ease: 'easeInOut' } : { duration: 0.3 }}
         >
-          <PetArt species={pet.species} expression={face} look={gaze} mouth={level} bump={bump} bumpKind={bumpKind} className="size-full drop-shadow-[0_18px_30px_rgba(0,0,0,.35)]" />
+          <PetArt species={pet.species} expression={face} look={gaze} mouth={level} bump={bump} bumpKind={bumpKind} className="size-full drop-" />
         </motion.div>
       </motion.button>
       )}

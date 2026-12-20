@@ -54,6 +54,16 @@
         "npx vite --port 5173 --strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "press",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--config",
+        "tools/press/vite.config.ts"
+      ],
+      "port": 5190
     }
   ]
 }

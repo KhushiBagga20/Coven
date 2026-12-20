@@ -49,7 +49,7 @@ describe('poses', () => {
   })
 
   it('sits people down', () => {
-    expect(jointsAt({ pose: 1, idle: 0, time: 0, seated: true }).hipY).toBeCloseTo(SEAT + 0.12)
+    expect(jointsAt({ pose: 1, idle: 0, time: 0, seated: true }).hipY).toBeCloseTo(SEAT + 0.09)
     expect(jointsAt({ pose: 1, idle: 0, time: 0 }).hipY).toBeCloseTo(STAND)
   })
 })

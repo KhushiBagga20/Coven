@@ -41,22 +41,10 @@ export function Mobius({ tone = 'night', size = 200, className }: { tone?: Mobiu
   )
 }
 
-const MOODS = {
-  app: { tone: 'day', ground: 'bg-peri text-ink', line: 'Finding your coat…', size: 'min(58vmin, 22rem)' },
-  room: { tone: 'night', ground: 'bg-void text-chalk', line: 'Pulling up a chair…', size: 'min(52vmin, 19rem)' },
-  studio: { tone: 'day', ground: 'bg-lavender text-ink', line: 'Opening the wardrobe…', size: 'min(46vmin, 17rem)' },
-  game: { tone: 'board', ground: 'text-chalk', line: 'Setting out the pieces…', size: 'min(46vmin, 17rem)' },
-  content: { tone: 'night', ground: 'text-current', line: 'One moment…', size: '7.5rem' },
-} as const satisfies Record<string, { tone: MobiusTone; ground: string; line: string; size: string }>
+const LINES = { app: 'Finding your coat', room: 'Pulling up a chair', studio: 'Opening the wardrobe', game: 'Setting out the pieces', content: 'One moment' } as const
 
-export function CovenLoader({
-  mood = 'content',
-  line,
-  tone,
-  screen = false,
-  className,
-}: {
-  mood?: keyof typeof MOODS
+export function CovenLoader({ mood = 'content', line, tone = 'day', screen = false, className }: {
+  mood?: keyof typeof LINES
   /** What is actually being waited for, when it is worth saying. */
   line?: ReactNode
   tone?: MobiusTone
@@ -64,11 +52,11 @@ export function CovenLoader({
   screen?: boolean
   className?: string
 }) {
-  const look = MOODS[mood]
+  const small = mood === 'content'
   return (
-    <div role="status" aria-live="polite" className={cn('flex flex-col items-center justify-center gap-1', look.ground, screen ? 'fixed inset-0 z-[150]' : 'h-full min-h-40 w-full', className)}>
-      <Mobius tone={tone ?? look.tone} size={look.size} />
-      <p className={cn(mood === 'content' ? 'text-[0.9rem] font-medium opacity-80' : 'font-poster text-[clamp(1.25rem,3vw,1.75rem)]')}>{line ?? look.line}</p>
+    <div role="status" aria-live="polite" className={cn('flex flex-col items-center justify-center gap-3 text-center', screen ? 'fixed inset-0 z-[150] bg-void' : 'h-full min-h-52 w-full', className)}>
+      <Mobius tone={tone} size={small ? '7rem' : 'min(44vmin, 17rem)'} />
+      <p className={small ? 'text-mist' : 'title title-m'}>{line ?? LINES[mood]}</p>
     </div>
   )
 }

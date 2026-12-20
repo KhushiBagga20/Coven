@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, MonitorPlay } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 
 import { formatTime, type WatchItem } from '@/features/watch/types'
 
@@ -43,46 +43,11 @@ export function ExternalBeacon({
   const counting = playing && now < 3
 
   return (
-    <div data-lenis-prevent className="absolute inset-0 flex flex-col items-center overflow-auto bg-[radial-gradient(ellipse_at_top,#492630,#17151a_68%)] p-4 sm:p-7">
-      <div className="my-auto flex w-full min-w-0 max-w-lg shrink-0 flex-col items-center text-center">
-        <span className="hidden size-12 sm:grid place-items-center rounded-full bg-signal/15 text-signal-bright ring-1 ring-inset ring-signal/30">
-          <MonitorPlay aria-hidden className="size-6" />
-        </span>
-
-        <p className="text-[0.7rem] sm:mt-5 uppercase tracking-[0.2em] text-dusk">
-          Synced clock · plays in your own tab
-        </p>
-
-        {counting ? (
-          <p
-            key={Math.ceil(3 - now)}
-            className="mt-4 sm:mt-8 animate-[fade-up_0.4s_ease-out] font-display text-[5rem] font-semibold leading-none text-signal-bright"
-          >
-            {Math.max(1, Math.ceil(3 - now))}
-          </p>
-        ) : (
-          <p className="mt-4 sm:mt-8 font-mono text-[3rem] font-semibold leading-none tabular-nums text-chalk">
-            {formatTime(Math.max(0, now))}
-          </p>
-        )}
-
-        <p className="mt-3 sm:mt-6 max-w-md text-[0.9rem] leading-relaxed text-mist">
-          {playing
-            ? 'The room is counting together. Match this timestamp in your player and you are all on the same frame.'
-            : 'Everyone open it in their own tab, then press play here to start the count together.'}
-        </p>
-
-        {link && (
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="mt-3 sm:mt-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-[0.85rem] text-chalk transition-colors duration-300 hover:border-white/30 hover:bg-white/[0.09]"
-          >
-            Open in a new tab
-            <ExternalLink aria-hidden className="size-3.5" />
-          </a>
-        )}
+    <div data-lenis-prevent className="absolute inset-0 flex overflow-auto bg-ultra p-6 text-card sm:p-12">
+      <div className="my-auto">
+        <p className="title tabular-nums text-[clamp(4.5rem,17vw,13rem)] leading-[0.9]" aria-live={counting ? 'assertive' : undefined}>{counting ? Math.max(1, Math.ceil(3 - now)) : formatTime(Math.max(0, now))}</p>
+        <p className="mt-5 max-w-[44ch] text-[1.15rem]">{playing ? 'This is where everyone is. Match it in your own player.' : 'Open it in your own tab, then press play here and everyone counts in together.'}</p>
+        {link && <a href={link} target="_blank" rel="noreferrer noopener" className="btn mt-7 border-card bg-card text-press">Open it <ExternalLink aria-hidden className="size-4.5" /></a>}
       </div>
     </div>
   )

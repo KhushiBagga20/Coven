@@ -1,6 +1,6 @@
 import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useRef } from 'react'
-import { MicOff, PictureInPicture2, VideoOff, WifiOff } from 'lucide-react'
+import { MicOff, PictureInPicture2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -44,7 +44,7 @@ export function CallTile({
   const live = stream && !cameraOff && !failed && !poppedOut
 
   return (
-    <div className="group/tile relative aspect-[4/3] overflow-hidden rounded-card bg-deep ring-1 ring-inset ring-white/[0.08]">
+    <div className="group relative aspect-[4/3] overflow-hidden rounded-[0.9rem] border-[1.5px] border-chalk bg-sky text-press">
       <video
         ref={video}
         autoPlay
@@ -60,51 +60,13 @@ export function CallTile({
           !live && 'invisible',
         )}
       />
-
-      {poppedOut && (
-        <div className="absolute inset-0 grid place-items-center bg-white/[0.03]">
-          <span className="flex flex-col items-center gap-1.5 px-2 text-center">
-            <PictureInPicture2 aria-hidden className="size-4 text-dusk" />
-            <span className="text-[0.6rem] leading-tight text-dusk">Floating</span>
-          </span>
+      {!live && (
+        <div className="absolute inset-0 grid place-items-center text-center">
+          {poppedOut ? <span className="font-semibold">In its own window</span> : failed ? <span className="px-3 font-semibold">Couldn’t connect</span> : <FaceOf id={personId} className="size-16" />}
         </div>
       )}
-
-      {!live && !poppedOut && (
-        <div className="absolute inset-0 grid place-items-center">
-          {failed ? (
-            <span className="flex flex-col items-center gap-1.5 px-2 text-center">
-              <WifiOff aria-hidden className="size-4 text-signal-bright" />
-              <span className="text-[0.62rem] leading-tight text-signal-bright">
-                Couldn't connect
-              </span>
-            </span>
-          ) : (
-            <FaceOf id={personId} className="size-14" />
-          )}
-        </div>
-      )}
-
-      {onPopOut && !poppedOut && (
-        <button
-          type="button"
-          onClick={onPopOut}
-          aria-label={`Float ${isSelf ? 'your' : name + "'s"} video`}
-          className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-chalk opacity-0 backdrop-blur-sm transition-all duration-200 hover:bg-black/85 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-signal group-hover/tile:opacity-100"
-        >
-          <PictureInPicture2 aria-hidden className="size-3" />
-        </button>
-      )}
-
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/80 to-transparent px-2 pb-1.5 pt-4">
-        <span className="min-w-0 flex-1 truncate text-[0.68rem] font-medium text-chalk">
-          {isSelf ? 'You' : name}
-        </span>
-        {muted && <MicOff aria-label="Muted" className="size-3 shrink-0 text-signal-bright" />}
-        {cameraOff && !failed && (
-          <VideoOff aria-label="Camera off" className="size-3 shrink-0 text-mist" />
-        )}
-      </div>
+      {onPopOut && !poppedOut && <button type="button" onClick={onPopOut} aria-label={`Float ${isSelf ? 'your' : `${name}’s`} video`} title="Float it" className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-press text-paper opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"><PictureInPicture2 aria-hidden className="size-4" /></button>}
+      <span className="absolute bottom-1.5 left-1.5 flex max-w-[calc(100%-0.75rem)] items-center gap-1.5 rounded-full bg-press px-2.5 text-[0.92rem] font-semibold text-paper"><span className="truncate">{isSelf ? 'You' : name}</span>{muted && <MicOff aria-label="Muted" className="size-3.5 shrink-0" />}</span>
     </div>
   )
 }

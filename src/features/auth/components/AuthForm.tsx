@@ -11,7 +11,7 @@ type AuthFormProps = {
 
 const COPY = {
   signin: {
-    title: 'You’re back!',
+    title: 'Good to see you',
     lead: 'Your spaces are exactly as you left them.',
     action: 'Sign in',
     busy: 'Signing in…',
@@ -34,7 +34,7 @@ const COPY = {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <span id={id} role="alert" className="mt-1.5 block px-2 text-[0.9rem] font-medium text-rose-deep">
+    <span id={id} role="alert" className="mt-1.5 block px-2 text-[0.9rem] font-medium text-signal-bright">
       {message}
     </span>
   )
@@ -74,34 +74,34 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   }
 
   return (
-    <div className="day w-full max-w-md rounded-panel bg-paper p-7 shadow-[0.9rem_0.9rem_0_0_rgb(27_32_80/0.24)] md:p-10">
-      <h1 className="font-poster text-[clamp(2.3rem,6vw,3.3rem)]">
+    <div className="w-full">
+      <h1 className="title title-l">
         {copy.title}
       </h1>
-      <p className="mt-2 text-[1.05rem] text-ink-soft">{copy.lead}</p>
+      <p className="mt-4 text-[1.1rem] text-mist">{copy.lead}</p>
 
       {/* `noValidate`: our own messages, under each box, instead of the browser's pop-ups. */}
-      <form onSubmit={handleSubmit} noValidate className="mt-7 flex flex-col gap-3">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         {mode === 'signup' && (
           <label>
-            <span className="sr-only">Your name</span>
+            <span className="mb-1.5 block font-semibold">Your name</span>
             <input
               value={name}
               onChange={(event) => edit('name', setName)(event.target.value)}
-              placeholder="Your name"
+              placeholder="What friends call you"
               autoComplete="name"
               required
               maxLength={40}
               aria-invalid={!!problems.name}
               aria-describedby={problems.name ? 'name-error' : undefined}
-              className="field min-h-14"
+              className="field"
             />
             <FieldError id="name-error" message={problems.name} />
           </label>
         )}
 
         <label>
-          <span className="sr-only">Email</span>
+          <span className="mb-1.5 block font-semibold">Email</span>
           <input
             type="email"
             value={email}
@@ -111,13 +111,13 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
             required
             aria-invalid={!!problems.email}
             aria-describedby={problems.email ? 'email-error' : undefined}
-            className="field min-h-14"
+            className="field"
           />
           <FieldError id="email-error" message={problems.email} />
         </label>
 
         <label>
-          <span className="sr-only">Password</span>
+          <span className="mb-1.5 block font-semibold">Password</span>
           <input
             type="password"
             value={password}
@@ -128,25 +128,25 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
             minLength={8}
             aria-invalid={!!problems.password}
             aria-describedby={problems.password ? 'password-error' : undefined}
-            className="field min-h-14"
+            className="field"
           />
           <FieldError id="password-error" message={problems.password} />
         </label>
 
         {error && (
-          <p role="alert" className="text-[0.95rem] font-medium text-rose-deep">
+          <p role="alert" className="text-[0.95rem] font-medium text-signal-bright">
             {error}
           </p>
         )}
 
-        <Button type="submit" size="lg" className="mt-3 w-full" disabled={busy}>
+        <Button type="submit" size="lg" className="btn-blue mt-2 w-full" disabled={busy}>
           {busy ? copy.busy : copy.action}
         </Button>
       </form>
 
-      <p className="mt-7 text-ink-soft">
+      <p className="mt-7 text-mist">
         {copy.altText}{' '}
-        <Link to={copy.altHref} className="font-semibold text-ink underline decoration-2 underline-offset-4">
+        <Link to={copy.altHref} className="link text-chalk">
           {copy.altLabel}
         </Link>
       </p>

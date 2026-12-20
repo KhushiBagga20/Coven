@@ -4,13 +4,11 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Header } from '@/components/layout/Header'
 import { CovenLoader } from '@/components/mobius/Mobius'
-import { LiquidGlassFilter } from '@/components/layout/LiquidGlassFilter'
 import { UploadChip } from '@/features/watch/UploadChip'
 import { SignInPage, SignUpPage } from '@/pages/AuthPages'
 import { InvitePage } from '@/pages/InvitePage'
 import { LandingPage } from '@/pages/LandingPage'
 import { RequireAuth } from '@/pages/RequireAuth'
-import { useLiquidPointer } from '@/hooks/useLiquidPointer'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -34,8 +32,6 @@ const CommonsPage = lazyChunk(() => import('@/pages/club/CommonsPage'))
 const OUTSIDE = ['/', '/signin', '/signup']
 
 export default function App() {
-  /* One listener for every liquid-glass control on the page. */
-  useLiquidPointer()
   const { pathname } = useLocation()
 
   /* Inside a space is one fixed screen with controls at every edge: nothing
@@ -52,7 +48,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-svh">
-      <LiquidGlassFilter />
       {OUTSIDE.includes(pathname) && <Header />}
 
       {/*
@@ -66,16 +61,16 @@ export default function App() {
         fallback={(error, reset) => (
           <div className="grid min-h-svh place-items-center p-6">
             <div className="max-w-sm text-center">
-              <h1 className="font-display text-[1.4rem] font-semibold text-chalk">
+              <h1 className="title title-l">
                 Something broke on this screen
               </h1>
-              <p className="mt-2 text-[0.9rem] leading-relaxed text-mist">
+              <p className="mt-4 text-mist">
                 {error.message || 'An unexpected error stopped the page from rendering.'}
               </p>
               <button
                 type="button"
                 onClick={reset}
-                className="mt-5 rounded-full bg-chalk px-4 py-2.5 text-[0.85rem] font-medium text-void"
+                className="btn btn-ink mt-6"
               >
                 Try again
               </button>

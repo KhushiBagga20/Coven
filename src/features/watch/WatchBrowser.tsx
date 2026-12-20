@@ -1,20 +1,16 @@
-import { Piece } from '@/components/coven/Pieces'
-import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Film, FolderOpen, Link2, ListVideo, Play, Search, Upload } from 'lucide-react'
+import { Play, Search, Upload } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Print } from '@/components/coven/Print'
+import { CovenLoader } from '@/components/mobius/Mobius'
+import { Spinner } from '@/components/mobius/Spinner'
 import * as watchApi from '@/features/watch/api'
 import { PosterCard, PosterGrid } from '@/features/watch/PosterCard'
 import { QueuePanel } from '@/features/watch/QueuePanel'
 import { StreamingHub } from '@/features/watch/StreamingHub'
 import { startUpload, useUpload } from '@/features/watch/uploadJobs'
-import { formatTime, type LibraryEntry, type QueueItem, type ResolvedSource, type SearchResult, type WatchItem } from '@/features/watch/types'
+import type { LibraryEntry, QueueItem, ResolvedSource, SearchResult, WatchItem } from '@/features/watch/types'
 import { apiUrl } from '@/lib/config'
-
-export type WatchSection = 'library' | 'search' | 'streaming' | 'queue'
-
-const SOURCE_LABELS = { file: 'Server video', youtube: 'YouTube', external: 'Synced countdown' }
 
 function formatBytes(bytes: number) {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`
@@ -29,28 +25,24 @@ function fromLibrary(entry: LibraryEntry): ResolvedSource {
   }
 }
 
-function Empty({ icon: Icon, title, children }: { icon: typeof Film; title: string; children?: React.ReactNode }) {
-  return (
-    <div className="watch-empty">
-      <Icon aria-hidden />
-      <div><p>{title}</p>{children && <div>{children}</div>}</div>
-    </div>
-  )
-}
-
+/**
+ * Choosing what to watch.
+ *
+ * One page: a box that takes a search or a link, what the server already has,
+ * and what's lined up beside it the whole time. The streaming services are a
+ * second page because they work differently: everyone plays their own copy.
+ */
 export function WatchBrowser({
-  roomId, section, visible, canSearch, queue, current, playing,
-  ready, onSection, onQueued, onQueueChange, onPlayQueued, onResume,
+  roomId, visible, canSearch, queue, current, playing,
+  ready, onQueued, onQueueChange, onPlayQueued, onResume,
 }: {
   roomId: string
-  section: WatchSection
   visible: boolean
   canSearch: boolean
   queue: QueueItem[]
   current: WatchItem | null
   playing: boolean
   ready: boolean
-  onSection: (section: WatchSection) => void
   onQueued: (queued: watchApi.Queued, playNow: boolean) => void
   onQueueChange: (items: QueueItem[]) => void
   onPlayQueued: (item: QueueItem) => void
@@ -59,9 +51,11 @@ export function WatchBrowser({
   const [library, setLibrary] = useState<LibraryEntry[] | null>(null)
   const [libraryError, setLibraryError] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
+  /* What we have and what YouTube has, or the services that need a subscription. */
+  const [place, setPlace] = useState<'videos' | 'services'>('videos')
   const [query, setQuery] = useState('')
   const [libraryFilter, setLibraryFilter] = useState('')
-  const [streamInput, setStreamInput] = useState('')
+  const [other, setOther] = useState('')
   const [results, setResults] = useState<SearchResult[] | null>(null)
   const [pending, setPending] = useState<ResolvedSource | null>(null)
   const [pendingDelete, setPendingDelete] = useState<LibraryEntry | null>(null)
@@ -74,12 +68,11 @@ export function WatchBrowser({
   const progress = sending?.status === 'sending' && sending.roomId === roomId ? sending.fraction : null
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const filePicker = useRef<HTMLInputElement>(null)
-  const scroll = useRef<HTMLDivElement>(null)
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const deleteTrigger = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    if (!visible || section !== 'library') return
+    if (!visible) return
     let active = true
     setLibraryError(null)
     watchApi.fetchLibrary(roomId)
@@ -88,13 +81,7 @@ export function WatchBrowser({
         if (active) setLibraryError(error instanceof Error ? error.message : 'Could not load the server library.')
       })
     return () => { active = false }
-  }, [roomId, section, visible, refresh])
-
-  useEffect(() => {
-    scroll.current?.scrollTo(0, 0)
-    setMessage(null)
-    setPending(null)
-  }, [section])
+  }, [roomId, visible, refresh])
 
   useEffect(() => {
     if (pendingDelete) deleteDialog.current?.showModal()
@@ -122,7 +109,7 @@ export function WatchBrowser({
   async function add(item: ResolvedSource, playNow: boolean, next = false) {
     const queued = await watchApi.addToQueue(roomId, item, { next })
     onQueued(queued, playNow)
-    if (!playNow) setMessage({ text: next ? `Playing next: ${item.title}` : `Added to Up next: ${item.title}`, error: false })
+    if (!playNow) setMessage({ text: next ? `${item.title} is on next.` : `${item.title} is lined up.`, error: false })
   }
 
   function choose(item: ResolvedSource, playNow: boolean, next = false) {
@@ -133,10 +120,10 @@ export function WatchBrowser({
     void perform(item.ref, () => add(item, playNow, next), 'Could not add this video.')
   }
 
-  function submit(value: string, mode: 'search' | 'streaming') {
+  function submit(value: string, mode: 'search' | 'other') {
     value = value.trim()
     if (!value) return
-    const resolve = mode === 'streaming' || /^https?:\/\//i.test(value) || /^[\w-]{11}$/.test(value)
+    const resolve = mode === 'other' || /^https?:\/\//i.test(value) || /^[\w-]{11}$/.test(value)
     void perform(mode, async () => {
       setPending(null)
       if (resolve) {
@@ -163,10 +150,6 @@ export function WatchBrowser({
     }, 'Could not upload this video.')
   }
 
-  const next = queue[queue.findIndex((entry) => entry.id === current?.id) + 1]
-  const featuredFile = library?.find((entry) => entry.playable && entry.thumbnail)
-    ?? library?.find((entry) => entry.playable)
-  const featured = current ?? next ?? (featuredFile ? fromLibrary(featuredFile) : null)
   const filtered = library?.filter((entry) => entry.title.toLowerCase().includes(libraryFilter.trim().toLowerCase()))
   const disabled = action !== null || !ready || sending?.status === 'sending'
 
@@ -190,172 +173,121 @@ export function WatchBrowser({
   }
 
   return (
-    <div ref={scroll} hidden={!visible} className="watch-catalog" data-lenis-prevent>
+    <div hidden={!visible} className="absolute inset-0 overflow-y-auto overscroll-contain" data-lenis-prevent>
       <input ref={filePicker} type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden
         onChange={(event) => { upload(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
 
-      {section === 'library' && (
-        <section className={featured ? 'watch-feature' : 'watch-feature is-bare'} aria-label={current ? 'Now playing' : 'Watch'}>
-          {featured?.thumbnail && <img className="watch-feature-art" src={apiUrl(featured.thumbnail)} alt="" />}
-          {!featured && (
-            <svg className="watch-feature-scene" viewBox="0 0 520 330" aria-hidden>
-              <rect x="60" y="24" width="400" height="240" rx="30" fill="var(--color-plum)" />
-              <rect x="82" y="46" width="356" height="196" rx="18" fill="var(--color-butter)" />
-              <path d="M226 106L306 146L226 186Z" fill="var(--color-plum)" strokeLinejoin="round" stroke="var(--color-plum)" strokeWidth="14" />
-              {(['cobalt', 'cream', 'teal', 'rose'] as const).map((tone, i) => <Piece key={tone} kind="pawn" x={96 + i * 106} y={338} tone={tone} scale={1.05} shadow={false} />)}
-            </svg>
-          )}
-          <div className="watch-feature-copy">
-            <div className="watch-feature-label">
-              <span className={current && playing ? 'is-live' : ''} />
-              {current ? (playing ? 'Now playing' : 'Paused in the room') : next ? 'Up next' : featured ? 'From the server' : 'Watch together'}
+      <div className="sheet grid min-h-full gap-x-12 pb-14 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 pt-8 lg:pt-12">
+          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <h2 className="title title-l">What are we watching?</h2>
+            <div className="flex gap-2" role="group" aria-label="Where to look">
+              <button type="button" className="choice" aria-pressed={place === 'videos'} onClick={() => setPlace('videos')}>Videos</button>
+              <button type="button" className="choice" aria-pressed={place === 'services'} onClick={() => setPlace('services')}>Streaming services</button>
             </div>
-            <h1 title={featured?.title}>{featured?.title ?? 'Pick something to watch'}</h1>
-            <p>{featured ? [SOURCE_LABELS[featured.source], featured.duration ? formatTime(featured.duration) : null].filter(Boolean).join(' · ') : 'Choose a server video, search YouTube, or open a streaming link.'}</p>
-            <div className="watch-feature-actions">
-              {featured ? (
-                <button type="button" className="watch-primary" disabled={!current && disabled} onClick={() => {
-                  if (current) onResume()
-                  else if (next) onPlayQueued(next)
-                  else choose(featured, true)
-                }}>
-                  <Play aria-hidden /> {current ? 'Return to player' : 'Play for everyone'}
-                </button>
-              ) : (
-                <button type="button" className="watch-primary" onClick={() => onSection('search')}>
-                  <Search aria-hidden /> {canSearch ? 'Search videos' : 'Open a video link'}
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+          </header>
 
-      {section === 'streaming' && <StreamingHub key={roomId} roomId={roomId} current={current} ready={ready} visible={visible} />}
-
-      <section className={section === 'streaming' ? 'stream-paste watch-shelf' : 'watch-shelf'} aria-labelledby="watch-shelf-heading">
-        <header className="watch-shelf-heading">
-          <div>
-            <h2 id="watch-shelf-heading">{section === 'library' ? 'On the server' : section === 'search' ? 'Search & links' : section === 'streaming' ? 'Have a streaming link?' : 'Up next'}</h2>
-            {section === 'library' && library && <p>{library.length} {library.length === 1 ? 'video' : 'videos'}</p>}
-          </div>
-          {section === 'library' && (
-            <div className="watch-shelf-actions">
-              {!!library?.length && (
-                <label className="watch-field watch-filter">
-                  <Search aria-hidden />
-                  <input type="search" aria-label="Filter server videos" placeholder="Find a video" value={libraryFilter}
-                    onChange={(event) => setLibraryFilter(event.target.value)} />
-                </label>
-              )}
-              <button type="button" className="watch-secondary" onClick={() => filePicker.current?.click()} disabled={disabled}>
-                {progress === null ? <Upload aria-hidden /> : <Spinner aria-hidden />}
-                {progress === null ? 'Upload video' : `Uploading ${Math.round(progress * 100)}%`}
-              </button>
-            </div>
-          )}
-        </header>
-
-        {message && <p className="watch-notice" role={message.error ? 'alert' : 'status'}>{message.text}</p>}
-
-        {section === 'library' && (
-          <>
-            {libraryError && <div className="watch-notice" role="alert">{libraryError} <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button></div>}
-            {!library && !libraryError && (
-              <div className="watch-skeleton" role="status" aria-label="Loading server videos">
-                {[0, 1, 2, 3].map((key) => <div key={key} />)}
+          {message && <p className={message.error ? 'mt-5 font-medium text-signal-bright' : 'mt-5 font-medium'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+          {pending && (
+            <div className="mt-5 rounded-[1.1rem] border-[1.5px] border-chalk bg-deep p-5">
+              <p>{pending.note}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className="btn btn-blue" disabled={disabled} onClick={() => {
+                  void perform(pending.ref, async () => { await add(pending, true); setPending(null) }, 'Could not start the countdown.')
+                }}>Start a countdown</button>
+                <button type="button" className="btn" onClick={() => setPending(null)}>Never mind</button>
               </div>
-            )}
-            {library?.length === 0 && !libraryError && <Empty icon={FolderOpen} title="The server library is empty">Upload a video to make it available to the room.</Empty>}
-            {!!library?.length && filtered?.length === 0 && <Empty icon={Search} title="No matching videos">Try a different title.</Empty>}
-            {!!filtered?.length && (
-              <PosterGrid>
-                {filtered.map((entry) => renderCard(fromLibrary(entry), {
-                  subtitle: entry.hls ? `${formatBytes(entry.bytes)} · Streaming` : formatBytes(entry.bytes),
-                  playable: entry.playable,
-                  reason: !entry.playable ? 'This file format can’t play in a browser' : !entry.fastStart && !entry.hls ? 'May take longer to start' : undefined,
-                }, entry))}
-              </PosterGrid>
-            )}
-          </>
-        )}
+            </div>
+          )}
 
-        {(section === 'search' || section === 'streaming') && (
-          <>
-            <form className="watch-form" onSubmit={(event) => { event.preventDefault(); submit(section === 'search' ? query : streamInput, section) }}>
-              <label className="watch-field">
-                {section === 'search' ? <Search aria-hidden /> : <Link2 aria-hidden />}
-                <input
-                  key={section} value={section === 'search' ? query : streamInput}
-                  onChange={(event) => (section === 'search' ? setQuery : setStreamInput)(event.target.value)}
-                  aria-label={section === 'streaming' ? 'Streaming link or title' : canSearch ? 'Search YouTube or paste a video link' : 'Video link'}
-                  placeholder={section === 'streaming' ? 'Paste a streaming link or enter a title' : canSearch ? 'Search YouTube or paste a video link' : 'Paste a YouTube or direct video link'}
-                  spellCheck={false} autoComplete="off"
-                />
-              </label>
-              <button type="submit" className="watch-primary" disabled={disabled || !(section === 'search' ? query : streamInput).trim()}>
-                {action === section ? <Spinner aria-hidden /> : null}
-                {section === 'search' && canSearch ? 'Search' : 'Open'}
-              </button>
-            </form>
-            {pending && (
-              <div className="watch-notice">
-                <p>{pending.note}</p>
-                <div className="watch-feature-actions">
-                  <button type="button" className="watch-primary" disabled={disabled} onClick={() => {
-                    void perform(pending.ref, async () => { await add(pending, true); setPending(null) }, 'Could not start the countdown.')
-                  }}>Start countdown</button>
-                  <button type="button" className="watch-secondary" onClick={() => setPending(null)}>Cancel</button>
+          {place === 'videos' ? (
+            <>
+              <form className="mt-7 flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); submit(query, 'search') }}>
+                <input className="field min-h-14 text-[1.1rem]" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={canSearch ? 'Search YouTube, or paste a video link' : 'Paste a video link'} placeholder={canSearch ? 'Search YouTube, or paste a link' : 'Paste a YouTube link, or a link to a video file'} spellCheck={false} autoComplete="off" />
+                <button type="submit" className="btn btn-blue min-h-14 max-sm:w-14 max-sm:px-0" disabled={disabled || !query.trim()}>{action === 'search' ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Open'}</span></button>
+              </form>
+
+              {results && (
+                <section aria-label="Search results" className="mt-10">
+                  <div className="mb-5 flex items-baseline justify-between gap-4"><h3 className="title title-m">On YouTube</h3><button type="button" className="link" onClick={() => setResults(null)}>Clear</button></div>
+                  {results.length === 0 ? <p className="text-mist">Nothing by that name. Try fewer words.</p> : <PosterGrid>{results.map((result) => renderCard({ source: 'youtube', ref: result.id, title: result.title, thumbnail: result.thumbnail, duration: null }, { subtitle: result.channel }))}</PosterGrid>}
+                </section>
+              )}
+
+              <section aria-labelledby="ours" className="mt-10">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h3 id="ours" className="title title-m">Your own videos</h3>
+                  <div className="flex gap-2">
+                    {(library?.length ?? 0) > 6 && <input type="search" className="field min-h-10 w-44 rounded-full py-1" aria-label="Find one of your videos" placeholder="Find one" value={libraryFilter} onChange={(event) => setLibraryFilter(event.target.value)} />}
+                    <button type="button" className="btn btn-small" onClick={() => filePicker.current?.click()} disabled={disabled}>{progress === null ? <Upload aria-hidden className="size-4.5" /> : <Spinner aria-hidden className="size-4.5" />}{progress === null ? 'Upload' : `${Math.round(progress * 100)}%`}</button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </>
-        )}
+                {libraryError && <p className="font-medium text-signal-bright" role="alert">{libraryError} <button type="button" className="link" onClick={() => setRefresh((value) => value + 1)}>Try again</button></p>}
+                {!library && !libraryError && <CovenLoader line="Fetching your videos" />}
+                {library?.length === 0 && !libraryError && (
+                  <div className="grid items-center gap-x-10 gap-y-5 sm:grid-cols-[1.2fr_1fr]">
+                    <Print name="do-watch" className="aspect-[16/10]" eager />
+                    <p className="max-w-[36ch] text-[1.1rem] text-mist">Upload a film and it plays for everyone here, in step, straight from this server.</p>
+                  </div>
+                )}
+                {!!library?.length && filtered?.length === 0 && <p className="text-mist">None by that name.</p>}
+                {!!filtered?.length && (
+                  <PosterGrid>
+                    {filtered.map((entry) => renderCard(fromLibrary(entry), {
+                      subtitle: formatBytes(entry.bytes),
+                      playable: entry.playable,
+                      reason: !entry.playable ? 'Browsers can’t play this kind of file' : !entry.fastStart && !entry.hls ? 'May take a moment to start' : undefined,
+                    }, entry))}
+                  </PosterGrid>
+                )}
+              </section>
+            </>
+          ) : (
+            <>
+              <StreamingHub key={roomId} roomId={roomId} current={current} ready={ready} visible={visible} />
+              <section aria-labelledby="other" className="hair mt-12 pt-8">
+                <h3 id="other" className="title title-m">Somewhere else entirely?</h3>
+                <p className="mt-2 max-w-[56ch] text-mist">Type what it’s called, or paste its link. Everyone opens it themselves, and you all press play on the same count of three.</p>
+                <form className="mt-5 flex max-w-2xl gap-2" onSubmit={(event) => { event.preventDefault(); submit(other, 'other') }}>
+                  <input className="field" value={other} onChange={(event) => setOther(event.target.value)} aria-label="A title or a link" placeholder="A title or a link" spellCheck={false} autoComplete="off" />
+                  <button type="submit" className="btn" disabled={disabled || !other.trim()}>{action === 'other' && <Spinner aria-hidden className="size-5" />}Count us in</button>
+                </form>
+              </section>
+            </>
+          )}
+        </div>
 
-        {section === 'search' && (
-          <>
-            {action === 'search' && <p className="watch-notice" role="status">Looking up your video…</p>}
-            {action !== 'search' && results?.length === 0 && <Empty icon={Search} title="No videos found">Try a different search.</Empty>}
-            {!!results?.length && <PosterGrid>{results.map((result) => renderCard({
-              source: 'youtube', ref: result.id, title: result.title, thumbnail: result.thumbnail, duration: null,
-            }, { subtitle: result.channel }))}</PosterGrid>}
-            {results === null && !action && !pending && <Empty icon={Link2} title={canSearch ? 'Find a video on YouTube' : 'Open a video by link'}>
-              {canSearch ? 'Search by title or paste a YouTube or direct video link.' : 'Paste a YouTube link or a direct link to a video file.'}
-            </Empty>}
-          </>
-        )}
+        <aside aria-label="Up next" className="min-w-0 pt-10 xl:border-l xl:border-line xl:pl-8 xl:pt-12">
+          {current && (
+            <div className="mb-8">
+              <button type="button" onClick={onResume} className="night group block w-full overflow-hidden rounded-[1.1rem] border-[1.5px] border-chalk bg-void text-left text-chalk">
+                {current.thumbnail && <img src={apiUrl(current.thumbnail)} alt="" className="aspect-video w-full object-cover" />}
+                <span className="block p-4"><span className="block text-mist">{playing ? 'On now' : 'Paused'}</span><span className="title title-s line-clamp-2 pb-0.5">{current.title}</span><span className="mt-3 flex items-center gap-2 font-semibold"><Play aria-hidden className="size-4 fill-current" /> Back to it</span></span>
+              </button>
+            </div>
+          )}
+          <h3 className="title title-m rule pt-4">Up next</h3>
+          <QueuePanel roomId={roomId} items={queue} nowPlayingId={current?.id ?? null} disabled={!ready} onQueueChange={onQueueChange} onPlayNow={(item) => item.id === current?.id ? onResume() : onPlayQueued(item)} />
+        </aside>
+      </div>
 
-        {section === 'queue' && (
-          <QueuePanel
-            roomId={roomId} items={queue} nowPlayingId={current?.id ?? null} disabled={!ready}
-            onQueueChange={onQueueChange} onPlayNow={(item) => item.id === current?.id ? onResume() : onPlayQueued(item)}
-            onBrowse={() => onSection('library')}
-          />
-        )}
-        {section === 'library' && !!next && current && (
-          <button type="button" className="watch-queue-link" onClick={() => onSection('queue')}>
-            <ListVideo aria-hidden /> <span>Up next <strong>{next.title}</strong></span><ArrowUpRight aria-hidden />
-          </button>
-        )}
-      </section>
-
-      <dialog ref={deleteDialog} className="watch-dialog" aria-labelledby="watch-delete-title" onCancel={(event) => {
+      <dialog ref={deleteDialog} className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-7 text-chalk backdrop:bg-press/60" aria-labelledby="watch-delete-title" onCancel={(event) => {
         event.preventDefault()
         if (action !== 'delete') setPendingDelete(null)
       }}>
         {pendingDelete && <>
-          <h3 id="watch-delete-title">Delete this server video?</h3>
-          <p>{pendingDelete.title} will be removed from the server{pendingDelete.hls ? ' along with its streamed copy' : ''}. This can’t be undone.</p>
-          {message?.error && <p role="alert">{message.text}</p>}
-          <div className="watch-feature-actions">
-            <Button type="button" flat autoFocus disabled={action === 'delete'} onClick={() => setPendingDelete(null)}>Keep it</Button>
-            <button type="button" className="watch-secondary" disabled={disabled} onClick={() => {
+          <h3 id="watch-delete-title" className="title title-m">Delete this video?</h3>
+          <p className="mt-3 text-mist">{pendingDelete.title} will be gone from the server for everyone. You can’t undo it.</p>
+          {message?.error && <p role="alert" className="mt-3 font-medium text-signal-bright">{message.text}</p>}
+          <div className="mt-7 flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn" autoFocus disabled={action === 'delete'} onClick={() => setPendingDelete(null)}>Keep it</button>
+            <button type="button" className="btn btn-ink" disabled={disabled} onClick={() => {
               void perform('delete', async () => {
                 await watchApi.deleteFromLibrary(roomId, pendingDelete.file)
                 setLibrary((items) => items?.filter((entry) => entry.file !== pendingDelete.file) ?? null)
                 setPendingDelete(null)
               }, 'Could not delete this video.')
-            }}>{action === 'delete' ? 'Deleting…' : 'Delete video'}</button>
+            }}>{action === 'delete' ? 'Deleting' : 'Delete it'}</button>
           </div>
         </>}
       </dialog>

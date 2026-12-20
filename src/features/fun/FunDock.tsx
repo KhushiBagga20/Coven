@@ -1,7 +1,7 @@
 import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Sparkles } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { EMOTES, QUICK_EMOTES, THROWABLES, TOYS, throwById } from '@/features/fun/catalog'
 import { describe } from '@/features/fun/describe'
@@ -13,15 +13,8 @@ type Person = { id: string; name: string }
 type Tab = 'emotes' | 'throw' | 'toys'
 
 /**
- * The way into the fun: one button beside Voice, opening a small panel.
- *
- * One button rather than three because of where it lives. The bottom-left
- * cluster is held to a single line so it can never grow up into the
- * nameplates, and the room chip already truncates to make room for Voice —
- * three more buttons there would squeeze the room's own name to nothing.
- *
- * The everyday emotes are also on the number keys, so the panel is for
- * browsing; once you know them, 1–9 is faster than any button.
+ * Reacting across the table: the four everyday emotes, and everything else
+ * behind "More". The first nine are also on the number keys.
  */
 export function FunDock({
   others,
@@ -102,207 +95,51 @@ export function FunDock({
   /* What a screen reader hears: the latest thing that happened, politely. */
   const latest = events.at(-1)
 
+  const square = 'grid aspect-square place-items-center rounded-[0.9rem] transition-colors hover:bg-elevated active:scale-95'
+  const row = 'flex w-full items-center gap-3.5 rounded-[0.9rem] px-3 py-2.5 text-left font-semibold hover:bg-elevated'
   return (
     <div className="pointer-events-auto relative">
-      <span className="sr-only" role="status" aria-live="polite">
-        {latest ? describe(latest, youId) : ''}
-      </span>
-
-      <button
-        ref={button}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className={cn(
-          'glass-pill-ink group flex items-center gap-3 rounded-full py-2 pl-2 pr-5 outline-none',
-          'transition-[border-color,box-shadow] duration-500 ease-glass',
-          'hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-signal',
-          open && 'border-white/30',
-        )}
-      >
-        <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-mist ring-1 ring-inset ring-white/15 transition-colors group-hover:text-chalk">
-          <Sparkles aria-hidden className="size-4" />
-        </span>
-        <span className="min-w-0 text-left">
-          <span className="block font-display text-[0.85rem] font-semibold tracking-[-0.01em] text-chalk">Fun</span>
-          <span className="hidden truncate whitespace-nowrap text-[0.68rem] text-mist xl:block">Emotes · throw · toys</span>
-        </span>
-      </button>
+      <span className="sr-only" role="status" aria-live="polite">{latest ? describe(latest, youId) : ''}</span>
+      <div className="flex items-center rounded-full border-[1.5px] border-press bg-card p-1 text-press">
+        {QUICK_EMOTES.slice(0, 4).map((emote, i) => <button key={emote.id} type="button" onClick={() => onEmote(emote.id)} title={`${emote.label}, or press ${i + 1}`} aria-label={emote.label} className="grid size-11 place-items-center rounded-full text-[1.45rem] transition-transform hover:-translate-y-1 active:scale-90 max-[380px]:last-of-type:hidden"><span aria-hidden>{emote.glyph}</span></button>)}
+        <button ref={button} type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" className={cn('flex min-h-11 items-center gap-1.5 rounded-full pl-3.5 pr-4 font-semibold', open ? 'bg-press text-paper' : 'hover:bg-press/10')}><Plus aria-hidden className={cn('size-5 transition-transform', open && 'rotate-45')} /> More</button>
+      </div>
 
       <AnimatePresence>
         {open && (
-          <motion.div
-            ref={panel}
-            role="dialog"
-            aria-label="Fun"
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            className="glass-pill-ink absolute bottom-[calc(100%+0.75rem)] left-0 w-[min(23rem,calc(100vw-3rem))] origin-bottom-left rounded-[1.4rem] p-3 shadow-[0_30px_80px_-30px_rgba(0,0,0,.85)]"
-          >
-            <div role="tablist" aria-label="Kind" className="mb-3 grid grid-cols-3 gap-1 rounded-full bg-white/5 p-1">
-              {(['emotes', 'throw', 'toys'] as const).map((key) => (
-                <button
-                  key={key}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === key}
-                  onClick={() => {
-                    setTab(key)
-                    setItem(null)
-                  }}
-                  className={cn(
-                    'rounded-full py-1.5 text-[0.78rem] font-semibold capitalize outline-none transition-colors',
-                    'focus-visible:outline-2 focus-visible:outline-signal',
-                    tab === key ? 'bg-white/15 text-chalk' : 'text-mist hover:text-chalk',
-                  )}
-                >
-                  {key}
-                </button>
-              ))}
+          <motion.div ref={panel} role="dialog" aria-label="Emotes, things to throw, and toys" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="absolute bottom-[calc(100%+0.6rem)] left-0 w-[min(24rem,calc(100vw-2rem))] rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-3.5">
+            <div role="tablist" aria-label="Kind" className="mb-3 flex gap-1.5">
+              {([['emotes', 'Emotes'], ['throw', 'Throw'], ['toys', 'Toys']] as const).map(([key, label]) => <button key={key} role="tab" type="button" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { setTab(key); setItem(null) }} className="choice min-h-10">{label}</button>)}
             </div>
 
             {tab === 'emotes' && (
               <>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {EMOTES.map((emote, i) => (
-                    <button
-                      key={emote.id}
-                      type="button"
-                      onClick={() => onEmote(emote.id)}
-                      title={emote.label}
-                      aria-label={`${emote.label}${i < 9 ? ` (key ${i + 1})` : ''}`}
-                      className="group/e relative grid aspect-square place-items-center rounded-2xl bg-white/[0.04] text-[1.9rem] outline-none transition-[transform,background-color] duration-200 hover:scale-[1.06] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal active:scale-95"
-                    >
-                      <span aria-hidden>{emote.glyph}</span>
-                      {i < 9 && (
-                        <span aria-hidden className="absolute right-1.5 top-1 text-[0.6rem] font-semibold tabular-nums text-dusk">
-                          {i + 1}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2.5 px-1 text-[0.7rem] text-dusk">Tip: press 1–9 anywhere in the room.</p>
+                <div className="grid grid-cols-5 gap-1">{EMOTES.map((emote, i) => <button key={emote.id} type="button" onClick={() => onEmote(emote.id)} title={emote.label} aria-label={`${emote.label}${i < 9 ? `, key ${i + 1}` : ''}`} className={cn(square, 'text-[2rem]')}><span aria-hidden>{emote.glyph}</span></button>)}</div>
+                <p className="mt-2 px-1 text-mist max-sm:hidden">Keys 1 to 9 do the first nine.</p>
               </>
             )}
 
-            {tab === 'throw' &&
-              (others.length === 0 ? (
-                <p className="px-2 py-6 text-center text-[0.82rem] leading-relaxed text-mist">
-                  Nobody here to throw things at yet.
-                  <br />
-                  Share the room code and wait for someone to walk in.
-                </p>
-              ) : item ? (
-                <div>
-                  <p className="mb-2 px-1 text-[0.78rem] text-mist">
-                    Throw the {throwById(item)?.label.toLowerCase()} at…
-                  </p>
-                  <div className="flex flex-col gap-1">
-                    {others.map((person) => (
-                      <button
-                        key={person.id}
-                        type="button"
-                        onClick={() => {
-                          onThrow(person.id, item)
-                          setItem(null)
-                        }}
-                        className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-3 py-2.5 text-left text-[0.9rem] font-semibold text-chalk outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal"
-                      >
-                        <FaceOf id={person.id} className="size-9" />
-                        {person.name}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setItem(null)}
-                    className="mt-2 px-1 text-[0.75rem] text-dusk underline-offset-2 hover:text-mist hover:underline"
-                  >
-                    ← Pick something else
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {THROWABLES.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => throwItem(t.id)}
-                        title={t.label}
-                        aria-label={`Throw ${t.label.toLowerCase()}${others.length === 1 ? ` at ${others[0]!.name}` : ''}`}
-                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.04] outline-none transition-[transform,background-color] duration-200 hover:scale-[1.06] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal active:scale-95"
-                      >
-                        <span className="grid h-8 place-items-center">
-                          <ThrowArt def={t} size={27} />
-                        </span>
-                        <span aria-hidden className="text-[0.6rem] font-medium text-dusk">
-                          {t.label.split(' ').at(-1)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  {others.length === 1 && (
-                    <p className="mt-2.5 px-1 text-[0.7rem] text-dusk">Lands on {others[0]!.name}.</p>
-                  )}
-                </>
-              ))}
+            {tab === 'throw' && (others.length === 0 ? <p className="px-1 py-3 text-mist">Nobody here to throw things at yet.</p> : item ? (
+              <div>
+                <p className="mb-1 px-1 text-mist">Throw the {throwById(item)?.label.toLowerCase()} at</p>
+                {others.map((person) => <button key={person.id} type="button" onClick={() => { onThrow(person.id, item); setItem(null) }} className={row}><FaceOf id={person.id} className="size-10" />{person.name}</button>)}
+                <button type="button" onClick={() => setItem(null)} className="link mt-2 px-1">Throw something else</button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-1">{THROWABLES.map((t) => <button key={t.id} type="button" onClick={() => throwItem(t.id)} title={t.label} aria-label={`Throw ${t.label.toLowerCase()}${others.length === 1 ? ` at ${others[0]!.name}` : ''}`} className={square}><ThrowArt def={t} size={34} /></button>)}</div>
+            ))}
 
             {tab === 'toys' && (
-              <div className="flex flex-col gap-1">
-                {TOYS.map((toy) =>
-                  toy.id === 'eightball' ? (
-                    <form
-                      key={toy.id}
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        onToy('eightball', { question })
-                        setQuestion('')
-                      }}
-                      className="flex items-center gap-2 rounded-2xl bg-white/[0.04] p-2 pl-3"
-                    >
-                      <span aria-hidden className="text-[1.5rem]">
-                        {toy.glyph}
-                      </span>
-                      <label className="sr-only" htmlFor="eightball-q">
-                        Ask the magic 8-ball a yes or no question
-                      </label>
-                      <input
-                        id="eightball-q"
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                        maxLength={140}
-                        placeholder="Ask the 8-ball…"
-                        className="min-w-0 flex-1 bg-transparent text-[0.88rem] text-chalk placeholder:text-dusk focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded-full bg-white/12 px-3 py-1.5 text-[0.75rem] font-semibold text-chalk outline-none transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-signal"
-                      >
-                        Shake
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      key={toy.id}
-                      type="button"
-                      onClick={() => onToy(toy.id, toy.id === 'dice' ? { count: 2 } : {})}
-                      className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-3 py-2.5 text-left outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal"
-                    >
-                      <span aria-hidden className="text-[1.5rem] leading-none">
-                        {toy.glyph}
-                      </span>
-                      <span>
-                        <span className="block text-[0.88rem] font-semibold text-chalk">{toy.label}</span>
-                        <span className="block text-[0.7rem] text-dusk">{toy.hint}</span>
-                      </span>
-                    </button>
-                  ),
-                )}
+              <div>
+                {TOYS.map((toy) => toy.id === 'eightball' ? (
+                  <form key={toy.id} onSubmit={(event) => { event.preventDefault(); onToy('eightball', { question }); setQuestion('') }} className="flex items-center gap-2.5 px-3 py-2">
+                    <span aria-hidden className="text-[1.6rem]">{toy.glyph}</span>
+                    <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={140} aria-label="Ask the magic 8-ball a yes or no question" placeholder="Ask the 8-ball" className="field min-h-11" />
+                    <button type="submit" className="btn btn-small">Shake</button>
+                  </form>
+                ) : (
+                  <button key={toy.id} type="button" onClick={() => onToy(toy.id, toy.id === 'dice' ? { count: 2 } : {})} className={row}><span aria-hidden className="text-[1.6rem] leading-none">{toy.glyph}</span><span>{toy.label}<span className="block font-normal text-mist">{toy.hint}</span></span></button>
+                ))}
               </div>
             )}
           </motion.div>

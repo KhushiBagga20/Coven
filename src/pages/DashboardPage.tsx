@@ -1,36 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { dashboardPath } from '@/lib/routes'
+import { dashboardPath, inviteLink } from '@/lib/routes'
 
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { AnimatePresence, motion } from 'framer-motion'
-import { House, LogOut, MessagesSquare, Settings2, Users } from 'lucide-react'
-
+import { AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/features/auth/AuthContext'
-import { ActivityStage } from '@/features/dashboard/hub/ActivityStage'
 import { ACTIVITIES, type ActivityId } from '@/features/dashboard/hub/activities'
 import { CharacterParty, type HubMember } from '@/features/dashboard/hub/CharacterParty'
 import { FunDock } from '@/features/fun/FunDock'
 import { FunLayer } from '@/features/fun/FunLayer'
 import { PetCorner } from '@/features/pet/PetCorner'
 import { useFun } from '@/features/fun/useFun'
-import { HubDrawer } from '@/features/dashboard/hub/HubDrawer'
-import { HubDock } from '@/features/dashboard/hub/HubDock'
-import { HubRail, type RailItem } from '@/features/dashboard/hub/HubRail'
 import { MusicLoaded } from '@/features/dashboard/hub/useMusicLoaded'
-import { HubSettings } from '@/features/dashboard/hub/HubSettings'
-import { RoomSettings } from '@/features/dashboard/components/RoomSettings'
-import { RoomList } from '@/features/dashboard/hub/RoomList'
-import { RoomSign } from '@/features/dashboard/hub/RoomSign'
 import { findTheme } from '@/features/dashboard/hub/themes'
 import { usePreferences } from '@/features/dashboard/hub/usePreferences'
-import { VoiceButton } from '@/features/dashboard/hub/VoiceButton'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { StageFailed } from '@/features/dashboard/hub/StageFailed'
 import { MusicDock } from '@/features/music/MusicDock'
 import { MusicProvider } from '@/features/music/MusicProvider'
 import { MusicStage } from '@/features/music/MusicStage'
-import { CallInvite } from '@/features/room-panel/CallInvite'
 import { RoomPanel, PANEL_MIN_REM, PANEL_WIDTH_REM } from '@/features/room-panel/RoomPanel'
 import { useChat } from '@/features/room-panel/useChat'
 import { CallAudio } from '@/features/room-panel/CallAudio'
@@ -38,27 +26,26 @@ import { FloatingCall } from '@/features/room-panel/FloatingCall'
 import { ExtensionBridge } from '@/features/watch/ExtensionBridge'
 import { useMeshCall } from '@/features/room-panel/useMeshCall'
 import { useWatchPulse } from '@/features/watch/useWatchPulse'
-import { WatchInvite } from '@/features/watch/WatchInvite'
+import { Invitation } from '@/features/space/Invitation'
 import { GamesStage } from '@/features/games/GamesStage'
 import { StudyStage } from '@/features/study/StudyStage'
 import { WatchStage } from '@/features/watch/WatchStage'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { noteAvatars } from '@/features/avatar/known'
 import { noteVisit } from '@/features/club/visits'
+import { SpaceBar, type SpacePanel } from '@/features/space/SpaceBar'
+import { SpaceSheets } from '@/features/space/SpaceSheets'
 import { usePresence, type Present } from '@/features/rooms/usePresence'
 import { usePresenceWatch } from '@/features/rooms/usePresenceWatch'
 import { useRooms } from '@/features/rooms/useRooms'
-import { useEntrance } from '@/features/transition/EntranceContext'
 import { usePointerTilt } from '@/hooks/usePointerTilt'
 import { characterFor } from '@/lib/characters'
 import { cn } from '@/lib/utils'
 
-const EASE = [0.16, 1, 0.3, 1] as const
 
 /** How many people stand in the scene before the rest are only a count. */
-const MAX_ON_STAGE = 5
+const MAX_ON_STAGE = 6
 
-type Panel = 'rooms' | 'settings' | 'room'
 
 /**
  * The hub.
@@ -72,7 +59,6 @@ type Panel = 'rooms' | 'settings' | 'room'
  */
 export function DashboardPage() {
   const { user } = useAuth()
-  const { phase } = useEntrance()
   const { rooms, loading, error, join, update: updateRoom, setOnline } = useRooms()
   const { preferences, update } = usePreferences(user?.id)
   const tilt = usePointerTilt()
@@ -93,16 +79,8 @@ export function DashboardPage() {
   /* The room and the activity come from the path: /dashboard/:roomId/:activity */
   const { roomId, activity: activityParam } = useParams()
   const [params] = useSearchParams()
-  const [panel, setPanel] = useState<Panel | null>(null)
+  const [panel, setPanel] = useState<SpacePanel | null>(null)
   const [sideOpen, setSideOpen] = useState(false)
-  /** Where the music page should open from — the box of whatever summoned it. */
-  const [musicOrigin, setMusicOrigin] = useState<DOMRect | null>(null)
-  /** Same, for the watch page. */
-  const [watchOrigin, setWatchOrigin] = useState<DOMRect | null>(null)
-  /** Same, for the games page. */
-  const [gamesOrigin, setGamesOrigin] = useState<DOMRect | null>(null)
-  const [studyOrigin, setStudyOrigin] = useState<DOMRect | null>(null)
-
   const activeRoomId = roomId ?? null
   /* Validated rather than cast — the address is user-editable, and an
      unknown id would otherwise be handed straight to `findActivity`. */
@@ -236,13 +214,6 @@ export function DashboardPage() {
     }
   }, [])
   const inset = sideOpen && sideBySide ? panelRem : 0
-  /* Mirrors MusicDock's own rule for showing itself on the hub. */
-  /* On a phone an activity is the whole screen, and its own controls sit at the
-     bottom — Mafia's Deal, Wordle's keyboard. The dock floating over them hid
-     exactly those, so there it waits on the hub; the music keeps playing. */
-  const phone = useMediaQuery('(max-width: 640px)')
-  const musicDockShown = musicLoaded && activity !== 'music' && activity !== 'watch' && !fightActive && !leftMusic && !(phone && activity !== null)
-
   /*
    * Presence follows the room you are *standing in*, not every room you belong
    * to.
@@ -369,14 +340,12 @@ export function DashboardPage() {
   /* Every table, tile and queue in here can now find a face from an id. */
   noteAvatars(everyone.map(({ id, character }) => ({ id, avatar: character.avatar })))
 
-  /* Who stands in the scene: the first few, with you in the middle of your
-     own party rather than at one end. */
+  /* Who stands in the scene: the first few, with you first, so you take the
+     seat that faces out. */
   const party = useMemo<HubMember[]>(() => {
     const [you, ...others] = everyone
     if (!you) return []
-    const line = others.slice(0, MAX_ON_STAGE - 1)
-    line.splice(Math.floor(line.length / 2), 0, you)
-    return line
+    return [you, ...others.slice(0, MAX_ON_STAGE - 1)]
   }, [everyone])
 
   /* Watching is a room event, not a private toggle — the hub has to know a
@@ -390,232 +359,90 @@ export function DashboardPage() {
     [party],
   )
 
-  const leftItems: RailItem[] = ACTIVITIES.map((entry) => ({
-    key: entry.id,
-    label: entry.label,
-    hint: entry.id === 'watch' && watch.viewers.length > 0 ? `${watch.viewers.length} watching` : entry.hint,
-    icon: entry.icon,
-    active: activity === entry.id,
-    live: entry.id === 'watch' && watch.viewers.length > 0,
-    /* Each page opens out of the control that summoned it. */
-    onClick: (from) => {
-      if (entry.id === 'music') setMusicOrigin(from ?? null)
-      if (entry.id === 'watch') setWatchOrigin(from ?? null)
-      if (entry.id === 'games') setGamesOrigin(from ?? null)
-      if (entry.id === 'study') setStudyOrigin(from ?? null)
-      setActivity(entry.id)
-    },
-  }))
+  const phone = useMediaQuery('(max-width: 899px)')
+  /* The music goes on when you leave its page. Not on a phone in an activity,
+     where the screen is the activity's and its own controls sit where this would. */
+  const musicDockShown = musicLoaded && activity !== 'music' && activity !== 'watch' && !fightActive && !leftMusic && !(phone && activity !== null)
 
-  const rightItems: RailItem[] = [
-    ...(activeRoom
-      ? [
-          {
-            key: 'talk',
-            label: 'Chat & call',
-            short: 'Chat',
-            hint:
-              call.othersOnCall > 0
-                ? `${call.othersOnCall} on the call`
-                : chat.unread > 0
-                  ? `${chat.unread} new`
-                  : 'Talk to the room',
-            icon: MessagesSquare,
-            active: sideOpen,
-            live: call.othersOnCall > 0 || chat.unread > 0,
-            badge: chat.unread,
-            onClick: () => setSideOpen((open) => !open),
-          } satisfies RailItem,
-        ]
-      : []),
-    ...(activeRoom
-      ? [
-          {
-            key: 'room',
-            label: 'This space',
-            short: 'Space',
-            hint: activeRoom.ownerId === user?.id ? 'Name, privacy, code' : 'Who’s here, the code',
-            icon: House,
-            onClick: () => setPanel('room'),
-          } satisfies RailItem,
-        ]
-      : []),
-    {
-      key: 'rooms',
-      label: activeRoom ? 'Switch space' : 'Your spaces',
-      short: activeRoom ? 'Switch' : 'Rooms',
-      hint: activeRoom ? 'Somewhere else' : 'Everywhere you belong',
-      icon: Users,
-      onClick: () => setPanel('rooms'),
-    },
-    {
-      key: 'settings',
-      label: 'Settings',
-      hint: 'You, and the light',
-      icon: Settings2,
-      onClick: () => setPanel('settings'),
-    },
-    ...(activeRoom
-      ? [
-          {
-            key: 'leave',
-            label: 'Leave',
-            hint: 'Back home',
-            icon: LogOut,
-            danger: true,
-            /* Leaving clears the activity too — see `setActiveRoomId`. */
-            onClick: () => setActiveRoomId(null),
-          } satisfies RailItem,
-        ]
-      : []),
-  ]
+  if (!activeRoom) return <CovenLoader screen mood="room" />
 
-  /* How much of each side the controls take, so the table is framed between them. */
-  const wide = useMediaQuery('(min-width: 1024px)')
-  const clear = wide ? 232 : phone ? 12 : 90
-
-  /* While the corridor plays the hub stays mounted but invisible, so the room
-     fetch is already in flight by the time it hands off. */
-  const revealed = phase !== 'tunnel'
+  const go = (next: ActivityId | null) => setActivity(next)
+  const stage = {
+    roomId: activeRoom.id,
+    selfId: user?.id,
+    onClose: () => go(null),
+    insetRight: inset,
+    panelOpen: sideOpen,
+    unread: chat.unread,
+    onTogglePanel: () => setSideOpen((open) => !open),
+  }
+  const guarded = (key: ActivityId, title: string, node: ReactNode) =>
+    activity === key && (
+      <ErrorBoundary key={key} resetKey={activeRoom.id} fallback={(_error, reset) => <StageFailed title={title} onRetry={reset} onClose={() => go(null)} />}>
+        {node}
+      </ErrorBoundary>
+    )
 
   return (
     <MusicProvider
-      roomId={activeRoom?.id ?? null}
-      /* A film or fighting game brings its own soundtrack, and someone who closed the dock has
-         asked to be left out — both pause this client without touching the
-         room, so the queue and everyone else's playback survive. */
+      roomId={activeRoom.id}
+      /* A film or a fight brings its own soundtrack, and someone who closed the
+         dock has asked to be left out. Both pause this client without touching
+         the room, so the queue and everyone else's playback survive. */
       enabled={activity !== 'watch' && !fightActive && !leftMusic}
     >
     {/* Not visible, and not optional: this is the only surface the browser
         extension and this page can both see. See ExtensionBridge. */}
-    <ExtensionBridge roomId={activeRoom?.id ?? null} roomName={activeRoom?.name ?? null} />
+    <ExtensionBridge roomId={activeRoom.id} roomName={activeRoom.name} />
 
-    <motion.main
-      className="fixed inset-0 overflow-hidden"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: revealed ? 1 : 0 }}
-      transition={{ duration: 0.7, ease: EASE }}
-    >
-      {!activeRoom && <CovenLoader mood="room" className="absolute inset-0" />}
+    <SpaceBar
+      room={activeRoom}
+      people={everyone}
+      activity={activity}
+      live={{ watch: watch.viewers.length > 0, music: musicLoaded }}
+      onGo={go}
+      call={call}
+      talkOpen={sideOpen}
+      unread={chat.unread}
+      onTalk={() => setSideOpen((open) => !open)}
+      onPanel={setPanel}
+      onLeave={() => setActiveRoomId(null)}
+    />
 
-      {revealed && activeRoom && (
-        <>
-          <CharacterParty
-            members={party}
-            tilt={tilt}
-            theme={theme}
-            clear={clear}
-            insetRight={inset}
-            /* Every activity opens a stage that covers the hub completely, so
-               the party behind it has nothing to draw for. */
-            covered={activity !== null}
-          />
+    <main className="fixed inset-x-0 bottom-(--tabs) top-(--bar) overflow-hidden">
+      <CharacterParty members={party} tilt={tilt} theme={theme} insetRight={inset} covered={activity !== null} />
+      {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
 
-          {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
-          <div className="pointer-events-none absolute left-4 right-20 top-4 z-30 sm:left-7 sm:top-6">
-            <RoomSign room={activeRoom} ink={theme.ink} />
+      {everyone.length === 1 && activity === null && (
+        <div className="pointer-events-none absolute inset-x-0 top-6 z-20 flex justify-center px-4" style={{ paddingRight: `calc(${inset}rem + 1rem)` }}>
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-[1.4rem] border-[1.5px] border-press bg-card py-2 pl-5 pr-2 text-press">
+            <span className="font-medium">Just you so far.</span>
+            <InviteButton code={activeRoom.slug} />
           </div>
-          <HubRail items={leftItems} className={cn('absolute inset-x-3 z-20 sm:inset-x-auto sm:bottom-auto sm:left-5 sm:top-[52%] sm:-translate-y-1/2 lg:left-7', musicDockShown ? 'bottom-[10.5rem]' : 'bottom-[5.5rem]')} />
-          {(
-            /*
-             * The right-hand column: the room's dock, centred in whatever room
-             * is left, with the pet standing underneath at the bottom. One
-             * flex column, so the two can never overlap at any screen size —
-             * and it rises clear of the music dock whenever that is showing.
-             */
-            <div
-              /* Too short to stack (a phone held sideways): side by side instead, still apart. */
-              /*
-               * On a phone the pet stands just above the Voice / Fun row (and
-               * above the music dock too, when it shows), so the row keeps the
-               * full width; on wider screens it stands on the ground beside them.
-               */
-              className={cn(
-                'pointer-events-none absolute top-16 z-30 flex flex-col items-end gap-3 transition-[right,bottom,padding] duration-500 ease-glass sm:bottom-4 sm:top-20 [@media(max-height:520px)]:top-4 [@media(max-height:520px)]:flex-row',
-                musicDockShown ? 'bottom-[16rem] sm:pb-[4.75rem]' : 'bottom-[11rem]',
-              )}
-              style={{ right: `calc(${inset}rem + 0.75rem)` }}
-            >
-              <div className="flex min-h-0 flex-1 items-start sm:items-center">
-                <HubDock items={rightItems} />
-              </div>
-              <PetCorner
-                key={activeRoom.id}
-                roomId={activeRoom.id}
-                selfId={user?.id}
-                activity={activity}
-                messages={chat.messages}
-                onCall={call.status === 'live'}
-                onSuggest={(action) => (action === 'call' ? setSideOpen(true) : setActivity(action))}
-              />
-            </div>
-          )}
-
-          {/*
-            Everything along the bottom of the room, in one column against the
-            left edge.
-            
-            It used to centre itself across the whole width while the music dock
-            pinned itself to the right, and the two had no idea about each
-            other — so the moment a track was on, the dock grew leftward into
-            the middle and sat on top of the room code. Anchored to opposite
-            edges they cannot reach each other at any width, which is a
-            property of the layout rather than a number that has to be kept
-            in step. The notice stacks above rather than beside, so it cannot
-            collide with the chip either.
-          */}
-          <div
-            className={cn(
-              'pointer-events-none absolute left-0 right-0 z-20 flex flex-col items-start gap-2.5 px-4 transition-[right,bottom] duration-500 ease-glass sm:right-[var(--hub-bar-right)] sm:px-6 [@media(max-height:520px)]:pl-24',
-              /* On a phone the music dock spans the bottom; stand on top of it rather than under it. */
-              musicDockShown ? 'bottom-24 sm:bottom-6' : 'bottom-6',
-            )}
-            /*
-             * Stops short of both the panel and the dock's corner.
-             * 
-             * Capping its own width was not enough on its own: as the window
-             * narrows, the space between the two edges shrinks faster than any
-             * fixed cap, so the two zones still met somewhere around a
-             * thousand pixels. Ending the box where the dock's territory
-             * begins means the gap is held open by the layout at every width,
-             * and the chip inside truncates instead of running underneath.
-             */
-            /* …and, from small tablets up, never under the right-hand column where the pet stands. */
-            style={{ ['--hub-bar-right' as string]: `calc(${inset}rem + max(min(23rem, 34%), 13.5rem))` }}
-          >
-            {error && (
-              <p role="alert" className="max-w-xs rounded-card bg-rose px-4 py-3 text-[0.92rem] font-medium text-ink">
-                {error}
-              </p>
-            )}
-
-            {activeRoom && (
-              /* One line, never two. Wrapping made this cluster tall enough
-                 to reach up into the band the nameplates sit in, and two
-                 things that are each correctly placed still collide if they
-                 are allowed to grow into each other. The chip truncates
-                 instead, which is the one of the two that can afford to. */
-              <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-2.5">
-                <VoiceButton call={call} />
-                <FunDock
-                  others={others}
-                  events={fun.events}
-                  youId={user?.id ?? null}
-                  enabled={activity === null}
-                  onEmote={fun.emote}
-                  onThrow={fun.throwAt}
-                  onToy={fun.play}
-                />
-              </div>
-            )}
-          </div>
-        </>
+        </div>
       )}
 
+      <div className={cn('pointer-events-none absolute left-4 z-20 flex items-end gap-2.5 transition-[bottom] duration-350 sm:left-6', musicDockShown && phone ? 'bottom-24' : 'bottom-4')}>
+        <FunDock others={others} events={fun.events} youId={user?.id ?? null} enabled={activity === null} onEmote={fun.emote} onThrow={fun.throwAt} onToy={fun.play} />
+        {error && <p role="alert" className="pointer-events-auto max-w-xs rounded-[0.9rem] border-[1.5px] border-signal-bright bg-card px-4 py-3 font-medium text-signal-bright">{error}</p>}
+      </div>
+      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', phone ? (musicDockShown ? 'bottom-42' : 'bottom-20') : musicDockShown ? 'bottom-24' : 'bottom-4')} style={{ right: `calc(${inset}rem + 1rem)` }}>
+        <PetCorner
+          key={activeRoom.id}
+          roomId={activeRoom.id}
+          selfId={user?.id}
+          activity={activity}
+          messages={chat.messages}
+          onCall={call.status === 'live'}
+          onSuggest={(action) => (action === 'call' ? setSideOpen(true) : setActivity(action))}
+        />
+      </div>
+
       <AnimatePresence>
-        {revealed && call.invite && !sideOpen && (
-          <CallInvite
+        {call.invite && !sideOpen && (
+          <Invitation
             key="call-invite"
+            what="wants to talk."
             name={call.invite.name}
             onJoin={() => {
               setSideOpen(true)
@@ -625,254 +452,106 @@ export function DashboardPage() {
             onDismiss={call.dismissInvite}
           />
         )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {revealed && watch.invite && activity !== 'watch' && (
-          <WatchInvite
+        {watch.invite && activity !== 'watch' && (
+          <Invitation
             key="watch-invite"
+            what="put something on."
             name={watch.invite.name}
             onJoin={() => {
-              /* No button to grow out of here — the toast isn't one. */
-              setWatchOrigin(null)
-              setActivity('watch')
+              go('watch')
               watch.dismiss()
             }}
             onDismiss={watch.dismiss}
           />
         )}
       </AnimatePresence>
+    </main>
 
-      <AnimatePresence>
-        {activity === 'watch' && activeRoom && (
-          <WatchStage
-            key="watch"
-            origin={watchOrigin}
-            roomId={activeRoom.id}
-            selfId={user?.id}
-            onClose={() => setActivity(null)}
-            insetRight={inset}
-            panelOpen={sideOpen}
-            unread={chat.unread}
-            onTogglePanel={() => setSideOpen((open) => !open)}
-          />
-        )}
+    {/* Each is walled off, so one that fails takes itself down and not the room. */}
+    {guarded('watch', 'The film ran into a problem', <WatchStage {...stage} />)}
+    {guarded('music', 'The music ran into a problem', <MusicStage {...stage} />)}
+    {guarded('study', 'Study ran into a problem', <StudyStage {...stage} />)}
+    {guarded('games', 'The game ran into a problem',
+      <GamesStage
+        {...stage}
+        initialGame={params.get('game')}
+        onFightActive={setFightActive}
+        members={everyone.map((member) => ({ id: member.id, name: member.name, you: member.you, character: member.character }))}
+        call={call}
+      />,
+    )}
 
-        {activity === 'music' && activeRoom && (
-          /*
-           * Bounded, because this screen drives a third-party player whose
-           * failures arrive as un-stacked cross-origin errors. Without this a
-           * bad video takes the hub down with it and leaves a black page.
-           */
-          <ErrorBoundary
-            key="music"
-            resetKey={activeRoom.id}
-            fallback={(_error, reset) => (
-              <StageFailed
-                title="The music page hit a problem"
-                onRetry={reset}
-                onClose={() => setActivity(null)}
-              />
-            )}
-          >
-            <MusicStage
-              origin={musicOrigin}
-              selfId={user?.id}
-              onClose={() => setActivity(null)}
-              insetRight={inset}
-              panelOpen={sideOpen}
-              unread={chat.unread}
-              onTogglePanel={() => setSideOpen((open) => !open)}
-            />
-          </ErrorBoundary>
-        )}
+    <MusicLoaded onChange={setMusicLoaded} />
+    <MusicDock visible={musicDockShown} onOpen={() => go('music')} onLeave={() => setLeftMusic(true)} insetRight={inset} />
 
-        {activity === 'games' && activeRoom && (
-          /*
-           * Bounded like the others: this one runs a physics loop and a WebGL
-           * canvas, and a throw inside `useFrame` would otherwise take the hub
-           * down with it rather than just the game.
-           */
-          <ErrorBoundary
-            key="games"
-            resetKey={activeRoom.id}
-            fallback={(_error, reset) => (
-              <StageFailed
-                title="The game hit a problem"
-                onRetry={reset}
-                onClose={() => setActivity(null)}
-              />
-            )}
-          >
-            <GamesStage
-              initialGame={params.get('game')}
-              onFightActive={setFightActive}
-              roomId={activeRoom.id}
-              selfId={user?.id}
-              members={everyone.map((member) => ({
-                id: member.id,
-                name: member.name,
-                you: member.you,
-                character: member.character,
-              }))}
-              call={call}
-              origin={gamesOrigin}
-              onClose={() => setActivity(null)}
-              insetRight={inset}
-              panelOpen={sideOpen}
-              unread={chat.unread}
-              onTogglePanel={() => setSideOpen((open) => !open)}
-            />
-          </ErrorBoundary>
-        )}
-
-        {activity === 'study' && activeRoom && (
-          <ErrorBoundary
-            key="study"
-            resetKey={activeRoom.id}
-            fallback={(_error, reset) => (
-              <StageFailed
-                title="The study page hit a problem"
-                onRetry={reset}
-                onClose={() => setActivity(null)}
-              />
-            )}
-          >
-            <StudyStage
-              roomId={activeRoom.id}
-              selfId={user?.id}
-              origin={studyOrigin}
-              onClose={() => setActivity(null)}
-              insetRight={inset}
-              panelOpen={sideOpen}
-              unread={chat.unread}
-              onTogglePanel={() => setSideOpen((open) => !open)}
-            />
-          </ErrorBoundary>
-        )}
-
-        {/* Anything not yet built says so rather than miming. */}
-        {activity &&
-          activity !== 'watch' &&
-          activity !== 'music' &&
-          activity !== 'games' &&
-          activity !== 'study' && (
-          <ActivityStage id={activity} onClose={() => setActivity(null)} />
-        )}
-      </AnimatePresence>
-
-      {/*
-        The music keeps going when you leave its page — that is the point of
-        it living above this screen. Hidden while the record view is open (it
-        is the same session, full size) and while a film is on, which pauses
-        the music outright rather than layering two soundtracks.
-      */}
-      <MusicLoaded onChange={setMusicLoaded} />
-      {activeRoom && (
-        <MusicDock
-          visible={activity !== 'music' && activity !== 'watch' && !fightActive && !leftMusic && !(phone && activity !== null)}
-          onOpen={(from) => {
-            setMusicOrigin(from ?? null)
-            setActivity('music')
-          }}
-          onLeave={() => setLeftMusic(true)}
-          insetRight={inset}
+    <AnimatePresence>
+      {sideOpen && (
+        <RoomPanel
+          key="room-panel"
+          chat={chat}
+          call={call}
+          poppedOut={poppedOut}
+          onPopOut={(who) => setPoppedOut((current) => (current === who ? null : who))}
+          selfId={user?.id}
+          selfName={user?.name ?? 'You'}
+          owner={!!user && activeRoom.ownerId === user.id}
+          width={sideBySide ? panelRem : PANEL_WIDTH_REM}
+          onWidthChange={sideBySide ? resizePanel : undefined}
         />
       )}
+    </AnimatePresence>
 
-      <AnimatePresence>
-        {sideOpen && activeRoom && (
-          <RoomPanel
-            key="room-panel"
-            chat={chat}
-            call={call}
-            poppedOut={poppedOut}
-            onPopOut={(who) => setPoppedOut((current) => (current === who ? null : who))}
-            selfId={user?.id}
-            selfName={user?.name ?? 'You'}
-            owner={!!user && activeRoom?.ownerId === user.id}
-            onClose={() => setSideOpen(false)}
-            width={sideBySide ? panelRem : PANEL_WIDTH_REM}
-            onWidthChange={sideBySide ? resizePanel : undefined}
-          />
-        )}
-      </AnimatePresence>
+    {/* Everyone's voice, for as long as you're on the call, whatever is open. */}
+    {call.status === 'live' && <CallAudio peers={call.peers} />}
+    {call.status === 'live' && floating && (
+      <FloatingCall
+        watchRoomId={activity === 'watch' ? activeRoomId : null}
+        stream={floating.stream}
+        name={floating.name}
+        personId={floating.personId}
+        muted={floating.muted}
+        cameraOff={floating.cameraOff}
+        failed={floating.failed}
+        isSelf={floating.isSelf}
+        onClose={() => setPoppedOut(null)}
+      />
+    )}
 
-      {/* Everyone's voice, for as long as you're on the call — whatever panel or activity is open. */}
-      {call.status === 'live' && <CallAudio peers={call.peers} />}
-
-      {call.status === 'live' && floating && (
-        <FloatingCall
-          watchRoomId={activity === 'watch' ? activeRoomId : null}
-          stream={floating.stream}
-          name={floating.name}
-          personId={floating.personId}
-          muted={floating.muted}
-          cameraOff={floating.cameraOff}
-          failed={floating.failed}
-          isSelf={floating.isSelf}
-          onClose={() => setPoppedOut(null)}
-        />
-      )}
-
-      <AnimatePresence>
-        {panel === 'rooms' && (
-          <HubDrawer
-            key="rooms"
-            title="Your spaces"
-            subtitle="Walk into one and you’ll be at its table."
-            onClose={() => setPanel(null)}
-          >
-            {loading ? (
-              <CovenLoader tone="lamp" line="Fetching your spaces…" />
-            ) : (
-              <RoomList
-                rooms={rooms}
-                activeRoomId={activeRoom?.id}
-                onWalkIn={(room) => {
-                  setActiveRoomId(room.id)
-                  setPanel(null)
-                }}
-                onJoin={async (code) => {
-                  const room = await join(code)
-                  /* Straight in — you typed a code to be somewhere, not to add
-                     a row to a list. */
-                  setActiveRoomId(room.id)
-                  setPanel(null)
-                  return room
-                }}
-              />
-            )}
-          </HubDrawer>
-        )}
-
-        {panel === 'room' && activeRoom && (
-          <HubDrawer
-            key="room"
-            title="This space"
-            subtitle={activeRoom.ownerId === user?.id ? 'Everyone in it sees what you change.' : 'What it is, and who’s in it.'}
-            onClose={() => setPanel(null)}
-          >
-            <RoomSettings room={activeRoom} selfId={user?.id} onSave={(changes) => updateRoom(activeRoom.id, changes)} />
-          </HubDrawer>
-        )}
-
-        {panel === 'settings' && mine && (
-          <HubDrawer
-            key="settings"
-            title="Settings"
-            subtitle="Yours, not the space’s."
-            onClose={() => setPanel(null)}
-          >
-            <HubSettings
-              preferences={preferences}
-              onChange={update}
-              character={mine}
-            />
-          </HubDrawer>
-        )}
-      </AnimatePresence>
-    </motion.main>
+    <SpaceSheets
+      panel={panel}
+      onClose={() => setPanel(null)}
+      room={activeRoom}
+      rooms={rooms}
+      loading={loading}
+      selfId={user?.id}
+      onSave={(changes) => updateRoom(activeRoom.id, changes)}
+      onWalkIn={(room) => {
+        setActiveRoomId(room.id)
+        setPanel(null)
+      }}
+      onJoin={async (code) => {
+        const room = await join(code)
+        /* Straight in: you typed a code to be somewhere, not to add a row to a list. */
+        setActiveRoomId(room.id)
+        setPanel(null)
+        return room
+      }}
+      preferences={preferences}
+      onPreferences={update}
+    />
     </MusicProvider>
+  )
+}
+
+function InviteButton({ code }: { code: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  return (
+    <button
+      type="button"
+      onClick={() => void navigator.clipboard.writeText(inviteLink(code)).then(() => setState('copied'), () => setState('failed'))}
+      className="btn btn-small btn-blue"
+    >
+      {state === 'copied' ? 'Link copied' : state === 'failed' ? `The code is ${code}` : 'Copy an invite link'}
+    </button>
   )
 }

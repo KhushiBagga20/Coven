@@ -1,21 +1,9 @@
 import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Compass,
-  Globe2,
-  Map,
-  Maximize2,
-  Minimize2,
-  Navigation,
-  RotateCcw,
-  Swords,
-  Trophy,
-  Users,
-  X,
-} from 'lucide-react'
+import { ArrowRight, Check, Map, Maximize2, Minimize2, Navigation, RotateCcw, X } from 'lucide-react'
+import { BackToGames, EndGame } from '../chrome'
+import { Lobby, Option, Picks } from '../Lobby'
+import { Segmented } from '../Segmented'
 import { api } from '@/lib/api'
 import { getSocket } from '@/lib/socket'
 import { cn } from '@/lib/utils'
@@ -28,36 +16,6 @@ import { hasBrowserMapsKey } from './mapsSdk'
 import { useGeoClock } from './useGeoClock'
 import { COLORS, formatDistance, MOVEMENT, type GeoAct, type GeoOptions, type GeoView, type Point } from './types'
 import './geo.css'
-
-export function Cartography({ className = '' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 600 600" fill="none" aria-hidden>
-      <circle cx="300" cy="300" r="238" stroke="currentColor" strokeWidth="1" />
-      {[70, 140, 205].map((r) => (
-        <ellipse key={r} cx="300" cy="300" rx={r} ry="238" stroke="currentColor" strokeWidth="0.8" />
-      ))}
-      {[145, 215, 300, 385, 455].map((y) => (
-        <path
-          key={y}
-          d={`M${y === 145 || y === 455 ? 120 : 68} ${y} Q300 ${y + (300 - y) * 0.3} ${y === 145 || y === 455 ? 480 : 532} ${y}`}
-          stroke="currentColor"
-          strokeWidth="0.8"
-        />
-      ))}
-      <path
-        d="M183 117l55 22 13 35-32 39 17 32-17 33-35-14-39-62-20-15m97 102 55 25 12 56-32 72-28-28-18-70m111-206 46 14 36-13 39 36 45 19-15 37-44 2-16 31-33-7-22-39-53 4-19-30zm15 139 49 17 26 42-32 71-30-11-21-75zm116 102 34-8 25 24-13 21-37-10z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M123 388Q270 95 452 238" stroke="#ef795c" strokeWidth="2" strokeDasharray="4 7" />
-      <circle cx="123" cy="388" r="6" fill="#ef795c" />
-      <circle cx="452" cy="238" r="6" fill="#ef795c" />
-      <circle cx="452" cy="238" r="17" stroke="#ef795c" strokeOpacity=".4" />
-      <path d="M300 44v26m0 460v26M44 300h26m460 0h26" stroke="currentColor" />
-    </svg>
-  )
-}
 
 export function GeoSetup({
   people,
@@ -102,221 +60,26 @@ export function GeoSetup({
   const opponents = people.filter((p) => p.id !== selfId)
   const opponent = opponents.some((p) => p.id === options.opponent) ? options.opponent : opponents[0]?.id
   const canStart = status === 'ready' && !starting && (options.mode !== 'duel' || people.length >= 2)
+  const duel = options.mode === 'duel'
+  const note = status === 'loading' ? 'Checking the maps.' : status === 'missing' ? 'This game needs a Google Maps key, and whoever runs this site hasn’t added one yet.' : status === 'error' ? <>{statusError} <button type="button" className="link" onClick={() => setReload((n) => n + 1)}>Check again</button></> : duel && people.length < 2 ? 'A duel needs somebody to fight.' : null
   return (
-    <section className="geo-setup">
-      <div className="geo-intro">
-        <div className="geo-eyebrow">
-          <Compass size={15} /> COVEN EXPEDITIONS <span>01</span>
-        </div>
-        <h1>
-          Some<span>where.</span>
-        </h1>
-        <p className="geo-intro-line">
-          A little lost.
-          <br />A lot to discover.
-        </p>
-        <p className="geo-intro-copy">
-          A street, a sign, a feeling. Find your place in the world before your friends do.
-        </p>
-        <div className="geo-orbit">
-          <Cartography />
-          <span className="geo-orbit-tag">
-            <Navigation size={12} /> EVERY ROAD IS A CLUE
-          </span>
-        </div>
-        <div className="geo-intro-foot">
-          <span>REAL PLACES. SHARED ADVENTURES.</span>
-          <span>360°</span>
-        </div>
-      </div>
-      <div className="geo-flight-plan">
-        <div className="geo-plan-heading">
-          <div>
-            <span className="geo-eyebrow">YOUR NEXT DEPARTURE</span>
-            <h2>Pick a direction.</h2>
-          </div>
-          <span className="geo-people">
-            <Users size={14} /> {people.length}
-          </span>
-        </div>
-        <fieldset className="geo-field">
-          <legend>
-            01 <span>Where are we going?</span>
-          </legend>
-          <div className="geo-destinations">
-            {(['world', 'india'] as const).map((map) => (
-              <button
-                key={map}
-                className={cn('geo-destination', options.map === map && 'selected')}
-                aria-pressed={options.map === map}
-                onClick={() => patch({ map })}
-              >
-                {map === 'world' ? <Globe2 size={29} strokeWidth={1.1} /> : <Navigation size={29} strokeWidth={1.1} />}
-                <strong>{map === 'world' ? 'The world' : 'Incredible India'}</strong>
-                <span>{map === 'world' ? 'Different roads. Every direction.' : 'Familiar? Look a little closer.'}</span>
-                <span className="geo-selected">
-                  {options.map === map ? <Check size={13} /> : <ArrowRight size={13} />}
-                </span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="geo-field">
-          <legend>
-            02 <span>How do we play?</span>
-          </legend>
-          <div className="geo-choice-row">
-            <button
-              aria-pressed={options.mode === 'classic'}
-              className={cn('geo-choice', options.mode === 'classic' && 'selected')}
-              onClick={() => patch({ mode: 'classic', rounds: 5 })}
-            >
-              <Globe2 size={17} />
-              <span>
-                <strong>Classic</strong>
-                <small>Solo or the whole room</small>
-              </span>
-            </button>
-            <button
-              aria-pressed={options.mode === 'duel'}
-              className={cn('geo-choice', options.mode === 'duel' && 'selected')}
-              onClick={() => patch({ mode: 'duel', rounds: 10 })}
-            >
-              <Swords size={17} />
-              <span>
-                <strong>Duel</strong>
-                <small>One on one · 6,000 health</small>
-              </span>
-            </button>
-          </div>
-          {options.mode === 'duel' && (
-            <>
-              <label className="geo-opponent">
-                Your opponent
-                <select value={opponent ?? ''} onChange={(e) => patch({ opponent: e.target.value })}>
-                  {!opponents.length && <option value="">Invite a friend first</option>}
-                  {opponents.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="geo-field-note">
-                Others can watch. Score differences deal damage; the first guess starts a 15-second finish. Damage
-                doubles in round 4, then increases each round.
-              </p>
-            </>
-          )}
-        </fieldset>
-        <fieldset className="geo-field">
-          <legend>
-            03 <span>Follow your instincts.</span>
-          </legend>
-          <div className="geo-movement">
-            {(['moving', 'no-move', 'fixed'] as const).map((mode) => (
-              <button
-                key={mode}
-                aria-pressed={options.movement === mode}
-                onClick={() => patch({ movement: mode })}
-                className={cn(options.movement === mode && 'selected')}
-              >
-                <span>{MOVEMENT[mode]}</span>
-                <small>
-                  {mode === 'moving'
-                    ? 'Move, pan & zoom'
-                    : mode === 'no-move'
-                      ? 'Pan & zoom only'
-                      : 'No moving, panning or zoom'}
-                </small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <details className="geo-advanced">
-          <summary>
-            Fine-tune the trip <ChevronDown size={14} />
-          </summary>
-          <div className="geo-settings-grid">
-            <label>
-              Round time
-              <select value={options.seconds} onChange={(e) => patch({ seconds: Number(e.target.value) })}>
-                {[30, 60, 90, 120, 180].map((n) => (
-                  <option key={n} value={n}>
-                    {n} seconds
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Rounds
-              <select
-                disabled={options.mode === 'duel'}
-                value={options.rounds}
-                onChange={(e) => patch({ rounds: Number(e.target.value) })}
-              >
-                {[3, 5, 10].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                    {options.mode === 'duel' && n === 10 ? ' maximum' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p>
-            Classic: up to 5,000 points per round. A pin within 25 km is perfect. Unconfirmed pins submit when time
-            runs out.
-          </p>
-        </details>
-        <div className="geo-departure">
-          <span>
-            {options.mode === 'duel' ? 'UP TO 10 ROUNDS' : `${options.rounds} ROUNDS`}
-            <i />
-            {options.seconds}s EACH
-            <i />
-            {options.map.toUpperCase()}
-          </span>
-          <button
-            className="geo-primary"
-            disabled={!canStart}
-            onClick={() => onStart({ ...options, opponent: options.mode === 'duel' ? opponent : undefined })}
-          >
-            {starting ? (
-              <>
-                <Spinner size={17} /> Finding your first road…
-              </>
-            ) : (
-              <>
-                Let’s get lost <ArrowRight size={18} />
-              </>
-            )}
-          </button>
-          <p role="status">
-            {status === 'loading'
-              ? 'Checking map access…'
-              : status === 'missing'
-                ? 'Maps aren’t connected yet. Your host is finishing setup.'
-                : status === 'error'
-                  ? statusError
-                  : options.mode === 'duel' && people.length < 2
-                    ? 'Invite a friend to start a duel.'
-                    : 'Everyone in the room gets the same starting view.'}
-          </p>
-          {status === 'error' && (
-            <button className="geo-text-button" onClick={() => setReload((n) => n + 1)}>
-              Check connection again
-            </button>
-          )}
-          {error && (
-            <p className="geo-error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      </div>
-      <span className="sr-only">{selfId ? 'Ready for your room' : 'Sign in to play'}</span>
-    </section>
+    <Lobby game="geo" lead="You’re dropped on a street somewhere. A sign, a shopfront, the side they drive on. Work out where you are before your friends do." players={people} selfId={selfId} error={error} ready={canStart} busy={starting} label={starting ? 'Finding a road' : 'Let’s get lost'} note={note} onStart={() => onStart({ ...options, opponent: duel ? opponent : undefined })}>
+      <Option label="Where to" stack><Picks label="Where to" items={[{ id: 'world', label: 'The whole world', hint: 'Anywhere there’s a road.' }, { id: 'india', label: 'India', hint: 'Familiar? Look closer.' }] as const} chosen={(id) => options.map === id} onPick={(map) => patch({ map })} /></Option>
+      <Option label="How to play" stack>
+        <Picks label="How to play" items={[{ id: 'classic', label: 'Everyone for themselves', hint: 'Up to 5,000 points a round.' }, { id: 'duel', label: 'Duel', hint: 'One on one. The gap between your guesses is damage.' }] as const} chosen={(id) => options.mode === id} onPick={(mode) => patch({ mode, rounds: mode === 'duel' ? 10 : 5 })} />
+        {duel && (
+          <label className="mt-4 flex flex-wrap items-center gap-3 font-semibold">Against
+            <select value={opponent ?? ''} onChange={(e) => patch({ opponent: e.target.value })} className="field w-auto">
+              {!opponents.length && <option value="">Nobody here yet</option>}
+              {opponents.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        )}
+      </Option>
+      <Option label="Looking around" stack><Picks label="Looking around" items={(['moving', 'no-move', 'fixed'] as const).map((id) => ({ id, label: MOVEMENT[id], hint: { moving: 'Walk, turn and zoom.', 'no-move': 'Turn and zoom, but stay put.', fixed: 'One picture. That’s all you get.' }[id] }))} chosen={(id) => options.movement === id} onPick={(movement) => patch({ movement })} /></Option>
+      <Option label="Seconds a round"><Segmented label="Seconds a round" values={[30, 60, 90, 120, 180]} value={options.seconds} onChange={(seconds) => patch({ seconds })} /></Option>
+      {!duel && <Option label="Rounds"><Segmented label="Rounds" values={[3, 5, 10]} value={options.rounds} onChange={(rounds) => patch({ rounds })} /></Option>}
+    </Lobby>
   )
 }
 
@@ -484,52 +247,13 @@ export function GeoTable({
         onHeading={setHeading}
       />
       <div className="geo-hud">
-        <div className="geo-hud-brand">
-          <Compass size={18} />
-          <span>
-            Somewhere<span>.</span>
-          </span>
-        </div>
-        <div className="geo-round">
-          <small>{v.options.mode === 'duel' ? 'DUEL' : v.options.map.toUpperCase()}</small>
-          <strong>
-            {reveal && v.phase === 'over'
-              ? 'FINISH'
-              : `${String(v.round + 1).padStart(2, '0')} / ${String(v.options.rounds).padStart(2, '0')}`}
-          </strong>
-        </div>
-        <div
-          className={cn('geo-timer', seconds <= 15 && v.phase === 'playing' && 'urgent')}
-          aria-label={
-            v.phase === 'over'
-              ? `${v.history.length} locations discovered`
-              : v.deadline
-                ? `${seconds} seconds remaining`
-                : 'Clock paused'
-          }
-        >
-          <span>
-            {v.phase === 'over'
-              ? 'STOPS'
-              : v.phase === 'loading'
-                ? 'LOADING'
-                : v.phase === 'blocked'
-                  ? 'PAUSED'
-                  : v.phase === 'countdown'
-                    ? 'GET READY'
-                    : reveal
-                      ? 'NEXT UP'
-                      : 'TIME LEFT'}
-          </span>
-          <strong>{v.phase === 'over' ? v.history.length : v.deadline ? timer : '—'}</strong>
-        </div>
+        <BackToGames className="geo-chip geo-round-button" />
+        <span className="geo-chip">{v.phase === 'over' ? 'The end' : `${v.round + 1} of ${v.options.rounds}`}</span>
+        {!reveal && <span className="geo-chip geo-compass" title="Which way you’re facing"><Navigation size={18} style={{ transform: `rotate(${-heading}deg)` }} /> N</span>}
+        <span className="flex-1" />
+        {v.phase !== 'over' && <span role="timer" className={cn('geo-chip geo-timer', seconds <= 15 && v.phase === 'playing' && 'urgent')} aria-label={v.deadline ? `${seconds} seconds ${reveal ? 'until the next one' : 'left'}` : 'Clock paused'}>{v.deadline ? timer : '0:00'}</span>}
         <SoundToggles />
-        {!reveal && (
-          <div className="geo-compass" title="View heading">
-            <Navigation size={18} style={{ transform: `rotate(${-heading}deg)` }} />
-            <span>N</span>
-          </div>
-        )}
+        <span className="geo-end"><EndGame /></span>
       </div>
       {v.options.mode === 'duel' && !reveal && (
         <div className="geo-health">
@@ -537,7 +261,7 @@ export function GeoTable({
             <div key={p.id}>
               <span>
                 {p.name}
-                {p.id === mine ? ' · you' : ''}
+                {p.id === mine ? ' (you)' : ''}
                 <strong>{v.health[p.id].toLocaleString()}</strong>
               </span>
               <i>
@@ -552,34 +276,30 @@ export function GeoTable({
           round={v.round + 1}
           of={v.options.rounds}
           seconds={seconds}
-          label={v.options.mode === 'duel' ? 'Duel' : v.options.map === 'india' ? 'Incredible India' : 'The world'}
+          label={v.options.mode === 'duel' ? 'Duel' : v.options.map === 'india' ? 'Somewhere in India' : 'Somewhere in the world'}
         />
       )}
       {(v.phase === 'loading' || v.phase === 'blocked') && (
         <div className="geo-loading-card" role="status">
-          {v.phase === 'blocked' ? (
-            <Compass size={30} />
-          ) : (
-            <Spinner size={25} />
-          )}
+          {v.phase !== 'blocked' && <Spinner size={44} />}
           <h2>
             {v.phase === 'blocked'
-                ? 'Let’s find our bearings.'
-                : 'A new road is waiting.'}
+                ? 'That road didn’t load'
+                : 'Finding a road'}
           </h2>
           <p>{v.error ?? `${v.ready.length} of ${v.players.length} views ready. The clock starts together.`}</p>
           {v.phase === 'blocked' && (v.host === mine || takeover) && (
             <div className="geo-inline-actions">
-              <button className="geo-secondary" onClick={() => void act('retry', identity)}>
+              <button className="btn" onClick={() => void act('retry', identity)}>
                 Reload view
               </button>
-              <button className="geo-primary" onClick={() => void act('replace', identity)}>
+              <button className="btn btn-blue" onClick={() => void act('replace', identity)}>
                 Another location <ArrowRight size={15} />
               </button>
             </div>
           )}
           {takeover && (
-            <button className="geo-text-button" onClick={() => void act('take-host', identity)}>
+            <button className="link" onClick={() => void act('take-host', identity)}>
               Take over host controls
             </button>
           )}
@@ -587,7 +307,7 @@ export function GeoTable({
       )}
       {!player && !reveal && (
         <div className="geo-spectator">
-          <span>You’re watching this trip.</span>
+          <span>You’re watching this one.</span>
           {v.options.mode === 'classic' && (
             <button onClick={onJoin}>
               Join the next round <ArrowRight size={14} />
@@ -601,7 +321,7 @@ export function GeoTable({
       {!reveal && (
         <button className="geo-open-map" onClick={() => setExpanded(true)} aria-expanded={expanded}>
           <Map size={18} />
-          <span>{locked ? 'Guess locked' : point ? 'Your pin is placed' : 'Where are you?'}</span>
+          <span>{locked ? 'Locked in' : point ? 'Move your pin' : 'Where are you?'}</span>
           <Maximize2 size={14} />
         </button>
       )}
@@ -611,8 +331,7 @@ export function GeoTable({
       >
         <div className="geo-map-heading">
           <span>
-            <Map size={15} />
-            {reveal ? (v.phase === 'over' ? 'YOUR JOURNEY' : 'THE REVEAL') : 'PLACE YOUR PIN'}
+            {reveal ? (v.phase === 'over' ? 'Everywhere you went' : 'Where it was') : 'Where are you?'}
           </span>
           {!reveal && (
             <button aria-label={expanded ? 'Collapse map' : 'Expand map'} onClick={() => setExpanded((x) => !x)}>
@@ -640,20 +359,20 @@ export function GeoTable({
             <span>
               {locked ? (
                 <>
-                  <Check size={14} /> Guess locked · waiting for friends
+                  <Check size={18} /> Locked in. Waiting for the others.
                 </>
               ) : point ? (
                 pinSaved ? (
-                  'Pin saved · submits when time runs out'
+                  'Saved. It counts when time runs out.'
                 ) : (
-                  'Saving your pin…'
+                  'Saving'
                 )
               ) : (
-                'Tap the map. Trust your instincts.'
+                'Tap the map to drop a pin.'
               )}
             </span>
             <button
-              className="geo-primary"
+              className="btn btn-blue"
               disabled={!point || locked || !eligible || v.phase !== 'playing' || busy}
               onClick={() => void guess()}
             >
@@ -673,31 +392,24 @@ export function GeoTable({
         <div className="geo-round-note">
           <span>{MOVEMENT[v.options.movement]}</span>
           <span>
-            {v.answered.length} / {v.eligible.length} guesses locked
+            {v.answered.length} of {v.eligible.length} guessed
           </span>
         </div>
       )}
       {reveal && (
         <div className="geo-recap" data-lenis-prevent>
-          <span className="geo-eyebrow">
-            {v.phase === 'over'
-              ? v.endedEarly
-                ? 'TRIP ENDED EARLY'
-                : 'A LITTLE LESS LOST'
-              : `STOP ${v.round + 1} · REVEALED`}
-          </span>
-          <h2>{v.phase === 'over' ? 'What a trip.' : (result?.location.label ?? 'Round complete.')}</h2>
+          <h2>{v.phase === 'over' ? (tied ? 'It’s a tie' : scores[0] ? `${scores[0].id === mine ? 'You win' : `${scores[0].name} wins`}` : 'The end') : (result?.location.label ?? 'Round over')}</h2>
           <p>
             {v.phase === 'over'
               ? v.history.length
-                ? `${tied ? 'A shared finish' : `${scores[0]?.name ?? 'Everyone'} ${v.options.mode === 'duel' ? 'takes the duel' : 'leads the way'}`}. ${v.history.length} ${v.history.length === 1 ? 'place' : 'places'} discovered together.`
-                : 'No rounds were scored. Your next road is still out there.'
+                ? `${v.history.length} ${v.history.length === 1 ? 'place' : 'places'}${v.endedEarly ? ', and then it ended early' : ''}.`
+                : 'No rounds were scored.'
               : v.options.mode === 'duel'
-                ? `${result?.damage.toLocaleString()} damage · ${result?.multiplier}× multiplier`
-                : 'Every guess tells a different story.'}
+                ? `${result?.damage.toLocaleString()} damage, at ${result?.multiplier} times.`
+                : null}
           </p>
           <div className="geo-score-list">
-            {scores.map((p, place) => {
+            {scores.map((p) => {
               const index = v.players.findIndex((x) => x.id === p.id)
               const guessResult = result?.guesses[p.id]
               return (
@@ -707,9 +419,6 @@ export function GeoTable({
                   onClick={() => setFocus(focus === p.id ? null : p.id)}
                   aria-pressed={focus === p.id}
                 >
-                  <span className="geo-score-rank">
-                    {v.phase === 'over' && place === 0 ? <Trophy size={17} /> : place + 1}
-                  </span>
                   <span className="geo-player-dot" style={{ background: COLORS[index % COLORS.length] }}>
                     {index + 1}
                   </span>
@@ -731,9 +440,9 @@ export function GeoTable({
                     <small>
                       {v.phase === 'over'
                         ? v.options.mode === 'duel'
-                          ? 'HEALTH'
-                          : 'TOTAL PTS'
-                        : `${v.scores[p.id].toLocaleString()} TOTAL`}
+                          ? 'health'
+                          : 'points'
+                        : `${v.scores[p.id].toLocaleString()} in all`}
                     </small>
                   </span>
                 </button>
@@ -759,30 +468,30 @@ export function GeoTable({
           )}
           {v.phase === 'over' ? (
             <div className="geo-finish-actions">
-              <button className="geo-primary" disabled={starting || !player} onClick={() => void onRematch()}>
+              <button className="btn btn-blue" disabled={starting || !player} onClick={() => void onRematch()}>
                 {starting ? <Spinner size={16} /> : <RotateCcw size={16} />}{' '}
-                {starting ? 'Finding a road…' : 'Another trip'}
+                {starting ? 'Finding a road' : 'Play again'}
               </button>
-              <button className="geo-secondary" onClick={onLeave}>
-                All games
+              <button className="btn" onClick={onLeave}>
+                Back to the games
               </button>
             </div>
           ) : (
             <button
-              className="geo-primary"
+              className="btn btn-blue"
               disabled={!player || v.nextReady.includes(mine)}
               onClick={() => void act('next', identity)}
             >
               {v.nextReady.includes(mine)
-                ? 'Waiting for the room…'
+                ? 'Waiting for the others'
                 : v.round + 1 >= v.options.rounds || (v.options.mode === 'duel' && Object.values(v.health).includes(0))
-                  ? 'See the finish'
-                  : 'Next destination'}
+                  ? 'See who won'
+                  : 'Next one'}
               <ArrowRight size={16} />
             </button>
           )}
           {takeover && (
-            <button className="geo-text-button" onClick={() => void act('take-host', identity)}>
+            <button className="link" onClick={() => void act('take-host', identity)}>
               Take over host controls
             </button>
           )}

@@ -83,20 +83,20 @@ export function AuthModal({
     >
       {/* Darkened, but not opaque: the surface keeps moving behind it, which
           is the whole reason for doing this here rather than on its own page. */}
-      <div aria-hidden className="fixed inset-0 -z-10 bg-ink/65" />
+      <div aria-hidden className="fixed inset-0 -z-10 bg-press/60" />
 
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={mode === 'signin' ? 'Sign in' : 'Create your account'}
-        className="relative w-full max-w-md"
+        className="relative w-full max-w-md rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-7 sm:p-9"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute -top-3 right-0 z-10 piece piece-cream grid size-11 -translate-y-full place-items-center rounded-full"
+          className="btn btn-icon btn-quiet absolute right-3 top-3 z-10"
         >
           <X aria-hidden className="size-4" />
         </button>

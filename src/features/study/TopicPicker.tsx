@@ -112,8 +112,8 @@ export function TopicPicker({
           }}
           placeholder={
             needsTopic
-              ? 'A topic — or pick one below'
-              : 'A topic, if you want to narrow it — optional'
+              ? 'A topic, or pick one below'
+              : 'A topic, if you want to narrow it'
           }
           maxLength={300}
           /* Its own line on a phone. Sharing a row with two selects leaves it
@@ -189,8 +189,8 @@ export function TopicPicker({
 
       {suggestions.length > 0 && (
         <div className="mt-3 border-t border-[var(--study-line)] pt-3">
-          <p className="text-[0.72rem] text-[var(--study-faint)]">
-            From the syllabus, not covered yet — heaviest units first
+          <p className="text-[0.95rem] text-[var(--study-faint)]">
+            From the syllabus, not covered yet, heaviest units first
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {suggestions.slice(0, 8).map((suggestion) => (
@@ -199,7 +199,7 @@ export function TopicPicker({
                 type="button"
                 onClick={() => setTopic(suggestion.topic)}
                 title={suggestion.unit}
-                className="rounded-full border border-[var(--study-line)] px-3 py-1 text-[0.74rem] text-[var(--study-soft)] outline-none transition-colors hover:border-[var(--study-line-strong)] hover:bg-[var(--study-card)]"
+                className="rounded-full border border-[var(--study-line)] px-3 py-1 text-[0.95rem] text-[var(--study-soft)] outline-none transition-colors hover:border-[var(--study-line-strong)] hover:bg-[var(--study-card)]"
               >
                 {suggestion.topic}
               </button>

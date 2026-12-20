@@ -40,12 +40,12 @@ export function DocumentPicker({
 
   return (
     <div className={cn('border-t border-[var(--study-line)] pt-3', className)}>
-      <p className="text-[0.72rem] text-[var(--study-faint)]">
+      <p className="text-[0.95rem] text-[var(--study-faint)]">
         Written from{' '}
         {picked.length === 0
           ? 'everything on the shelf'
           : `${picked.length} of ${content.length} documents`}
-        {shelf.syllabusId && ' — the syllabus decides the topics either way'}
+        {shelf.syllabusId && '. The syllabus decides the topics either way.'}
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button
@@ -53,7 +53,7 @@ export function DocumentPicker({
           onClick={() => onChange([])}
           aria-pressed={picked.length === 0}
           className={cn(
-            'rounded-full border px-3 py-1 text-[0.74rem] outline-none transition-colors',
+            'rounded-full border px-3 py-1 text-[0.95rem] outline-none transition-colors',
             picked.length === 0
               ? 'border-[var(--study-accent)] bg-[var(--study-accent-soft)] text-[var(--study-text)]'
               : 'border-[var(--study-line)] text-[var(--study-soft)] hover:bg-[var(--study-card)]',
@@ -77,7 +77,7 @@ export function DocumentPicker({
               aria-pressed={on}
               title={row.title}
               className={cn(
-                'max-w-[16rem] truncate rounded-full border px-3 py-1 text-[0.74rem] outline-none transition-colors',
+                'max-w-[16rem] truncate rounded-full border px-3 py-1 text-[0.95rem] outline-none transition-colors',
                 on
                   ? 'border-[var(--study-accent)] bg-[var(--study-accent-soft)] text-[var(--study-text)]'
                   : 'border-[var(--study-line)] text-[var(--study-soft)] hover:bg-[var(--study-card)]',

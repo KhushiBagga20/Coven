@@ -219,7 +219,7 @@ export function ExplainerPlayer({
             the picture. The gradient was covering content and reading as an
             unfinished edge; a contained plate sits over it without eating it. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-4 md:pb-6">
-          <p className="max-w-3xl rounded-[0.7rem] bg-[var(--study-caption)] px-4 py-2.5 text-center text-[0.95rem] leading-relaxed text-[var(--study-text)] backdrop-blur-md md:text-[1rem]">
+          <p className="max-w-3xl rounded-[0.7rem] bg-[var(--study-caption)] px-4 py-2.5 text-center text-[1rem] leading-relaxed text-[var(--study-text)] md:text-[1rem]">
             {beat.say}
           </p>
         </div>
@@ -278,7 +278,7 @@ export function ExplainerPlayer({
             aria-label="Previous"
             className="study-btn size-9 px-0"
           >
-            <ChevronLeft aria-hidden className="size-4" />
+            <ChevronLeft aria-hidden className="size-5" />
           </button>
           <button
             type="button"
@@ -287,7 +287,7 @@ export function ExplainerPlayer({
             aria-label="Next"
             className="study-btn size-9 px-0"
           >
-            <ChevronRight aria-hidden className="size-4" />
+            <ChevronRight aria-hidden className="size-5" />
           </button>
           <button
             type="button"
@@ -299,7 +299,7 @@ export function ExplainerPlayer({
             aria-label="Start again"
             className="study-btn size-9 px-0"
           >
-            <RotateCcw aria-hidden className="size-4" />
+            <RotateCcw aria-hidden className="size-5" />
           </button>
 
           {/* Asks about the beat on screen, not the lesson in general — the
@@ -324,7 +324,7 @@ export function ExplainerPlayer({
               title={tutor.available ? undefined : (tutor.reason ?? undefined)}
               className="study-btn h-9"
             >
-              <Sparkles aria-hidden className="size-3.5" />
+              <Sparkles aria-hidden className="size-4.5" />
               <span className="hidden sm:inline">Ask about this</span>
             </button>
           )}
@@ -335,7 +335,7 @@ export function ExplainerPlayer({
             value={rate}
             onChange={(event) => setRate(Number(event.target.value))}
             aria-label="Playback speed"
-            className="study-field h-9 shrink-0 px-2 text-[0.76rem]"
+            className="study-field h-9 shrink-0 px-2 text-[0.95rem]"
           >
             {[0.75, 0.9, 1, 1.15, 1.35, 1.6, 2].map((option) => (
               <option
@@ -348,7 +348,7 @@ export function ExplainerPlayer({
             ))}
           </select>
 
-          <span className="ml-auto shrink-0 font-mono text-[0.74rem] tabular-nums text-[var(--study-faint)]">
+          <span className="ml-auto shrink-0 font-mono text-[0.95rem] tabular-nums text-[var(--study-faint)]">
             {clock(played)} / {clock(runtime)}
             <span className="ml-2.5">
               {index + 1}/{total}
@@ -406,7 +406,7 @@ function Stage({
     case 'title':
       return (
         <div className="text-center">
-          <h2 className="font-poster text-[2rem] md:text-[2.6rem]">
+          <h2 className="title text-[2rem] md:text-[2.6rem]">
             {visual.text}
           </h2>
           {visual.subtitle && (
@@ -467,7 +467,7 @@ function Stage({
               >
                 <span
                   className={cn(
-                    'grid size-6 shrink-0 place-items-center rounded-full text-[0.72rem] font-semibold',
+                    'grid size-6 shrink-0 place-items-center rounded-full text-[0.95rem] font-semibold',
                     at === active
                       ? 'bg-[var(--study-accent)] text-[var(--study-on-accent)]'
                       : 'bg-[var(--study-card-strong)] text-[var(--study-soft)]',
@@ -490,7 +490,7 @@ function Stage({
               picture — the thing that reads as being taught rather than shown. */}
           <Mermaid chart={visual.mermaid} draw />
           {visual.caption && (
-            <p className="mt-4 text-[0.86rem] text-[var(--study-faint)]">{visual.caption}</p>
+            <p className="mt-4 text-[1rem] text-[var(--study-faint)]">{visual.caption}</p>
           )}
         </div>
       )
@@ -505,12 +505,12 @@ function Stage({
           <div className="grid gap-3 sm:grid-cols-2">
             {[visual.left, visual.right].map((side, at) => (
               <div key={at} className="study-card p-5">
-                <p className="text-[0.95rem] font-medium">{side.title}</p>
+                <p className="text-[1rem] font-medium">{side.title}</p>
                 <ul className="mt-3 space-y-2">
                   {side.points.map((point) => (
                     <li
                       key={point}
-                      className="flex items-start gap-2.5 text-[0.9rem] leading-relaxed text-[var(--study-soft)]"
+                      className="flex items-start gap-2.5 text-[1rem] leading-relaxed text-[var(--study-soft)]"
                     >
                       <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-[var(--study-faint)]" />
                       <span>{point}</span>
@@ -540,7 +540,7 @@ function Stage({
               visual.tone === 'insight' && 'border-[var(--study-good)] bg-[var(--study-good-soft)]',
             )}
           >
-            <p className="text-[0.7rem] uppercase tracking-[0.09em] text-[var(--study-faint)]">
+            <p className="text-[0.95rem] text-[var(--study-faint)]">
               {label}
             </p>
             <p className="mt-2.5 text-[1.1rem] leading-relaxed">{visual.text}</p>
@@ -623,7 +623,7 @@ function CodeStage({
   return (
     <div className="w-full max-w-4xl">
       {visual.caption && (
-        <p className="mb-3 text-[0.78rem] uppercase tracking-[0.07em] text-[var(--study-faint)]">
+        <p className="mb-3 text-[0.95rem] text-[var(--study-faint)]">
           {visual.caption}
         </p>
       )}
@@ -634,7 +634,7 @@ function CodeStage({
       <pre
         ref={box}
         data-lenis-prevent
-        className="max-h-[62vh] overflow-auto rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-5 font-mono text-[0.95rem] leading-[1.75] md:text-[1rem]"
+        className="max-h-[62vh] overflow-auto rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-5 font-mono text-[1rem] leading-[1.75] md:text-[1rem]"
       >
         {lines.map((line, at) => {
           const lit = visual.highlight?.includes(at + 1)
@@ -667,7 +667,7 @@ function CodeStage({
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-5 text-[0.72rem] uppercase tracking-[0.09em] text-[var(--study-faint)]">
+    <p className="mb-5 text-[0.95rem] text-[var(--study-faint)]">
       {children}
     </p>
   )

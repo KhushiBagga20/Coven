@@ -1,102 +1,130 @@
 /*
- * COVEN's own pieces of layout. Colours and type live in `@theme`
- * (src/index.css); buttons are the `.piece` family in the same file.
+ * COVEN's own building blocks: type, buttons, fields, pictures, and the frame
+ * a space lives in. Colours are in `@theme` (src/index.css).
  */
 
-/* Posters and headings. One weight only, so never let a browser fake another. */
-.font-poster {
-  font-synthesis: none;
+body {
+  background-color: var(--color-paper);
+  font-size: 1.0625rem;
+}
+
+/* Titles. One weight exists, so never let a browser fake another. */
+.title {
+  font-family: var(--font-title);
   font-weight: 400;
-  letter-spacing: -0.012em;
-  line-height: 0.92;
+  font-synthesis: none;
+  letter-spacing: -0.018em;
+  line-height: 1;
   text-wrap: balance;
 }
+.title-xl { font-size: clamp(2.9rem, 6.6vw, 6rem); letter-spacing: -0.028em; line-height: 0.96; }
+.title-l { font-size: clamp(2.1rem, 3.9vw, 3.5rem); }
+.title-m { font-size: clamp(1.6rem, 2.3vw, 2.1rem); }
+.title-s { font-size: 1.35rem; }
 
-/* Its g, p and y hang low. Keep whatever follows out of their way. */
-:is(h1, h2).font-poster { padding-bottom: 0.14em; }
+/* A page's measure. Everything on every page lines up on these two edges. */
+.sheet { margin-inline: auto; width: 100%; max-width: 86rem; padding-inline: clamp(1.1rem, 3.6vw, 3rem); }
 
-/* Screens on a light ground: dark text, dark focus ring, light form controls. */
-.day {
-  --focus: var(--color-ink);
-  color: var(--color-ink);
-  color-scheme: light;
+/* Buttons: an outline, or solid ink. Hovering swaps ink and paper. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.45rem;
+  border: 1.5px solid var(--color-chalk);
+  border-radius: 999px;
+  color: var(--color-chalk);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  transition: background-color 150ms, color 150ms, border-color 150ms, transform 150ms;
 }
+.btn:hover:not(:disabled) { background-color: var(--color-chalk); color: var(--color-void); }
+.btn:active:not(:disabled) { transform: scale(0.975); }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.42; cursor: not-allowed; }
+.btn-ink { background-color: var(--color-chalk); color: var(--color-void); }
+.btn-ink:hover:not(:disabled) { background-color: var(--color-ultra); border-color: var(--color-ultra); color: var(--color-card); }
+.btn-blue { background-color: var(--color-ultra); border-color: var(--color-ultra); color: var(--color-card); }
+.btn-blue:hover:not(:disabled) { background-color: var(--color-chalk); border-color: var(--color-chalk); color: var(--color-void); }
+.btn-small { min-height: 2.5rem; padding-inline: 1.05rem; font-size: 0.97rem; }
+.btn-icon { width: 2.75rem; min-height: 2.75rem; padding: 0; flex-shrink: 0; }
+.btn-quiet { border-color: transparent; }
+.btn-quiet:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-chalk) 10%, transparent); color: var(--color-chalk); }
 
-/* The collage: tiles of every size, butted together with a thin gutter. */
-.collage {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(0.5rem, 1vw, 0.9rem);
-}
+/* A link that says so. */
+.link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.28em; }
+.link:hover { color: var(--color-ultra); }
+.night .link:hover { color: var(--color-gold); }
 
-.tile {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  isolation: isolate;
-}
-
-/* A tile you can press leans toward you, and its picture leans further. */
-.tile-link {
-  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.5, 1);
-}
-.tile-link .tile-art {
-  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.tile-link:hover { transform: translateY(-0.3rem) rotate(var(--tip, -0.5deg)); }
-.tile-link:hover .tile-art { transform: scale(1.05) translateY(-1%); }
-.tile-link:active { transform: translateY(0) scale(0.99); transition-duration: 90ms; }
-.tile-link:focus-visible { outline: 4px solid var(--focus, var(--color-ink)); outline-offset: 3px; }
-
-/* An organic edge between two flat grounds. Sits on top of the lower one. */
-.edge {
-  display: block;
-  width: 100%;
-  height: clamp(2rem, 6vw, 5.5rem);
-}
-
-/* Boards are allowed corners. */
-.board {
-  --square: 2.5rem;
-  background: conic-gradient(var(--board-b) 25%, var(--board-a) 0 50%, var(--board-b) 0 75%, var(--board-a) 0) 0 0 / calc(var(--square) * 2) calc(var(--square) * 2);
-}
-
-/* Fields on a light ground. */
 .field {
   width: 100%;
-  border-radius: 1.1rem;
-  border: 2px solid color-mix(in oklab, var(--color-ink) 22%, transparent);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  padding: 0.8rem 1.1rem;
-  font-size: 1rem;
+  min-height: 3rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid var(--color-chalk);
+  background: var(--color-deep);
+  color: var(--color-chalk);
+  padding: 0.65rem 1rem;
+  font-size: 1.0625rem;
   outline: none;
-  transition: border-color 160ms;
 }
-.field::placeholder { color: var(--color-ink-faint); }
-.field:focus { border-color: var(--color-cobalt); }
-.field[aria-invalid='true'] { border-color: var(--color-rose-deep); }
+.field::placeholder { color: var(--color-dusk); }
+.field:focus { border-color: var(--color-signal); box-shadow: 0 0 0 1.5px var(--color-signal); }
+.field[aria-invalid='true'] { border-color: var(--color-signal-bright); }
+
+/* Choices: a row of words, the chosen one inked in. */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  border: 1.5px solid color-mix(in oklab, var(--color-chalk) 30%, transparent);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+.choice:hover { border-color: var(--color-chalk); }
+.choice[aria-pressed='true'], .choice[aria-checked='true'], .choice:has(:checked) { background: var(--color-chalk); border-color: var(--color-chalk); color: var(--color-void); }
+.choice:has(:focus-visible) { outline: 3px solid var(--color-signal); outline-offset: 2px; }
+
+/* Pictures are printed plates: a soft corner and a hairline. */
+.plate { position: relative; display: block; overflow: hidden; border-radius: var(--radius-card); background: var(--color-elevated); }
+.plate::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid var(--color-chalk); pointer-events: none; }
+.plate > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+a:hover > .plate > img, button:hover > .plate > img { transform: scale(1.025); }
+.plate > img { transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+.rule { border-top: 1.5px solid var(--color-chalk); }
+.hair { border-top: 1px solid color-mix(in oklab, var(--color-chalk) 24%, transparent); }
+
+/* ── The frame of a space ─────────────────────────────────────────
+   One bar on top. Whatever the room is doing fills the rest, and the
+   conversation, when open, takes a column on the right.            */
+:root { --bar: 4.25rem; --tabs: 0px; }
+@media (max-width: 899px) { :root { --bar: 3.75rem; --tabs: calc(4rem + env(safe-area-inset-bottom)); } }
+.stage {
+  position: fixed;
+  inset: var(--bar) 0 var(--tabs) 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-void);
+  color: var(--color-chalk);
+  transition: padding-right 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 /* The loop, at the size of a letter. */
 .mobius-mark path:last-child { animation: mobius-run 1.5s linear infinite; }
 @keyframes mobius-run { to { stroke-dashoffset: -100; } }
 
-/* Pieces drifting over a ground. Slow, small, and only ever two or three. */
-@keyframes bob {
-  0%, 100% { transform: translateY(0) rotate(var(--from, -2deg)); }
-  50% { transform: translateY(-0.7rem) rotate(var(--to, 3deg)); }
-}
-.bob { animation: bob var(--bob, 7s) ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-
-/* Things arriving: dealt onto the table rather than faded in. */
-@keyframes deal {
-  from { opacity: 0; transform: translateY(2.2rem) rotate(var(--deal, 2deg)) scale(0.97); }
-}
-.deal { animation: deal 620ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.6rem); } }
+.arrive { animation: arrive 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile-link:hover,
-  .tile-link:hover .tile-art { transform: none; }
-  .bob, .deal, .mobius-mark path:last-child { animation: none !important; }
+  a:hover > .plate > img, button:hover > .plate > img { transform: none; }
+  .arrive, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
 }

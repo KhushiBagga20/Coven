@@ -1,46 +1,22 @@
-import { Heart, ListEnd, ListPlus, ListStart, Music4, Pause, Play } from 'lucide-react'
+import { Ellipsis, Heart, ListPlus, ListStart, Music4, Pause, Play, Plus, X } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { menuBox, menuItem } from '@/features/club/ClubShell'
 import { formatTime, type LibraryTrack, type Playlist } from '@/features/music/types'
 import { cn } from '@/lib/utils'
 
 /**
- * One song, in a list.
+ * One song. The same row everywhere a song appears, so the heart, the menu and
+ * what's playing always look and work the same.
  *
- * The single row component behind every view — search results, a playlist, the
- * liked list, suggestions. They differ only in what sits at the left edge, so
- * making four of these would be four places for the hover state, the heart,
- * and the now-playing treatment to drift apart.
- *
- * Restrained on purpose. A list of songs is read, not admired: one line of
- * title, one of artist, and the controls stay invisible until the row is
- * actually pointed at, so a full page of them is calm rather than busy.
+ * Pressing it plays it for the room. Lining it up is the button beside it, and
+ * everything rarer is in the menu.
  */
-export function TrackRow({
-  track,
-  index,
-  playing,
-  current,
-  liked,
-  playlists,
-  onPlay,
-  onLike,
-  onQueue,
-  onPlayNext,
-  onAddToPlaylist,
-  onRemove,
-  removeLabel,
-}: {
+export function TrackRow({ track, index, note, playing, current, liked, playlists, onPlay, onLike, onQueue, onPlayNext, onAddToPlaylist, onNewPlaylist, onRemove, removeLabel }: {
   track: LibraryTrack
-  /** Shown in place of artwork when the list is numbered. */
+  /** Where it comes in a list whose order matters. */
   index?: number
+  note?: string
   playing?: boolean
   current?: boolean
   liked?: boolean
@@ -52,153 +28,44 @@ export function TrackRow({
   /** Straight after what is playing. */
   onPlayNext?: () => void
   onAddToPlaylist?: (playlistId: string) => void
+  onNewPlaylist?: () => void
   onRemove?: () => void
   removeLabel?: string
 }) {
   return (
-    <div
-      className={cn(
-        'group/row relative flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-200',
-        current ? 'bg-white/[0.07]' : 'hover:bg-white/[0.05]',
-      )}
-    >
-      <button
-        type="button"
-        onClick={onPlay}
-        className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-white/[0.05] outline-none ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-        aria-label={`Play ${track.title}`}
-      >
-        {track.artwork ? (
-          <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" />
-        ) : (
-          <span className="grid size-full place-items-center text-dusk">
-            {index !== undefined ? (
-              <span className="font-mono text-[0.7rem] tabular-nums">{index + 1}</span>
-            ) : (
-              <Music4 aria-hidden className="size-4" />
-            )}
-          </span>
-        )}
-
-        <span
-          className={cn(
-            'absolute inset-0 grid place-items-center bg-void/60 transition-opacity duration-200',
-            current ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100',
-          )}
-        >
-          {current && playing ? (
-            <Pause aria-hidden className="size-4 fill-chalk text-chalk" />
-          ) : (
-            <Play aria-hidden className="size-4 translate-x-px fill-chalk text-chalk" />
-          )}
+    <div className={cn('group flex items-center gap-1 border-b border-line', current && 'bg-deep')}>
+      <button type="button" onClick={onPlay} aria-label={`${current && playing ? 'Pause' : 'Play'} ${track.title}`} className="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-1 text-left -outline-offset-2">
+        {index !== undefined && <span className="title w-7 shrink-0 text-center text-[1.3rem] tabular-nums">{index + 1}</span>}
+        <span className="relative grid size-13 shrink-0 place-items-center overflow-hidden border-[1.5px] border-chalk bg-elevated">
+          {track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}
+          <span className={cn('absolute inset-0 grid place-items-center bg-press text-paper opacity-0 transition-opacity', current ? 'opacity-85' : 'group-hover:opacity-85')}>{current && playing ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 translate-x-px fill-current" />}</span>
         </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn('block truncate', current ? 'font-bold' : 'font-semibold')}>{track.title}</span>
+          <span className="block truncate text-mist">{[track.artist, note].filter(Boolean).join(', ') || track.album}</span>
+        </span>
+        {track.duration != null && <span className="hidden shrink-0 tabular-nums text-mist sm:block">{formatTime(track.duration)}</span>}
       </button>
-
-      <button
-        type="button"
-        onClick={onPlay}
-        className="min-w-0 flex-1 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-      >
-        <span
-          className={cn(
-            'block truncate text-[0.88rem] leading-snug',
-            current ? 'text-signal-bright' : 'text-chalk',
-          )}
-        >
-          {track.title}
-        </span>
-        {(track.artist ?? track.album) && (
-          <span className="mt-0.5 block truncate text-[0.74rem] text-dusk">
-            {[track.artist, track.album].filter(Boolean).join(' · ')}
-          </span>
-        )}
-      </button>
-
-      {track.duration != null && (
-        <span className="hidden shrink-0 font-mono text-[0.7rem] tabular-nums text-dusk sm:block">
-          {formatTime(track.duration)}
-        </span>
-      )}
-
-      <div className="flex shrink-0 items-center gap-0.5">
-        {onPlayNext && (
-          <button
-            type="button"
-            onClick={onPlayNext}
-            aria-label={`Play ${track.title} next`}
-            title="Play next"
-            className="grid size-8 place-items-center rounded-full text-dusk opacity-0 outline-none transition-all duration-200 hover:text-chalk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal group-hover/row:opacity-100"
-          >
-            <ListStart aria-hidden className="size-4" />
-          </button>
-        )}
-
-        {onQueue && (
-          <button
-            type="button"
-            onClick={onQueue}
-            aria-label={`Add ${track.title} to the end of the queue`}
-            title="Add to queue"
-            className="grid size-8 place-items-center rounded-full text-dusk opacity-0 outline-none transition-all duration-200 hover:text-chalk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal group-hover/row:opacity-100"
-          >
-            <ListEnd aria-hidden className="size-4" />
-          </button>
-        )}
-
-        {onLike && (
-          <button
-            type="button"
-            onClick={onLike}
-            aria-label={liked ? `Remove ${track.title} from liked` : `Like ${track.title}`}
-            aria-pressed={liked}
-            className={cn(
-              'grid size-8 place-items-center rounded-full outline-none transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
-              /* A filled heart is the row's own state and always shows; an
-                 empty one is an offer, and only appears on approach. */
-              liked
-                ? 'text-signal-bright'
-                : 'text-dusk opacity-0 hover:text-chalk focus-visible:opacity-100 group-hover/row:opacity-100',
+      {onLike && <button type="button" onClick={onLike} aria-label={liked ? `Take ${track.title} off your liked songs` : `Like ${track.title}`} aria-pressed={liked} className="btn btn-icon btn-quiet size-10 min-h-10 max-sm:hidden"><Heart aria-hidden className={cn('size-5', liked && 'fill-vermilion text-vermilion')} /></button>}
+      {onQueue && <button type="button" onClick={onQueue} aria-label={`Line up ${track.title}`} title="Line it up" className="btn btn-icon btn-quiet size-10 min-h-10"><ListPlus aria-hidden className="size-5" /></button>}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger aria-label={`More for ${track.title}`} className="btn btn-icon btn-quiet size-10 min-h-10"><Ellipsis aria-hidden className="size-5" /></DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={12} className={cn(menuBox, 'max-h-96 overflow-y-auto')}>
+            {onPlayNext && <DropdownMenu.Item onSelect={onPlayNext} className={menuItem}><ListStart aria-hidden className="size-5" /> Play it next</DropdownMenu.Item>}
+            {onLike && <DropdownMenu.Item onSelect={onLike} className={cn(menuItem, 'sm:hidden')}><Heart aria-hidden className={cn('size-5', liked && 'fill-current')} /> {liked ? 'Stop liking it' : 'Like it'}</DropdownMenu.Item>}
+            {onAddToPlaylist && (
+              <>
+                <DropdownMenu.Separator className="hair my-1.5" />
+                <DropdownMenu.Label className="px-3.5 py-1.5 text-mist">Put it in a playlist</DropdownMenu.Label>
+                {(playlists ?? []).map((playlist) => <DropdownMenu.Item key={playlist.id} onSelect={() => onAddToPlaylist(playlist.id)} className={menuItem}><span className="max-w-60 truncate">{playlist.name}</span></DropdownMenu.Item>)}
+                {onNewPlaylist && <DropdownMenu.Item onSelect={onNewPlaylist} className={menuItem}><Plus aria-hidden className="size-5" /> A new one</DropdownMenu.Item>}
+              </>
             )}
-          >
-            <Heart aria-hidden className={cn('size-4', liked && 'fill-current')} />
-          </button>
-        )}
-
-        {(playlists?.length ?? 0) > 0 && onAddToPlaylist && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Add ${track.title} to a playlist`}
-                className="grid size-8 place-items-center rounded-full text-dusk opacity-0 outline-none transition-all duration-200 hover:text-chalk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal group-hover/row:opacity-100 data-[state=open]:opacity-100"
-              >
-                <ListPlus aria-hidden className="size-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-52">
-              <DropdownMenuLabel>Add to playlist</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {playlists!.map((playlist) => (
-                <DropdownMenuItem
-                  key={playlist.id}
-                  onSelect={() => onAddToPlaylist(playlist.id)}
-                  className="cursor-pointer"
-                >
-                  <span className="truncate">{playlist.name}</span>
-                </DropdownMenuItem>
-              ))}
-              {onRemove && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={onRemove} className="cursor-pointer" variant="destructive">
-                    {removeLabel ?? 'Remove'}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+            {onRemove && <><DropdownMenu.Separator className="hair my-1.5" /><DropdownMenu.Item onSelect={onRemove} className={menuItem}><X aria-hidden className="size-5" /> {removeLabel ?? 'Remove'}</DropdownMenu.Item></>}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
     </div>
   )
 }

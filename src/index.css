@@ -1,285 +1,195 @@
 @import 'tailwindcss';
-@import './styles/coven.css';
+/* In a layer, so a utility on an element always wins over a building block. */
+@import './styles/coven.css' layer(components);
 
 /* ═══════════════════════════════════════════════════════════════
-   COVEN design tokens
-   The names are the ones this app has always used (void, chalk,
-   signal…), so every screen built before the redesign inherits the
-   palette without being touched. COVEN's own colours follow them.
-   The rules for using them are in docs/COVEN.md.
+   COVEN
+   Printed matter: ink on paper, one blue, and red for the one thing
+   that matters. Pictures may use every ink; controls use these.
+
+   The names (void, chalk, mist…) are what the app has always called
+   its ground and its text, so any screen can be turned from paper to
+   ink by putting it inside `.night`. Nothing has to know which.
+   Rules of use are in docs/COVEN.md.
    ═══════════════════════════════════════════════════════════════ */
 @theme static {
-  /* ── Type ─────────────────────────────────────────────────── */
-  --font-poster: 'Bagel Fat One', 'Rubik', ui-rounded, system-ui, sans-serif;
-  --font-display: 'Rubik', ui-rounded, system-ui, sans-serif;
-  --font-sans: 'Rubik', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-title: 'Gloock', 'Playfair Display', Georgia, serif;
+  --font-display: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
 
-  /* ── The COVEN palette ────────────────────────────────────────
-     Cool colours with the edge taken off. Each has a deeper partner:
-     the side of the piece that faces away from the light.          */
-  --color-peri: #98a5ea;
-  --color-peri-deep: #6f7ed0;
-  --color-cobalt: #4257b8;
-  --color-cobalt-deep: #2f3f92;
-  --color-teal: #68b9b3;
-  --color-teal-deep: #35807f;
-  --color-lagoon: #1d5560;
-  --color-lagoon-deep: #123c46;
-  --color-lavender: #c6b9f0;
-  --color-lavender-deep: #9a89d3;
-  --color-lilac: #e0d2f2;
-  --color-lilac-deep: #bba6da;
-  --color-butter: #f8df8b;
-  --color-butter-deep: #dcb954;
-  --color-mint: #bfe8d2;
-  --color-mint-deep: #86c3a5;
-  --color-powder: #c4e0f3;
-  --color-powder-deep: #92bcd9;
-  --color-pistachio: #dae8b2;
-  --color-pistachio-deep: #aec37b;
-  --color-cream: #f6efdc;
-  --color-cream-deep: #dfd3b6;
-  --color-paper: #fcf8ec;
-  --color-plum: #46295f;
-  --color-plum-deep: #2f1a43;
-  --color-rose: #f2a9c4;
-  --color-rose-deep: #a8325f;
+  /* ── The inks. These never change with the ground. ────────── */
+  --color-paper: #f1e7cb;
+  --color-card: #f9f2de;
+  --color-press: #16130f;
+  --color-ultra: #2331d6;
+  --color-vermilion: #e4452a;
+  --color-gold: #eca62c;
+  --color-sage: #a9bb8f;
+  --color-sky: #a3c8dc;
+  --color-pink: #ec93ad;
+  --color-lilac: #b39be0;
+  --color-bottle: #1f5247;
 
-  --color-navy: #171c44;
-  --color-red: #a8325f;
+  /* ── Ground, and what stands on it ────────────────────────── */
+  --color-void: #f1e7cb;
+  --color-abyss: #e9ddbc;
+  --color-deep: #f9f2de;
+  --color-surface: #f9f2de;
+  --color-elevated: #e6d9b5;
+  --color-line: #cbbd97;
+  --color-navy: #16130f;
 
-  /* ── Night surfaces: ink blue, never black ────────────────── */
-  --color-void: #14183c;
-  --color-abyss: #181d46;
-  --color-deep: #1d2350;
-  --color-surface: #252c60;
-  --color-elevated: #2f3872;
-  --color-line: #414b8a;
+  /* ── Text ─────────────────────────────────────────────────── */
+  --color-chalk: #16130f;
+  --color-mist: #4a4337;
+  --color-dusk: #6a6050;
+  --color-ink: #16130f;
 
-  /* ── Text on night ────────────────────────────────────────── */
-  --color-chalk: #fbf5e4;
-  --color-mist: #bfc5e8;
-  --color-dusk: #959dcd;
+  /* Tailwind's white and black are used everywhere as "a little of the
+     foreground" and "a little of the ground", so they are exactly that. */
+  --color-white: #16130f;
+  --color-black: #f1e7cb;
 
-  /* ── Signal ───────────────────────────────────────────────────
-     Selected, focused, live. Carries white text at 4.6:1. `bright`
-     is the text version, and the colour of an error on night.     */
-  --color-signal: #5a6bd6;
-  --color-signal-bright: #f7b0ca;
-  --color-signal-deep: #3d4ba8;
+  /* ── Signal: chosen, focused, live. `bright` is for errors. ── */
+  --color-signal: #2331d6;
+  --color-signal-bright: #b8301b;
+  --color-signal-deep: #161f9a;
+  --color-on-signal: #f9f2de;
 
-  /* ── Day surfaces and the text on them ────────────────────── */
-  --color-canvas: #f6efdc;
-  --color-canvas-deep: #e9dfc5;
-  --color-ink: #1b2050;
-  --color-ink-soft: #454b7d;
-  --color-ink-faint: #666c9a;
-
-  --color-neon-red: #f2a9c4;
-  --color-neon-blue: #98a5ea;
-  --color-neon-violet: #c6b9f0;
-  --color-neon-teal: #68b9b3;
-
-  --color-glow-warm: #f8df8b;
-  --color-glow-cool: #4257b8;
-  --color-glow-violet: #9a89d3;
-
-  --color-grade-blue: #2f3f92;
-  --color-grade-red: #46295f;
-  --color-grade-green: #1d5560;
-  --color-grade-amber: #6b5a2c;
-  --color-grade-violet: #46295f;
-  --color-grade-teal: #123c46;
-
-  /* Tailwind's own names, where older screens reach for them directly. */
-  --color-emerald-200: #d3f1e1;
-  --color-emerald-300: #bfe8d2;
-  --color-emerald-400: #86d3b0;
-  --color-emerald-500: #4fae8c;
-  --color-rose-200: #fbd5e2;
-  --color-rose-300: #f7b0ca;
-  --color-rose-400: #e985aa;
-  --color-rose-500: #c9517f;
-  --color-amber-200: #fcecb8;
-  --color-amber-300: #f8df8b;
-  --color-amber-400: #f0cd62;
-  --color-amber-500: #dcb954;
-  --color-rose-600: #a8325f;
-  --color-lime-100: #e9f6dc;
-  --color-lime-200: #d3f1e1;
-  --color-lime-300: #bfe8d2;
-  --color-lime-400: #86d3b0;
-  --color-lime-500: #4fae8c;
-  --color-lime-600: #35807f;
-  --color-lime-700: #1d5560;
-  --color-green-100: #e2f5ec;
-  --color-green-200: #d3f1e1;
-  --color-green-300: #bfe8d2;
-  --color-green-400: #86d3b0;
-  --color-green-500: #4fae8c;
-  --color-green-600: #35807f;
-  --color-green-700: #1d5560;
-  --color-teal-100: #d8eeec;
-  --color-teal-200: #b9e0dc;
-  --color-teal-300: #94cfca;
-  --color-teal-400: #68b9b3;
-  --color-teal-500: #4a9d98;
-  --color-teal-600: #35807f;
-  --color-teal-700: #1d5560;
-  --color-cyan-100: #e3f1fa;
-  --color-cyan-200: #d3e8f6;
-  --color-cyan-300: #c4e0f3;
-  --color-cyan-400: #9fcbe8;
-  --color-cyan-500: #6ba9d0;
-  --color-cyan-600: #3f7ba6;
-  --color-cyan-700: #28587f;
-  --color-sky-100: #e3f1fa;
-  --color-sky-200: #d3e8f6;
-  --color-sky-300: #c4e0f3;
-  --color-sky-400: #9fcbe8;
-  --color-sky-500: #6ba9d0;
-  --color-sky-600: #4257b8;
-  --color-sky-700: #2f3f92;
-  --color-blue-100: #dfe4fb;
-  --color-blue-200: #c9d0f7;
-  --color-blue-300: #b1bbf1;
-  --color-blue-400: #98a5ea;
-  --color-blue-500: #6f7ed0;
-  --color-blue-600: #4257b8;
-  --color-blue-700: #2f3f92;
-  --color-indigo-100: #dfe4fb;
-  --color-indigo-200: #c9d0f7;
-  --color-indigo-300: #b1bbf1;
-  --color-indigo-400: #98a5ea;
-  --color-indigo-500: #5a6bd6;
-  --color-indigo-600: #4257b8;
-  --color-indigo-700: #2f3f92;
-  --color-violet-100: #efe9fb;
-  --color-violet-200: #e0d7f8;
-  --color-violet-300: #d2c6f4;
-  --color-violet-400: #c6b9f0;
-  --color-violet-500: #9a89d3;
-  --color-violet-600: #6b4187;
-  --color-violet-700: #46295f;
-  --color-purple-100: #efe9fb;
-  --color-purple-200: #e0d7f8;
-  --color-purple-300: #d2c6f4;
-  --color-purple-400: #c6b9f0;
-  --color-purple-500: #9a89d3;
-  --color-purple-600: #6b4187;
-  --color-purple-700: #46295f;
-  --color-fuchsia-100: #f5ecfa;
-  --color-fuchsia-200: #e9daf5;
-  --color-fuchsia-300: #dcc7ef;
-  --color-fuchsia-400: #cdb1e6;
-  --color-fuchsia-500: #a884c9;
-  --color-fuchsia-600: #6b4187;
-  --color-fuchsia-700: #46295f;
-  --color-pink-100: #fde8ef;
-  --color-pink-200: #fbd5e2;
-  --color-pink-300: #f7c3d6;
-  --color-pink-400: #f2a9c4;
-  --color-pink-500: #d67ba0;
-  --color-pink-600: #a8325f;
-  --color-pink-700: #7a2245;
-  --color-orange-100: #fdf3d0;
-  --color-orange-200: #fcecb8;
-  --color-orange-300: #fae4a0;
-  --color-orange-400: #f8df8b;
-  --color-orange-500: #eccb66;
-  --color-orange-600: #dcb954;
-  --color-orange-700: #a8873a;
-  --color-yellow-100: #fdf3d0;
-  --color-yellow-200: #fcecb8;
-  --color-yellow-300: #fae4a0;
-  --color-yellow-400: #f8df8b;
-  --color-yellow-500: #f0cd62;
-  --color-yellow-600: #dcb954;
-  --color-yellow-700: #a8873a;
-  --color-red-100: #fde8ef;
-  --color-red-200: #fbd5e2;
-  --color-red-300: #f7b0ca;
-  --color-red-400: #e985aa;
-  --color-red-500: #c9517f;
-  --color-red-600: #a8325f;
-  --color-red-700: #7a2245;
+  --color-emerald-100: #1f7a55;
+  --color-emerald-200: #1f7a55;
+  --color-emerald-300: #1f7a55;
+  --color-emerald-400: #1f7a55;
+  --color-emerald-500: #1f7a55;
+  --color-emerald-600: #175c40;
+  --color-emerald-700: #12452f;
+  --color-amber-100: #8a5a06;
+  --color-amber-200: #8a5a06;
+  --color-amber-300: #8a5a06;
+  --color-amber-400: #b57610;
+  --color-amber-500: #eca62c;
+  --color-amber-600: #c9871a;
+  --color-amber-700: #8a5a06;
+  --color-rose-100: #b8301b;
+  --color-rose-200: #b8301b;
+  --color-rose-300: #b8301b;
+  --color-rose-400: #c93a22;
+  --color-rose-500: #e4452a;
+  --color-rose-600: #b8301b;
+  --color-rose-700: #8e2415;
+  --color-sky-100: #245f80;
+  --color-sky-200: #245f80;
+  --color-sky-300: #245f80;
+  --color-sky-400: #2f7aa3;
+  --color-sky-500: #4b8fb5;
+  --color-sky-600: #245f80;
+  --color-sky-700: #1a465e;
+  --color-violet-100: #5b3fa0;
+  --color-violet-200: #5b3fa0;
+  --color-violet-300: #5b3fa0;
+  --color-violet-400: #7458bd;
+  --color-violet-500: #8a6ed0;
+  --color-violet-600: #5b3fa0;
+  --color-violet-700: #44307a;
+  --color-pink-100: #a83560;
+  --color-pink-200: #a83560;
+  --color-pink-300: #a83560;
+  --color-pink-400: #c2527b;
+  --color-pink-500: #ec93ad;
+  --color-pink-600: #a83560;
+  --color-pink-700: #7c2446;
+  --color-red-100: #b8301b;
+  --color-red-200: #b8301b;
+  --color-red-300: #b8301b;
+  --color-red-400: #c93a22;
+  --color-red-500: #e4452a;
+  --color-red-600: #b8301b;
+  --color-red-700: #8e2415;
+  --color-orange-100: #8a5a06;
+  --color-orange-200: #8a5a06;
+  --color-orange-300: #8a5a06;
+  --color-orange-400: #b57610;
+  --color-orange-500: #eca62c;
+  --color-orange-600: #c9871a;
+  --color-orange-700: #8a5a06;
+  --color-yellow-100: #8a5a06;
+  --color-yellow-200: #8a5a06;
+  --color-yellow-300: #8a5a06;
+  --color-yellow-400: #b57610;
+  --color-yellow-500: #eca62c;
+  --color-yellow-600: #c9871a;
+  --color-yellow-700: #8a5a06;
+  --color-lime-100: #1f7a55;
+  --color-lime-200: #1f7a55;
+  --color-lime-300: #1f7a55;
+  --color-lime-400: #1f7a55;
+  --color-lime-500: #1f7a55;
+  --color-lime-600: #175c40;
+  --color-lime-700: #12452f;
+  --color-green-100: #1f7a55;
+  --color-green-200: #1f7a55;
+  --color-green-300: #1f7a55;
+  --color-green-400: #1f7a55;
+  --color-green-500: #1f7a55;
+  --color-green-600: #175c40;
+  --color-green-700: #12452f;
+  --color-teal-100: #1f7a55;
+  --color-teal-200: #1f7a55;
+  --color-teal-300: #1f7a55;
+  --color-teal-400: #1f7a55;
+  --color-teal-500: #1f7a55;
+  --color-teal-600: #175c40;
+  --color-teal-700: #12452f;
+  --color-cyan-100: #245f80;
+  --color-cyan-200: #245f80;
+  --color-cyan-300: #245f80;
+  --color-cyan-400: #2f7aa3;
+  --color-cyan-500: #4b8fb5;
+  --color-cyan-600: #245f80;
+  --color-cyan-700: #1a465e;
+  --color-blue-100: #245f80;
+  --color-blue-200: #245f80;
+  --color-blue-300: #245f80;
+  --color-blue-400: #2f7aa3;
+  --color-blue-500: #4b8fb5;
+  --color-blue-600: #245f80;
+  --color-blue-700: #1a465e;
+  --color-indigo-100: #5b3fa0;
+  --color-indigo-200: #5b3fa0;
+  --color-indigo-300: #5b3fa0;
+  --color-indigo-400: #7458bd;
+  --color-indigo-500: #8a6ed0;
+  --color-indigo-600: #5b3fa0;
+  --color-indigo-700: #44307a;
+  --color-purple-100: #5b3fa0;
+  --color-purple-200: #5b3fa0;
+  --color-purple-300: #5b3fa0;
+  --color-purple-400: #7458bd;
+  --color-purple-500: #8a6ed0;
+  --color-purple-600: #5b3fa0;
+  --color-purple-700: #44307a;
+  --color-fuchsia-100: #a83560;
+  --color-fuchsia-200: #a83560;
+  --color-fuchsia-300: #a83560;
+  --color-fuchsia-400: #c2527b;
+  --color-fuchsia-500: #ec93ad;
+  --color-fuchsia-600: #a83560;
+  --color-fuchsia-700: #7c2446;
 
   /* ── Radii ────────────────────────────────────────────────── */
-  --radius-poster: 1rem;
-  --radius-card: 1.35rem;
-  --radius-panel: 2.25rem;
+  --radius-poster: 0.75rem;
+  --radius-card: 0.9rem;
+  --radius-panel: 1.25rem;
 
   /* ── Easing ───────────────────────────────────────────────── */
   --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drift: cubic-bezier(0.45, 0, 0.55, 1);
 
   /* ── Resting-state animation ──────────────────────────────── */
-  --animate-marquee: marquee var(--marquee-duration, 90s) linear infinite;
-  --animate-screen-drift: screen-drift 26s var(--ease-drift) infinite;
-  --animate-mesh-a: mesh-drift-a 34s linear infinite;
-  --animate-mesh-b: mesh-drift-b 52s linear infinite;
-  --animate-mesh-c: mesh-drift-c 74s linear infinite;
   --animate-spin-slow: turn 26s linear infinite;
   --animate-spin-slower: turn 48s linear infinite;
   --animate-orbit: turn var(--orbit-duration, 14s) linear infinite;
-  --animate-signal-pulse: signal-pulse 2.6s var(--ease-drift) infinite;
-  --animate-disc-pulse: disc-pulse 4.5s var(--ease-drift) infinite;
-  --animate-glow-shift: glow-shift var(--glow-duration, 16s) var(--ease-drift) infinite;
-
-  @keyframes marquee {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-
-  /*
-   * Ambient mesh drift. Each layer is a repeating radial-gradient tile on an
-   * oversized element, translated by exactly one tile — so the loop is
-   * genuinely seamless, and it runs on the compositor rather than repainting.
-   * Tiles share a 1 : 1.3 aspect, which fixes every layer to the same ~52°
-   * heading while their different sizes give them different speeds.
-   */
-  @keyframes mesh-drift-a {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(50vw, -65vw, 0);
-    }
-  }
-
-  @keyframes mesh-drift-b {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(76vw, -98.8vw, 0);
-    }
-  }
-
-  @keyframes mesh-drift-c {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(112vw, -145.6vw, 0);
-    }
-  }
-
-  /* Slow Ken Burns on device screens, so a still still reads as playing. */
-  @keyframes screen-drift {
-    0%,
-    100% {
-      transform: scale(1.06) translate3d(-1%, 0, 0);
-    }
-    50% {
-      transform: scale(1.14) translate3d(1.5%, -1.5%, 0);
-    }
-  }
 
   @keyframes turn {
     to {
@@ -287,258 +197,11 @@
     }
   }
 
-  @keyframes signal-pulse {
-    0%,
-    100% {
-      opacity: 1;
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-signal) 55%, transparent);
-    }
-    50% {
-      opacity: 0.72;
-      box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-signal) 0%, transparent);
-    }
-  }
-
-  @keyframes disc-pulse {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 0.9;
-    }
-    50% {
-      transform: scale(1.055);
-      opacity: 1;
-    }
-  }
-
-  @keyframes glow-shift {
-    0%,
-    100% {
-      filter: blur(var(--glow-blur, 90px)) hue-rotate(0deg);
-      opacity: var(--glow-min, 0.5);
-    }
-    50% {
-      filter: blur(var(--glow-blur, 90px)) hue-rotate(var(--glow-hue, 22deg));
-      opacity: var(--glow-max, 0.85);
-    }
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
    Utilities
    ═══════════════════════════════════════════════════════════════ */
-
-/* ── Glass materials ──────────────────────────────────────────────
-   Three distinct families so the floating objects don't read as six
-   copies of the same blob. Each object also varies `--glass-tint` and
-   `--glass-fill` to push its hue and density further apart.
-   ─────────────────────────────────────────────────────────────────── */
-
-/* Frosted. The default: soft, milky, light-catching. */
-@utility glass {
-  background: var(--color-elevated);
-  border: 0;
-  box-shadow: inset 0 -0.35rem 0 0 rgb(13 16 44 / 0.28);
-}
-
-/* Obsidian. Dark polished lacquer — for the vinyl, which should read
-   as a black record, not a white frosted disc. */
-@utility glass-obsidian {
-  background: var(--color-abyss);
-  border: 0;
-  box-shadow: inset 0 -0.35rem 0 0 rgb(13 16 44 / 0.4);
-}
-
-/* Clear. Thin, sharp, barely there — a shard rather than a solid. */
-@utility glass-clear {
-  background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-  border: 0;
-}
-
-/* Procedural film grain. Keeps the poster placeholders from reading as flat CSS. */
-@utility grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-}
-
-/* Faint technical grid — gives the darker sections structure without noise. */
-@utility grid-lines {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklab, var(--color-line) 42%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--color-line) 42%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 72px 72px;
-}
-
-@layer components {
-  /*
-   * The pointer droplet. Same lens trick as the navbar, tuned smaller and
-   * rounder, plus a hue shift so colour visibly changes through it — that
-   * shift is the thing that reads as "looking through water".
-   */
-  .cursor-drop {
-    background: radial-gradient(
-      circle at 32% 28%,
-      rgb(255 255 255 / 0.42),
-      rgb(255 255 255 / 0.08) 46%,
-      rgb(255 255 255 / 0.02) 70%
-    );
-    backdrop-filter: blur(0.5px) saturate(210%) brightness(1.15) hue-rotate(28deg);
-    backdrop-filter: blur(0.5px) saturate(210%) brightness(1.15) hue-rotate(28deg)
-      url(#liquid-lens);
-    box-shadow:
-      inset 0 1px 1px 0 rgb(255 255 255 / 0.75),
-      inset 0 -2px 3px 0 rgb(255 255 255 / 0.3),
-      inset 0 0 0 1px rgb(255 255 255 / 0.28),
-      0 4px 14px -4px rgb(0 0 0 / 0.5);
-    transition: opacity 240ms var(--ease-glass);
-  }
-
-  /*
-   * Hover fill for buttons. Scales from the top edge instead of fading the
-   * whole surface at once, so the colour arrives like liquid filling the
-   * shape rather than the element switching state.
-   */
-  .button-wash {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    background: var(--wash, transparent);
-    transform: scaleY(0);
-    transform-origin: top;
-    transition:
-      transform 520ms var(--ease-glass),
-      opacity 320ms var(--ease-glass);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .group\/flip:hover .button-wash,
-  .group\/flip:focus-visible .button-wash {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-
-  /* Leaving drains it back out of the bottom rather than retracting upward. */
-  .group\/flip:not(:hover) .button-wash {
-    transform-origin: bottom;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .button-wash {
-      transition: opacity 200ms linear;
-      transform: scaleY(1);
-    }
-  }
-
-  /*
-   * Per-letter flip for button labels. Each character is a two-faced card:
-   * the visible face sits half a line-height toward the viewer, the incoming
-   * face is hinged 90° below it. Rotating the wrapper swaps them.
-   *
-   * The stagger lives in `--i`, set per character, so the label ripples
-   * instead of snapping as one block — that's the whole point of the effect.
-   */
-  .flip-char {
-    display: inline-block;
-    position: relative;
-    line-height: 1;
-    perspective: 420px;
-  }
-
-  .flip-char__inner {
-    display: inline-block;
-    transform-style: preserve-3d;
-    transition: transform 420ms var(--ease-glass);
-    transition-delay: calc(var(--i, 0) * 24ms);
-  }
-
-  .flip-char__face {
-    display: block;
-    backface-visibility: hidden;
-    transform: translateZ(0.5em);
-  }
-
-  .flip-char__face--incoming {
-    position: absolute;
-    inset: 0;
-    transform: rotateX(-90deg) translateZ(0.5em);
-  }
-
-  .group\/flip:hover .flip-char__inner,
-  .group\/flip:focus-visible .flip-char__inner {
-    transform: rotateX(90deg);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .flip-char__inner {
-      transition: none;
-    }
-    .group\/flip:hover .flip-char__inner,
-    .group\/flip:focus-visible .flip-char__inner {
-      transform: none;
-    }
-  }
-}
-
-/* Capsule chrome for the floating navbar. Heavy blur, hairline edge,
-   light caught along the top like a real cylinder. */
-@utility glass-pill {
-  background: var(--color-surface);
-  border: 0;
-  box-shadow: 0 0.25rem 0 0 rgb(13 16 44 / 0.5);
-}
-
-/*
- * The stacked demo windows. Opaque on purpose: these sit on top of each other,
- * so any translucency lets the window underneath read straight through — two
- * URL bars, two sidebars. The glass is faked with an edge highlight and a
- * diagonal sheen instead, and there is deliberately no backdrop-filter, which
- * on four stacked full-size elements is what makes the scroll chug.
- */
-@utility screen-panel {
-  background: var(--color-abyss);
-  border: 0;
-  box-shadow: 0.9rem 0.9rem 0 0 rgb(13 16 44 / 0.22);
-}
-
-/* Liquid glass: blurred, tinted, and actually refracting what's behind it.
-   The second declaration only survives in engines that accept a filter
-   reference in backdrop-filter; everywhere else the first one stands, so the
-   bar degrades to plain frosted glass instead of losing its background. */
-@utility glass-liquid {
-  --glass-alpha: 1;
-  background: rgb(37 44 96 / var(--glass-alpha));
-  border: 0;
-}
-
-/* Same capsule, inverted for the off-white app canvas. The light-tinted
-   version above disappears out here — white glass on a white page. */
-@utility glass-pill-ink {
-  background: var(--color-deep);
-  border: 0;
-  box-shadow: 0 0.25rem 0 0 #0d102c;
-}
-
-/* The big frosted surfaces — device screens and anything over live colour. */
-@utility glass-panel {
-  background: var(--color-deep);
-  border: 0;
-}
-
-/* Hairline border that catches light at the top edge, like real glass. */
-@utility panel {
-  background: var(--color-deep);
-  border: 0;
-}
 
 @utility scrollbar-none {
   scrollbar-width: none;
@@ -548,23 +211,9 @@
   }
 }
 
-/* Horizontal card rows fade at the edges instead of hard-cutting.
-   `--mask-edge` should match the row's horizontal padding so the first and
-   last cards are never dimmed at either end of the scroll. */
-@utility mask-edges-x {
-  --mask-edge: 1.5rem;
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    black var(--mask-edge),
-    black calc(100% - var(--mask-edge)),
-    transparent 100%
-  );
-}
-
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   html {
@@ -572,19 +221,6 @@
        is off (reduced motion) the `.lenis` class is absent and this applies. */
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-  }
-
-  /* The droplet replaces the pointer outright, so the system one goes away —
-     except over text entry, where the caret target still matters. */
-  html.liquid-cursor,
-  html.liquid-cursor * {
-    cursor: none;
-  }
-
-  html.liquid-cursor input,
-  html.liquid-cursor textarea,
-  html.liquid-cursor select {
-    cursor: auto;
   }
 
   /* Lenis runtime hooks */
@@ -608,17 +244,17 @@
   }
 
   body {
-    @apply bg-void font-sans text-mist antialiased;
+    @apply bg-void font-sans text-chalk antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--color-signal) 30%, transparent);
-    color: var(--color-chalk);
+    background: var(--color-ultra);
+    color: var(--color-card);
   }
 
   :focus-visible {
-    outline: 3px solid var(--focus, var(--color-butter));
+    outline: 3px solid var(--color-signal);
     outline-offset: 3px;
   }
 
@@ -669,79 +305,8 @@
   }
 }
 
-/*
- * The ambient wash behind the music page.
- *
- * Two large radial blooms drifting across each other. Deliberately slow and
- * deliberately low-contrast — this sits behind everything on the page, so
- * anything faster reads as a distraction rather than atmosphere.
- */
-/*
- * A full-screen stage opening out of the control that summoned it — used by
- * both the music and watch pages.
- *
- * A CSS keyframe rather than a Framer transition. The page is portalled,
- * fixed, and inside an `AnimatePresence`, and animating `clip-path` through
- * Motion in that combination left the element parked on its initial frame —
- * clipped to a zero-radius circle, which is a fully working page that cannot
- * be seen. CSS owns this one property and cannot be talked out of running it.
- *
- * `--reveal-x` / `--reveal-y` are set inline from the summoning control's box.
- */
-@keyframes stage-reveal {
-  from {
-    clip-path: circle(0px at var(--reveal-x, 50%) var(--reveal-y, 50%));
-    opacity: 0.55;
-  }
-  to {
-    clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 50%));
-    opacity: 1;
-  }
-}
-
-@keyframes music-drift {
-  0% {
-    transform: translate3d(-6%, -4%, 0) scale(1.05);
-  }
-  50% {
-    transform: translate3d(6%, 5%, 0) scale(1.18);
-  }
-  100% {
-    transform: translate3d(-6%, -4%, 0) scale(1.05);
-  }
-}
-
-/*
- * The cover-light behind the player, drifting and breathing.
- *
- * No rotation: with the record already turning in the middle of the page, a
- * background that turned too made the whole screen feel like it was spinning.
- * A slow wander and swell keeps the colour alive without any visible motion
- * to follow.
- */
-@keyframes music-swirl {
-  0% {
-    transform: translate3d(-4%, -3%, 0) scale(1.04);
-  }
-  33% {
-    transform: translate3d(3%, -1%, 0) scale(1.12);
-  }
-  66% {
-    transform: translate3d(-1%, 4%, 0) scale(1.08);
-  }
-  100% {
-    transform: translate3d(-4%, -3%, 0) scale(1.04);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  /* All of these are pure decoration, and all are large moving areas —
-     exactly what this preference exists to switch off. */
-  [style*='music-spin'],
-  [style*='music-swirl'],
-  [style*='music-drift'] {
-    animation: none !important;
-  }
+  [style*='music-spin'] { animation: none !important; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -753,11 +318,6 @@
     scroll-behavior: auto;
   }
 
-  .marquee-track {
-    animation: none !important;
-    transform: translate3d(-8%, 0, 0);
-  }
-
   *,
   *::before,
   *::after {
@@ -767,55 +327,144 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Pieces
-   Every control is a playing piece: a flat colour with a thickness in
-   a darker shade of itself. Hovering lifts it, pressing puts it down.
-   `--piece` and `--piece-side` are all a variant has to set.
-   (`.liquid-btn` is the older name, kept for the screens that use it.)
-   ═══════════════════════════════════════════════════════════════ */
-@layer components {
-  .piece,
-  .liquid-btn {
-    --piece: var(--color-elevated);
-    --piece-side: #0d102c;
-    --rise: 0.25rem;
-    position: relative;
-    isolation: isolate;
-    border: 0;
-    background: var(--piece);
-    box-shadow: 0 var(--rise) 0 0 var(--piece-side);
-    transition:
-      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      background-color 200ms;
-  }
-
-  .piece:hover:not(:disabled),
-  .liquid-btn:hover:not(:disabled) {
-    transform: translateY(-0.125rem);
-    box-shadow: 0 calc(var(--rise) + 0.125rem) 0 0 var(--piece-side);
-  }
-
-  .piece:active:not(:disabled),
-  .liquid-btn:active:not(:disabled) {
-    transform: translateY(calc(var(--rise) - 0.0625rem));
-    box-shadow: 0 0.0625rem 0 0 var(--piece-side);
-    transition-duration: 60ms;
-  }
-
-  .liquid-btn.is-accent,
-  .piece-butter { --piece: var(--color-butter); --piece-side: var(--color-butter-deep); color: var(--color-ink); }
-  .liquid-btn.is-scrim { --piece: var(--color-deep); }
-  .piece-ink { --piece: var(--color-ink); --piece-side: #0d102c; color: var(--color-chalk); }
-  .piece-cream { --piece: var(--color-cream); --piece-side: var(--color-cream-deep); color: var(--color-ink); }
-  .piece-cobalt { --piece: var(--color-cobalt); --piece-side: var(--color-cobalt-deep); color: var(--color-chalk); }
-  .piece-mint { --piece: var(--color-mint); --piece-side: var(--color-mint-deep); color: var(--color-ink); }
-
-  @media (prefers-reduced-motion: reduce) {
-    .piece:hover:not(:disabled),
-    .liquid-btn:hover:not(:disabled) { transform: none; }
-  }
+/* The other ground. Put on a container, it turns everything inside from
+   ink-on-paper to paper-on-ink. Used for the film player and game tables. */
+.night {
+  --color-void: #16130f;
+  --color-abyss: #100e0b;
+  --color-deep: #211d17;
+  --color-surface: #211d17;
+  --color-elevated: #332d24;
+  --color-line: #4a4337;
+  --color-chalk: #f1e7cb;
+  --color-mist: #c9bd9d;
+  --color-dusk: #9d9277;
+  --color-white: #f1e7cb;
+  --color-black: #16130f;
+  --color-signal: #4f5cf0;
+  --color-signal-bright: #f39480;
+  --color-emerald-100: #d5efe0;
+  --color-emerald-200: #b5e0c8;
+  --color-emerald-300: #8fceab;
+  --color-emerald-400: #6cbd92;
+  --color-emerald-500: #4aa577;
+  --color-emerald-600: #2f7d57;
+  --color-emerald-700: #1f5b40;
+  --color-amber-100: #fbe6b8;
+  --color-amber-200: #f7d58c;
+  --color-amber-300: #f3c25f;
+  --color-amber-400: #eca62c;
+  --color-amber-500: #eca62c;
+  --color-amber-600: #c9871a;
+  --color-amber-700: #8a5a06;
+  --color-rose-100: #fbd0c5;
+  --color-rose-200: #f7b3a3;
+  --color-rose-300: #f39480;
+  --color-rose-400: #ee745c;
+  --color-rose-500: #e4452a;
+  --color-rose-600: #b8301b;
+  --color-rose-700: #8e2415;
+  --color-sky-100: #dcebf3;
+  --color-sky-200: #c4dde9;
+  --color-sky-300: #a3c8dc;
+  --color-sky-400: #83b5cf;
+  --color-sky-500: #4b8fb5;
+  --color-sky-600: #245f80;
+  --color-sky-700: #1a465e;
+  --color-violet-100: #e5dbf6;
+  --color-violet-200: #d3c4ef;
+  --color-violet-300: #b39be0;
+  --color-violet-400: #9d82d6;
+  --color-violet-500: #8a6ed0;
+  --color-violet-600: #5b3fa0;
+  --color-violet-700: #44307a;
+  --color-pink-100: #fbdde5;
+  --color-pink-200: #f6c3d0;
+  --color-pink-300: #ec93ad;
+  --color-pink-400: #e57796;
+  --color-pink-500: #d9587d;
+  --color-pink-600: #a83560;
+  --color-pink-700: #7c2446;
+  --color-red-100: #fbd0c5;
+  --color-red-200: #f7b3a3;
+  --color-red-300: #f39480;
+  --color-red-400: #ee745c;
+  --color-red-500: #e4452a;
+  --color-red-600: #b8301b;
+  --color-red-700: #8e2415;
+  --color-orange-100: #fbe6b8;
+  --color-orange-200: #f7d58c;
+  --color-orange-300: #f3c25f;
+  --color-orange-400: #eca62c;
+  --color-orange-500: #eca62c;
+  --color-orange-600: #c9871a;
+  --color-orange-700: #8a5a06;
+  --color-yellow-100: #fbe6b8;
+  --color-yellow-200: #f7d58c;
+  --color-yellow-300: #f3c25f;
+  --color-yellow-400: #eca62c;
+  --color-yellow-500: #eca62c;
+  --color-yellow-600: #c9871a;
+  --color-yellow-700: #8a5a06;
+  --color-lime-100: #d5efe0;
+  --color-lime-200: #b5e0c8;
+  --color-lime-300: #8fceab;
+  --color-lime-400: #6cbd92;
+  --color-lime-500: #4aa577;
+  --color-lime-600: #2f7d57;
+  --color-lime-700: #1f5b40;
+  --color-green-100: #d5efe0;
+  --color-green-200: #b5e0c8;
+  --color-green-300: #8fceab;
+  --color-green-400: #6cbd92;
+  --color-green-500: #4aa577;
+  --color-green-600: #2f7d57;
+  --color-green-700: #1f5b40;
+  --color-teal-100: #d5efe0;
+  --color-teal-200: #b5e0c8;
+  --color-teal-300: #8fceab;
+  --color-teal-400: #6cbd92;
+  --color-teal-500: #4aa577;
+  --color-teal-600: #2f7d57;
+  --color-teal-700: #1f5b40;
+  --color-cyan-100: #dcebf3;
+  --color-cyan-200: #c4dde9;
+  --color-cyan-300: #a3c8dc;
+  --color-cyan-400: #83b5cf;
+  --color-cyan-500: #4b8fb5;
+  --color-cyan-600: #245f80;
+  --color-cyan-700: #1a465e;
+  --color-blue-100: #dcebf3;
+  --color-blue-200: #c4dde9;
+  --color-blue-300: #a3c8dc;
+  --color-blue-400: #83b5cf;
+  --color-blue-500: #4b8fb5;
+  --color-blue-600: #245f80;
+  --color-blue-700: #1a465e;
+  --color-indigo-100: #e5dbf6;
+  --color-indigo-200: #d3c4ef;
+  --color-indigo-300: #b39be0;
+  --color-indigo-400: #9d82d6;
+  --color-indigo-500: #8a6ed0;
+  --color-indigo-600: #5b3fa0;
+  --color-indigo-700: #44307a;
+  --color-purple-100: #e5dbf6;
+  --color-purple-200: #d3c4ef;
+  --color-purple-300: #b39be0;
+  --color-purple-400: #9d82d6;
+  --color-purple-500: #8a6ed0;
+  --color-purple-600: #5b3fa0;
+  --color-purple-700: #44307a;
+  --color-fuchsia-100: #fbdde5;
+  --color-fuchsia-200: #f6c3d0;
+  --color-fuchsia-300: #ec93ad;
+  --color-fuchsia-400: #e57796;
+  --color-fuchsia-500: #d9587d;
+  --color-fuchsia-600: #a83560;
+  --color-fuchsia-700: #7c2446;
+  color: var(--color-chalk);
+  background-color: var(--color-void);
+  color-scheme: dark;
 }
 
 /*
@@ -840,29 +489,6 @@ body::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
-}
-
-/*
- * The card that floats on the moving glass.
- *
- * `screen-panel` is opaque — correct for a device mockup, wrong here, because
- * an opaque box on a moving surface reads as a hole cut in it rather than a
- * pane resting on it. This is translucent and blurred instead, so the folds
- * travel visibly behind the form and the card sits *in* the scene.
- *
- * The two edges do the floating. A bright inset hairline along the top is the
- * light catching the near edge of a sheet of glass; a long, very soft drop
- * shadow underneath is what separates it from the surface without drawing a
- * border anybody notices.
- */
-@utility float-panel {
-  background: var(--color-deep);
-  border: 0;
-  box-shadow: 1rem 1rem 0 0 rgb(13 16 44 / 0.2);
-}
-
-@utility stone-type {
-  text-shadow: none;
 }
 
 /*
@@ -1038,70 +664,44 @@ body::-webkit-scrollbar {
    readable on white, and neither of those wants to be.
    ═══════════════════════════════════════════════════════════════ */
 .study-scope {
-  --study-bg: #14183c;
-  --study-bg-soft: #1b2049;
-  --study-card: rgb(255 255 255 / 0.035);
-  --study-card-strong: rgb(255 255 255 / 0.065);
-  --study-line: rgb(255 255 255 / 0.09);
-  --study-line-strong: rgb(255 255 255 / 0.16);
-  --study-text: #fbf5e4;
-  --study-soft: #bfc5e8;
-  --study-faint: #959dcd;
-  --study-on-accent: #ffffff;
-  --study-good: #34d399;
-  --study-good-soft: rgb(52 211 153 / 0.12);
-  --study-bad: #fb7185;
-  --study-bad-soft: rgb(251 113 133 / 0.12);
-  --study-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-  /* The lesson canvas: a shade below the page, so it reads as a screen being
-     watched rather than a panel sitting on one. */
-  --study-stage: #101334;
-  --study-caption: rgb(10 10 12 / 0.82);
-
+  --study-bg: var(--color-void);
+  --study-bg-soft: var(--color-abyss);
+  --study-card: var(--color-deep);
+  --study-card-strong: var(--color-elevated);
+  --study-line: color-mix(in oklab, var(--color-chalk) 22%, transparent);
+  --study-line-strong: var(--color-chalk);
+  --study-text: var(--color-chalk);
+  --study-soft: var(--color-mist);
+  --study-faint: var(--color-dusk);
+  --study-on-accent: #f9f2de;
+  --study-good: #1f7a55;
+  --study-good-soft: rgb(31 122 85 / 0.13);
+  --study-bad: #b8301b;
+  --study-bad-soft: rgb(184 48 27 / 0.11);
+  --study-shadow: none;
+  --study-stage: var(--color-deep);
+  --study-caption: var(--color-deep);
+  --study-accent: #2331d6;
+  --study-accent-soft: rgb(35 49 214 / 0.11);
   background: var(--study-bg);
   color: var(--study-text);
-  color-scheme: dark;
 }
-
-.study-scope[data-study-theme='light'] {
-  /* Not pure white. A page of body text on #fff is the classic way to
-     make a screen tiring to read for an hour, and warming it very
-     slightly is what stops the borders below reading as grey smears. */
-  --study-bg: #fcf8ec;
-  --study-bg-soft: #f6efdc;
-  --study-card: rgb(17 17 20 / 0.028);
-  --study-card-strong: rgb(17 17 20 / 0.06);
-  --study-line: rgb(17 17 20 / 0.1);
-  --study-line-strong: rgb(17 17 20 / 0.2);
-  --study-text: #1b2050;
-  --study-soft: #454b7d;
-  --study-faint: #666c9a;
-  --study-good: #0f9a6a;
-  --study-good-soft: rgb(15 154 106 / 0.1);
-  --study-bad: #d13d4e;
-  --study-bad-soft: rgb(209 61 78 / 0.09);
-  --study-shadow: 0 1px 2px rgb(17 17 20 / 0.07);
-  --study-stage: #efe6cf;
-  --study-caption: rgb(255 255 255 / 0.86);
-  color-scheme: light;
+.study-scope.night {
+  --study-good: #8fceab;
+  --study-good-soft: rgb(143 206 171 / 0.16);
+  --study-bad: #f39480;
+  --study-bad-soft: rgb(243 148 128 / 0.16);
+  --study-accent: #6d78f5;
+  --study-accent-soft: rgb(109 120 245 / 0.22);
 }
-
-/* Accents. The default is the app's own red, so Study still belongs to
-   the room it lives in; the rest are for people who find red at the
-   edge of their vision for two hours a lot. Each carries a light-mode
-   value too, because a hue that reads well on black is usually too pale
-   on paper. */
-.study-scope { --study-accent: #5a6bd6; --study-accent-soft: rgb(152 165 234 / 0.2); }
-.study-scope[data-study-accent='amber'] { --study-accent: #f5a524; --study-accent-soft: rgb(245 165 36 / 0.16); }
-.study-scope[data-study-accent='emerald'] { --study-accent: #10b981; --study-accent-soft: rgb(16 185 129 / 0.15); }
-.study-scope[data-study-accent='violet'] { --study-accent: #a78bfa; --study-accent-soft: rgb(167 139 250 / 0.16); }
-.study-scope[data-study-accent='blue'] { --study-accent: #60a5fa; --study-accent-soft: rgb(96 165 250 / 0.16); }
-
-.study-scope[data-study-theme='light'] { --study-accent: #4257b8; --study-accent-soft: rgb(66 87 184 / 0.1); }
-.study-scope[data-study-theme='light'][data-study-accent='amber'] { --study-accent: #b45309; --study-accent-soft: rgb(180 83 9 / 0.09); }
-.study-scope[data-study-theme='light'][data-study-accent='emerald'] { --study-accent: #047857; --study-accent-soft: rgb(4 120 87 / 0.09); }
-.study-scope[data-study-theme='light'][data-study-accent='violet'] { --study-accent: #6d28d9; --study-accent-soft: rgb(109 40 217 / 0.09); }
-.study-scope[data-study-theme='light'][data-study-accent='blue'] { --study-accent: #1d4ed8; --study-accent-soft: rgb(29 78 216 / 0.09); }
+.study-scope[data-study-accent='amber'] { --study-accent: #9a5c00; --study-accent-soft: rgb(236 166 44 / 0.25); }
+.study-scope[data-study-accent='emerald'] { --study-accent: #1f5247; --study-accent-soft: rgb(31 82 71 / 0.14); }
+.study-scope[data-study-accent='violet'] { --study-accent: #5b3fa0; --study-accent-soft: rgb(91 63 160 / 0.14); }
+.study-scope[data-study-accent='blue'] { --study-accent: #245f80; --study-accent-soft: rgb(36 95 128 / 0.15); }
+.study-scope.night[data-study-accent='amber'] { --study-accent: #eca62c; --study-on-accent: #16130f; }
+.study-scope.night[data-study-accent='emerald'] { --study-accent: #6cbd92; --study-on-accent: #16130f; }
+.study-scope.night[data-study-accent='violet'] { --study-accent: #b39be0; --study-on-accent: #16130f; }
+.study-scope.night[data-study-accent='blue'] { --study-accent: #83b5cf; --study-on-accent: #16130f; }
 
 /*
  * In the components layer, not loose at the end of the file.
@@ -1119,7 +719,7 @@ body::-webkit-scrollbar {
      above. A card is a card in both. */
 
   .study-card {
-    border: 1px solid var(--study-line);
+    border: 1.5px solid var(--study-line);
     border-radius: 0.9rem;
     background: var(--study-card);
   }
@@ -1129,17 +729,18 @@ body::-webkit-scrollbar {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: 2.25rem;
-    padding-inline: 0.9rem;
-    border: 1px solid var(--study-line);
+    min-height: 2.6rem;
+    padding-inline: 1.1rem;
+    border: 1.5px solid var(--study-line-strong);
     border-radius: 999px;
-    background: var(--study-card);
+    background: transparent;
     color: var(--study-text);
-    font-size: 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 600;
     white-space: nowrap;
     transition: background-color 0.18s, border-color 0.18s, opacity 0.18s;
   }
-  .study-btn:hover:not(:disabled) { background: var(--study-card-strong); border-color: var(--study-line-strong); }
+  .study-btn:hover:not(:disabled) { background: var(--study-text); color: var(--study-bg); }
   .study-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .study-btn-primary {
@@ -1151,13 +752,13 @@ body::-webkit-scrollbar {
   .study-btn-primary:hover:not(:disabled) { background: var(--study-accent); border-color: transparent; filter: brightness(1.08); }
 
   .study-field {
-    height: 2.25rem;
-    padding-inline: 0.9rem;
-    border: 1px solid var(--study-line);
-    border-radius: 999px;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1.5px solid var(--study-line-strong);
+    border-radius: 0.8rem;
     background: var(--study-card);
     color: var(--study-text);
-    font-size: 0.82rem;
+    font-size: 1rem;
     outline: none;
     transition: border-color 0.18s;
   }
@@ -1183,43 +784,14 @@ body::-webkit-scrollbar {
 }
 
 @theme inline {
-  --animate-background-position-spin: background-position-spin 3000ms infinite alternate;
-  --animate-ripple: ripple var(--duration,2s) ease calc(var(--i, 0)*.2s) infinite;
-  --animate-shine: shine var(--duration) infinite linear;
-  @keyframes background-position-spin {
-  0% {
-    background-position: top center;
-    }
-  100% {
-    background-position: bottom center;
-    }
-  }
-  @keyframes ripple {
-  0%, 100% {
-    transform: translate(-50%, -50%) scale(1);
-    }
-  50% {
-    transform: translate(-50%, -50%) scale(0.9);
-    }
-  }
-  @keyframes shine {
-  0% {
-    background-position: 0% 0%;
-    }
-  50% {
-    background-position: 100% 100%;
-    }
-  to {
-    background-position: 0% 0%;
-    }
-  }
+
 }
 
 /* Hand-lettered headings for the party games — "Trivia live", "Correct!". */
 .font-marker {
-  font-family: var(--font-poster);
+  font-family: var(--font-title);
   font-synthesis: none;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
 }
 
 /* A fresh run result arrives visibly, even when it reads the same as the last. */
@@ -1238,23 +810,4 @@ body[data-panel-resizing] {
 }
 body[data-panel-resizing] * {
   transition-duration: 0s !important;
-}
-
-/*
- * Frosted glass at a phone's price.
- *
- * A backdrop blur is recomputed every frame that anything behind it moves —
- * the hub's scene, a video, the visualiser — and its cost grows with both the
- * radius and the area. The large blurs (full-height panels, whole-screen
- * stages) were what dropped frames on phones and took the music page down on
- * a foldable. Behind a pane that is already 80–90% opaque, 8px reads the same
- * as 24px; only the bill is different.
- */
-@media (pointer: coarse) {
-  :root {
-    --blur-lg: 8px;
-    --blur-xl: 8px;
-    --blur-2xl: 10px;
-    --blur-3xl: 12px;
-  }
 }

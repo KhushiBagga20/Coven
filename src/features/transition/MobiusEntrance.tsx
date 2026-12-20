@@ -22,14 +22,14 @@ export function MobiusEntrance({ onDone }: { onDone: () => void }) {
   return (
     <motion.div
       role="status"
-      className="day fixed inset-0 z-[200] flex flex-col items-center justify-center bg-butter"
+      className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-ultra text-card"
       initial={{ clipPath: 'circle(0% at 50% 50%)' }}
       animate={{ clipPath: 'circle(120% at 50% 50%)' }}
       exit={{ clipPath: 'circle(0% at 50% 50%)' }}
       transition={{ duration: 0.55, ease: [0.65, 0, 0.35, 1] }}
     >
-      <Mobius tone="lamp" size="min(62vmin, 26rem)" />
-      <p className="font-poster text-[clamp(1.8rem,5vw,3rem)]">Finding your coat…</p>
+      <Mobius tone="blue" size="min(56vmin, 24rem)" />
+      <p className="title title-l">Finding your coat</p>
     </motion.div>
   )
 }

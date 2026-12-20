@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 
+import { Lobby, Option } from '@/features/party/Lobby'
+import { Segmented } from '@/features/party/Segmented'
+import { Head, Results } from '@/features/party/Table'
 import { remaining, type PartyState } from '@/features/party/useParty'
 import { cn } from '@/lib/utils'
 import './wordle.css'
 
 /**
  * Wordle on screen. Your own board in the middle with a keyboard under it;
- * everyone else as small colour-only boards, so you can watch them close in
- * without seeing a single letter. Rows flip in when the server has marked
+ * everyone else as small colour-only boards beside it, so you can watch them
+ * close in without seeing a single letter. Rows flip in when the server has marked
  * them — the colours always come from the server, never from a guess here.
  */
 
@@ -34,21 +36,6 @@ type Reply = { ok?: boolean; error?: string }
 const TRIES = 6
 const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 
-function Chips({ label, values, value, onChange, format }: { label: string; values: number[]; value: number; onChange: (v: number) => void; format: (v: number) => string }) {
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <span className="wd-eyebrow">{label}</span>
-      <div className="wd-chips" role="radiogroup" aria-label={label}>
-        {values.map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={v === value} className="wd-chip" onClick={() => onChange(v)}>
-            {format(v)}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 /** A word laid out in finished tiles — the title, the answer, the words played. */
 function Tiles({ word, marks, size = 'md' }: { word: string; marks?: string; size?: 'sm' | 'md' }) {
   return (
@@ -62,98 +49,32 @@ function Tiles({ word, marks, size = 'md' }: { word: string; marks?: string; siz
   )
 }
 
-/** Who found the word, for how much, and where everyone stands — then the next word. */
+/** Who found the word, and for how much, until the next one. */
 function RoundResult({ view, selfId, left }: { view: WordleView; selfId: string | undefined; left: number }) {
   const result = view.history.at(-1)
   if (!result) return null
   const winner = view.players.find((p) => p.id === result.winner)
-  const mine = winner?.id === selfId
-  const last = view.round + 1 >= view.rounds
-  const ranked = [...view.players].sort((x, y) => (view.scores[y.id] ?? 0) - (view.scores[x.id] ?? 0))
-  const seconds = Math.ceil(left / 1000)
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="wd-veil absolute inset-0 z-20 flex items-center justify-center p-4"
-      role="status"
-      aria-live="polite"
-    >
-      <motion.div
-        initial={{ y: 24, scale: 0.96 }}
-        animate={{ y: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="wd-card flex w-full max-w-[26rem] flex-col items-center px-6 pb-6 pt-7 text-center"
-      >
-        <p className="wd-eyebrow">Word {view.round + 1} of {view.rounds}</p>
-        <h3 className={cn('wd-display mt-2 text-[clamp(1.7rem,6vw,2.2rem)] font-extrabold', winner ? 'text-[var(--wd-ink)]' : 'text-[var(--wd-mute)]')}>
-          {winner ? (mine ? 'You got it!' : `${winner.name} got it!`) : 'Nobody got it'}
-        </h3>
-        {winner && result.tries ? (
-          <p className="mt-1.5 text-[0.95rem] font-semibold text-[var(--wd-mute)]">
-            in {result.tries} {result.tries === 1 ? 'try' : 'tries'}
-            <span className="ml-2 rounded-full bg-[var(--wd-hit)] px-2.5 py-0.5 text-[0.85rem] font-extrabold text-[var(--wd-hit-ink)]">+{result.points}</span>
-          </p>
-        ) : (
-          <p className="mt-1.5 text-[0.95rem] font-semibold text-[var(--wd-mute)]">The word was</p>
-        )}
-        <div className="mt-5">
-          <Tiles word={result.word} />
-        </div>
-        <ol className="mt-6 w-full divide-y divide-[var(--wd-line)] overflow-hidden rounded-2xl bg-[var(--wd-bg)] text-left">
-          {ranked.slice(0, 6).map((p, i) => (
-            <li key={p.id} className={cn('flex items-center justify-between gap-3 px-4 py-2.5', p.id === result.winner && 'bg-[var(--wd-raised)]')}>
-              <span className="flex min-w-0 items-center gap-2.5">
-                <span className="w-4 text-center text-[0.78rem] font-bold tabular-nums text-[var(--wd-mute)]">{i + 1}</span>
-                <span className={cn('truncate text-[0.9rem] font-semibold', p.id === selfId && 'text-[var(--wd-you)]')}>{p.id === selfId ? 'You' : p.name}</span>
-                {p.id === result.winner && <span className="rounded-full bg-[var(--wd-hit)] px-2 text-[0.7rem] font-extrabold text-[var(--wd-hit-ink)]">+{result.points}</span>}
-              </span>
-              <span className="wd-display text-[1rem] font-extrabold tabular-nums">{view.scores[p.id] ?? 0}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-5 w-full">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--wd-raised)]" aria-hidden>
-            <div className="wd-timebar h-full rounded-full bg-[var(--wd-near)]" style={{ transform: `scaleX(${Math.min(1, left / 8000)})` }} />
-          </div>
-          <p className="mt-2 text-[0.82rem] font-semibold text-[var(--wd-mute)]">
-            {last ? 'Final scores' : 'Next word'} in {seconds}
-          </p>
-        </div>
-      </motion.div>
-    </motion.div>
+    <div className="flex flex-col items-center py-6 text-center" role="status" aria-live="polite">
+      <Tiles word={result.word} />
+      <h3 className="title title-l mt-8">{winner ? (winner.id === selfId ? 'You got it' : `${winner.name} got it`) : 'Nobody got it'}</h3>
+      {winner && result.tries && <p className="mt-3 text-[1.1rem] text-mist">In {result.tries} {result.tries === 1 ? 'try' : 'tries'}, for {result.points} points.</p>}
+      <p className="mt-6 font-semibold tabular-nums">{view.round + 1 >= view.rounds ? 'Final scores' : 'Next word'} in {Math.ceil(left / 1000)}</p>
+    </div>
   )
 }
 
-export function WordleSetup({ error, onStart }: { error: string | null; onStart: (options: { rounds: number; roundSeconds: number }) => void }) {
+export function WordleSetup({ players, error, onStart }: { players: Person[]; error: string | null; onStart: (options: { rounds: number; roundSeconds: number }) => void }) {
   const [rounds, setRounds] = useState(3)
   const [seconds, setSeconds] = useState(180)
   return (
-    <div className="wd flex min-h-full flex-col items-center px-5 pb-12 pt-8 text-center">
-      <Tiles word="words" marks="21202" />
-      <h2 className="wd-display mt-8 text-[clamp(2rem,4.6vw,2.9rem)] font-extrabold text-balance">Same word. Six tries. Go.</h2>
-      <p className="mt-3 max-w-md text-[0.95rem] leading-relaxed text-[var(--wd-mute)]">
-        Everyone races to find the same five-letter word. You see how close the others are, but never their letters.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-6">
-        <Chips label="Words" values={[1, 3, 5]} value={rounds} onChange={setRounds} format={String} />
-        <Chips label="Time per word" values={[120, 180, 300]} value={seconds} onChange={setSeconds} format={(v) => `${v / 60} min`} />
-      </div>
-      {error && (
-        <p role="alert" className="mt-5 text-[0.85rem] font-semibold text-[var(--wd-accent)]">
-          {error}
-        </p>
-      )}
-      <button type="button" className="wd-btn primary mt-9" onClick={() => onStart({ rounds, roundSeconds: seconds })}>
-        Start Wordle
-      </button>
-      <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[0.8rem] text-[var(--wd-mute)]">
-        <span className="flex items-center gap-2"><i className="inline-block size-3 rounded-[4px] bg-[var(--wd-hit)]" />Right letter, right spot</span>
-        <span className="flex items-center gap-2"><i className="inline-block size-3 rounded-[4px] bg-[var(--wd-near)]" />In the word, wrong spot</span>
-        <span className="flex items-center gap-2"><i className="inline-block size-3 rounded-[4px] bg-[var(--wd-miss)]" />Not in the word</span>
-      </div>
-    </div>
+    <Lobby game="wordle" lead="Everyone races to find the same five-letter word in six tries. You can see how close the others are, but never their letters." players={players} error={error} ready label={players.length === 1 ? 'Play on your own' : `Start with ${players.length} players`} onStart={() => onStart({ rounds, roundSeconds: seconds })}>
+      <Option label="Words"><Segmented label="Words" values={[1, 3, 5]} value={rounds} onChange={setRounds} /></Option>
+      <Option label="Time for each"><Segmented label="Time for each word" values={[120, 180, 300]} value={seconds} onChange={setSeconds} format={(v) => `${v / 60} min`} /></Option>
+      <ul className="wd flex flex-wrap gap-x-7 gap-y-3 py-5">
+        {([['2', 'Right letter, right place'], ['1', 'In the word, wrong place'], ['0', 'Not in the word']] as const).map(([mark, means]) => <li key={mark} className="flex items-center gap-2.5"><i className={cn('wd-tile', `m${mark}`)} style={{ '--wd-tile': '1.5rem' } as React.CSSProperties} />{means}</li>)}
+      </ul>
+    </Lobby>
   )
 }
 
@@ -255,185 +176,110 @@ export function WordleTable({
   }, [party, view.deadline])
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`
   const others = view.players.filter((p) => p.id !== selfId)
-  const nameOf = (p: Person) => (p.id === selfId ? 'You' : p.name)
+  const reveal = view.phase === 'reveal'
 
   if (view.phase === 'over') {
-    const ranked = [...view.players].sort((a, b) => (view.scores[b.id] ?? 0) - (view.scores[a.id] ?? 0))
+    const top = [...view.players].sort((a, b) => (view.scores[b.id] ?? 0) - (view.scores[a.id] ?? 0))[0]
+    const won = top && (view.scores[top.id] ?? 0) > 0
     return (
-      <div className="wd flex min-h-full flex-col items-center px-5 pb-12 pt-8 text-center">
-        <p className="wd-eyebrow">Final scores</p>
-        <h2 className="wd-display mt-2 text-[clamp(1.9rem,4vw,2.6rem)] font-extrabold">
-          {ranked[0] && (view.scores[ranked[0].id] ?? 0) > 0 ? `${nameOf(ranked[0])} ${ranked[0].id === selfId ? 'win' : 'wins'}!` : 'Tough words.'}
-        </h2>
-        <ol className="wd-card mt-7 w-full max-w-sm divide-y divide-[var(--wd-line)] overflow-hidden text-left">
-          {ranked.map((p, i) => (
-            <motion.li
-              key={p.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 * i }}
-              className={cn('flex items-center justify-between gap-3 px-5 py-3.5', i === 0 && 'bg-[var(--wd-raised)]')}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold', i === 0 ? 'bg-[var(--wd-near)] text-[var(--wd-near-ink)]' : 'bg-[var(--wd-miss)]')}>{i + 1}</span>
-                <span className={cn('truncate font-semibold', p.id === selfId && 'text-[var(--wd-you)]')}>{nameOf(p)}</span>
-              </span>
-              <span className="wd-display text-[1.15rem] font-extrabold tabular-nums">{view.scores[p.id] ?? 0}</span>
-            </motion.li>
-          ))}
-        </ol>
-        <p className="wd-eyebrow mt-9">The words</p>
-        <div className="mt-3 flex flex-col items-center gap-2">
-          {view.history.map((h) => (
-            <Tiles key={h.word} word={h.word} size="sm" />
-          ))}
-        </div>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <button type="button" className="wd-btn primary" onClick={onRematch}>Play again</button>
-          <button type="button" className="wd-btn quiet" onClick={onLeaveTable}>Back to games</button>
-        </div>
-      </div>
+      <Results title={won ? (top.id === selfId ? 'You win' : `${top.name} wins`) : 'Tough words'} winner={won ? top.id : null} players={view.players} scores={view.scores} selfId={selfId} onAgain={onRematch} onLeave={onLeaveTable}>
+        <div className="wd mt-7 space-y-1.5">{view.history.map((h) => <Tiles key={h.word} word={h.word} size="sm" />)}</div>
+      </Results>
     )
   }
 
-  const reveal = view.phase === 'reveal'
-
   return (
-    <div className="wd relative flex min-h-full flex-col items-center px-4 pb-5 pt-3">
-      {/* Round, clock, score */}
-      <div className="flex w-full max-w-[44rem] items-center justify-between gap-3">
-        <span className="wd-eyebrow">Word {view.round + 1} of {view.rounds}</span>
-        <span
-          role="timer"
-          aria-label={reveal ? 'Round over' : `${Math.ceil(left / 1000)} seconds left`}
-          className={cn(
-            'rounded-full px-3.5 py-1 text-[0.9rem] font-bold tabular-nums transition-colors',
-            reveal ? 'bg-[var(--wd-raised)] text-[var(--wd-mute)]' : left <= 20000 ? 'bg-[var(--wd-accent)] text-[var(--wd-accent-ink)]' : 'bg-[var(--wd-raised)]',
-          )}
-        >
-          {reveal ? 'Time' : clock}
-        </span>
-        <span className="text-[0.85rem] font-semibold text-[var(--wd-mute)]">
-          <span className="wd-display text-[1.05rem] font-extrabold text-[var(--wd-ink)] tabular-nums">{selfId ? (view.scores[selfId] ?? 0) : 0}</span> pts
-        </span>
-      </div>
-
-      {/* Everyone else, colours only */}
-      {others.length > 0 && (
-        <div className="mt-3 flex w-full max-w-[44rem] gap-2.5 overflow-x-auto pb-1" data-lenis-prevent>
-          {others.map((p) => {
-            const board = view.boards[p.id]
-            const rows = board?.marks ?? []
-            const status = !board ? 'Watching' : board.solved ? `Got it in ${rows.length}` : rows.length >= TRIES ? 'Out of tries' : `${rows.length}/${TRIES}`
-            return (
-              <div key={p.id} className={cn('wd-card flex shrink-0 items-center gap-3 px-3 py-2.5', board?.solved && 'ring-2 ring-[var(--wd-hit)]')}>
-                <div className={cn('wd-mini', reveal && board?.guesses && 'open')} aria-hidden>
-                  {Array.from({ length: TRIES * 5 }, (_, k) => {
-                    const row = Math.floor(k / 5)
-                    const m = rows[row]?.[k % 5]
-                    return (
-                      <span key={k} className={m !== undefined ? `m${m}` : undefined}>
-                        {reveal ? board?.guesses?.[row]?.[k % 5] : null}
-                      </span>
-                    )
-                  })}
-                </div>
-                <div className="min-w-0 text-left">
-                  <p className="max-w-[7rem] truncate text-[0.82rem] font-semibold">{p.name}</p>
-                  <p className={cn('text-[0.72rem] font-semibold', board?.solved ? 'text-[var(--wd-hit)]' : 'text-[var(--wd-mute)]')}>{status}</p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Your board */}
-      <div className="my-auto flex flex-col items-center gap-[0.4rem] py-4" aria-label="Your board">
+    <div className="wd flex h-full flex-col">
+      <Head where={`Word ${view.round + 1} of ${view.rounds}`} share={(view.round + (reveal ? 1 : 0)) / view.rounds}>
+        <span role="timer" aria-label={reveal ? 'Round over' : `${Math.ceil(left / 1000)} seconds left`} className={cn('title text-[2.2rem] tabular-nums', !reveal && left <= 20000 && 'text-signal-bright', reveal && 'opacity-25')}>{reveal ? '0:00' : clock}</span>
+      </Head>
+      <div className="sheet grid min-h-0 flex-1 gap-x-12 overflow-y-auto max-lg:content-start lg:grid-cols-[minmax(0,1fr)_17rem]" data-lenis-prevent>
+        <div className="relative flex flex-col items-center justify-center gap-5 py-4 max-lg:order-2">
+          {reveal ? <RoundResult view={view} selfId={selfId} left={left} /> : (
+            <>
+              <div className="flex flex-col gap-1.5" aria-label="Your board">
         {Array.from({ length: TRIES }, (_, row) => {
-          const word = guesses[row]
-          const marks = me?.marks[row]
-          const current = row === guesses.length && canType
-          const letters = word ?? (current ? draft : '')
-          const fresh = !!word && row >= settled.current.rows
-          const won = !!marks && marks === '22222' && fresh
-          return (
-            <div
-              key={`${view.round}-${row}-${current ? shake : 0}`}
-              className={cn('wd-row', current && shake > 0 && 'shake', current && pending && 'pending', won && 'win')}
-              aria-label={word ? `${word.toUpperCase()}: ${[...(marks ?? '')].map((m) => (m === '2' ? 'right' : m === '1' ? 'close' : 'no')).join(', ')}` : undefined}
-            >
-              {Array.from({ length: 5 }, (_, i) => (
-                <span
-                  key={i}
-                  style={{ '--i': i } as React.CSSProperties}
-                  className={cn('wd-tile', letters[i] && 'filled', marks && `m${marks[i]}`, fresh && 'flip')}
-                >
-                  {letters[i] ?? ''}
-                </span>
-              ))}
-            </div>
-          )
-        })}
-      </div>
-
-      <AnimatePresence>
-        {toast && (
-          <div className="pointer-events-none absolute inset-x-0 top-24 z-10 flex justify-center">
-            <motion.p role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="wd-toast">
-              {toast}
-            </motion.p>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* The round's result, over everything, until the next word. */}
-      <AnimatePresence>{reveal && <RoundResult view={view} selfId={selfId} left={left} />}</AnimatePresence>
-
-      {/* Under the board: the keyboard, or why there isn't one. */}
-      {reveal ? (
-        <div className="h-[11rem]" aria-hidden />
-      ) : !playing ? (
-        <div className="wd-card flex w-full max-w-[31rem] flex-col items-center gap-3 px-5 py-5 text-center">
-          <p className="text-[0.9rem] text-[var(--wd-mute)]">You’re watching this one.</p>
-          <button type="button" className="wd-btn primary" onClick={onJoin}>Join in</button>
-        </div>
-      ) : done ? (
-        <div className="wd-card w-full max-w-[31rem] px-5 py-5 text-center" role="status">
-          <p className="wd-display text-[1.2rem] font-extrabold">Out of tries</p>
-          <p className="mt-1 text-[0.85rem] text-[var(--wd-mute)]">Watch the others — first to find it takes the round.</p>
-        </div>
-      ) : (
+                  const word = guesses[row]
+                  const marks = me?.marks[row]
+                  const current = row === guesses.length && canType
+                  const letters = word ?? (current ? draft : '')
+                  const fresh = !!word && row >= settled.current.rows
+                  const won = !!marks && marks === '22222' && fresh
+                  return (
+                    <div
+                      key={`${view.round}-${row}-${current ? shake : 0}`}
+                      className={cn('wd-row', current && shake > 0 && 'shake', current && pending && 'pending', won && 'win')}
+                      aria-label={word ? `${word.toUpperCase()}: ${[...(marks ?? '')].map((m) => (m === '2' ? 'right' : m === '1' ? 'close' : 'no')).join(', ')}` : undefined}
+                    >
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <span
+                          key={i}
+                          style={{ '--i': i } as React.CSSProperties}
+                          className={cn('wd-tile', letters[i] && 'filled', marks && `m${marks[i]}`, fresh && 'flip')}
+                        >
+                          {letters[i] ?? ''}
+                        </span>
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+              {toast && <p role="alert" className="absolute top-3 z-10 rounded-full bg-chalk px-5 py-2 font-semibold text-void">{toast}</p>}
+              {!playing ? <p className="flex items-center gap-4">You’re watching this one.<button type="button" className="btn btn-blue" onClick={onJoin}>Join in</button></p> : done ? <p className="max-w-[34ch] text-center text-mist" role="status">That was your last try. Whoever finds it first takes the round.</p> : (
         <div className="wd-keys" aria-label="Keyboard">
-          {KEYS.map((row, r) => (
-            <div key={row} className="wd-keyrow">
-              {r === 2 && (
-                <button type="button" className="wd-key wide" onClick={() => press('enter')} disabled={pending}>
-                  Enter
-                </button>
+                  {KEYS.map((row, r) => (
+                    <div key={row} className="wd-keyrow">
+                      {r === 2 && (
+                        <button type="button" className="wd-key wide" onClick={() => press('enter')} disabled={pending}>
+                          Enter
+                        </button>
+                      )}
+                      {[...row].map((ch) => (
+                        <button key={ch} type="button" className={cn('wd-key', keyMarks[ch] !== undefined && `m${keyMarks[ch]}`)} onClick={() => press(ch)}>
+                          {ch}
+                        </button>
+                      ))}
+                      {r === 2 && (
+                        <button type="button" className="wd-key wide" onClick={() => press('back')} aria-label="Delete letter">
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mx-auto">
+                            <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" />
+                            <path d="m17 9-6 6M11 9l6 6" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
-              {[...row].map((ch) => (
-                <button key={ch} type="button" className={cn('wd-key', keyMarks[ch] !== undefined && `m${keyMarks[ch]}`)} onClick={() => press(ch)}>
-                  {ch}
-                </button>
-              ))}
-              {r === 2 && (
-                <button type="button" className="wd-key wide" onClick={() => press('back')} aria-label="Delete letter">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mx-auto">
-                    <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" />
-                    <path d="m17 9-6 6M11 9l6 6" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          ))}
+            </>
+          )}
+          {error && !toast && <p role="alert" className="font-medium text-signal-bright">{error}</p>}
         </div>
-      )}
-      {error && !toast && (
-        <p role="alert" className="mt-3 text-[0.8rem] font-semibold text-[var(--wd-accent)]">
-          {error}
-        </p>
-      )}
+        <aside className="border-line py-3 max-lg:border-b lg:border-l lg:py-6 lg:pl-7">
+          <ul className="flex gap-6 overflow-x-auto lg:flex-col lg:gap-0 lg:overflow-visible" aria-label="Players">
+            {[...view.players.filter((p) => p.id === selfId), ...others].map((p) => {
+              const b = view.boards[p.id]
+              const rows = b?.marks ?? []
+              const open = reveal && !!b?.guesses
+              return (
+                <li key={p.id} className="flex shrink-0 items-center gap-3.5 border-line lg:border-b lg:py-3">
+                  {p.id !== selfId && (
+                    <div className={cn('wd-mini', open && 'open')} aria-hidden>
+                      {Array.from({ length: TRIES * 5 }, (_, k) => {
+                        const row = Math.floor(k / 5)
+                        const m = rows[row]?.[k % 5]
+                        return <span key={k} className={m !== undefined ? `m${m}` : undefined}>{open ? b?.guesses?.[row]?.[k % 5] : null}</span>
+                      })}
+                    </div>
+                  )}
+                  <span className="min-w-0"><span className="block max-w-32 truncate font-semibold">{p.id === selfId ? 'You' : p.name}</span><span className="block text-[0.95rem] text-mist">{!b ? 'Watching' : b.solved ? `Got it in ${rows.length}` : rows.length >= TRIES ? 'Out of tries' : `${rows.length} of ${TRIES} tries`}</span></span>
+                  <span className="title ml-auto text-[1.45rem] tabular-nums">{view.scores[p.id] ?? 0}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </aside>
+      </div>
     </div>
   )
 }

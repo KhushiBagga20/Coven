@@ -124,7 +124,7 @@ export function useChat(roomId: string | null) {
         if (!roomId) return resolve(null)
         getSocket()
           .timeout(8_000)
-          .emit('chat:delete', { roomId, id }, (err: Error | null, reply?: { error?: string }) => resolve(err ? 'Couldn’t reach the server — try again' : (reply?.error ?? null)))
+          .emit('chat:delete', { roomId, id }, (err: Error | null, reply?: { error?: string }) => resolve(err ? 'Couldn’t reach the server. Try again' : (reply?.error ?? null)))
       }),
     [roomId],
   )
@@ -136,7 +136,7 @@ export function useChat(roomId: string | null) {
         if (!roomId) return resolve(null)
         getSocket()
           .timeout(8_000)
-          .emit('chat:clear', { roomId }, (err: Error | null, reply?: { error?: string }) => resolve(err ? 'Couldn’t reach the server — try again' : (reply?.error ?? null)))
+          .emit('chat:clear', { roomId }, (err: Error | null, reply?: { error?: string }) => resolve(err ? 'Couldn’t reach the server. Try again' : (reply?.error ?? null)))
       }),
     [roomId],
   )

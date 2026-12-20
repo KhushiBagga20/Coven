@@ -1,21 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import {
-  ArrowUpRight,
-  FileQuestion,
-  FolderOpen,
-  NotebookPen,
-  Sparkles,
-  Terminal,
-  Timer,
-  TrendingUp,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 import * as studyApi from '@/features/study/api'
 import { Blank, Spinner, type PaneProps } from '@/features/study/panes/shared'
-import { cn } from '@/lib/utils'
-
-const EASE = [0.16, 1, 0.3, 1] as const
 
 /**
  * Where the tab opens.
@@ -54,264 +41,79 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
   }, [load, roomId, subjectId])
 
   if (!subject) return <Blank title="No subject" body="Pick or add a subject first." />
-  if (failed) return <Blank title="Could not load this" body="The progress for this subject did not come back. Try switching subject and back." />
+  if (failed) return <Blank title="That didn’t load" body="Switch subject and back to try again." />
   if (!progress) return <Spinner />
 
   const { quiz, coding, notes, resources, suggestions } = progress
   const ready = resources.ready ?? 0
   const accuracy = quiz.accuracy === null ? null : Math.round(quiz.accuracy * 100)
+  if (quiz.answered === 0 && notes === 0 && coding.problems === 0 && ready === 0) return <FirstSteps go={go} canGenerate={Boolean(caps?.ai)} />
 
-  const nothingYet = quiz.answered === 0 && notes === 0 && coding.problems === 0 && ready === 0
-
+  const figures: [string, string, string][] = [
+    ['mcq', accuracy === null ? '0' : `${accuracy}%`, accuracy === null ? 'questions answered' : `right, from ${quiz.answered} questions`],
+    ['coding', String(coding.solved), `of ${coding.problems} problems solved`],
+    ['notes', String(notes), notes === 1 ? 'page of notes' : 'pages of notes'],
+    ['resources', String(ready), ready === 1 ? 'document on the shelf' : 'documents on the shelf'],
+  ]
+  const weak = quiz.weakest.slice(0, 3)
+  const next = suggestions.slice(0, weak.length >= 3 ? 3 : 5)
   return (
-    <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto">
-      <div className="mx-auto max-w-4xl pb-10">
-        <motion.header
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: EASE }}
-        >
-          <h1 className="font-poster text-[1.75rem]">
-            {subject.name}
-          </h1>
-          <p className="mt-1.5 text-[0.86rem] text-[var(--study-soft)]">
-            {nothingYet
-              ? 'Nothing here yet. Add the course handout and the rest of this page starts filling itself in.'
-              : subject.hasSyllabus
-                ? 'Syllabus read — everything below is measured against what the course actually covers.'
-                : 'No syllabus read yet, so topics are up to you.'}
-          </p>
-        </motion.header>
+    <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto pb-12">
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4">
+        {figures.map(([tab, figure, label]) => (
+          <li key={tab}><button type="button" onClick={() => go(tab)} className="group w-full border-t-[1.5px] border-chalk pt-3 text-left"><span className="title block text-[clamp(2.8rem,6vw,5rem)] tabular-nums group-hover:text-[var(--study-accent)]">{figure}</span><span className="mt-1 block text-mist">{label}</span></button></li>
+        ))}
+      </ul>
 
-        {nothingYet ? (
-          <FirstSteps go={go} canGenerate={Boolean(caps?.ai)} />
-        ) : (
-          <>
-            <section className="mt-7 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-              <Stat
-                label="Accuracy"
-                value={accuracy === null ? '—' : `${accuracy}%`}
-                sub={quiz.answered > 0 ? `${quiz.correct} of ${quiz.answered}` : 'No questions yet'}
-                tone={accuracy === null ? 'plain' : accuracy >= 70 ? 'good' : 'warn'}
-                onClick={() => go('mcq')}
-              />
-              <Stat
-                label="Notes"
-                value={String(notes)}
-                sub={notes === 1 ? 'page written' : 'pages written'}
-                onClick={() => go('notes')}
-              />
-              <Stat
-                label="Problems"
-                value={`${coding.solved}/${coding.problems}`}
-                sub="solved"
-                tone={coding.problems > 0 && coding.solved === coding.problems ? 'good' : 'plain'}
-                onClick={() => go('coding')}
-              />
-              <Stat
-                label="Library"
-                value={String(ready)}
-                sub={ready === 1 ? 'document indexed' : 'documents indexed'}
-                onClick={() => go('resources')}
-              />
-            </section>
-
-            <div className="mt-3 grid gap-3 lg:grid-cols-5">
-              {/* What to do next, which is the only thing on this page that is
-                  a recommendation rather than a record. Weak topics first,
-                  because a topic you got wrong is a better use of the next
-                  twenty minutes than one the syllabus merely lists. */}
-              <section className="study-card p-4 lg:col-span-3">
-                <h2 className="flex items-center gap-2 text-[0.8rem] font-medium text-[var(--study-soft)]">
-                  <Sparkles aria-hidden className="size-3.5" />
-                  Next
-                </h2>
-
-                <ul className="mt-3 space-y-1.5">
-                  {quiz.weakest.slice(0, 3).map((entry) => (
-                    <li key={entry.topic}>
-                      <button
-                        type="button"
-                        onClick={() => go('mcq', entry.topic)}
-                        className="group flex w-full items-center gap-3 rounded-[0.7rem] px-3 py-2.5 text-left transition-colors hover:bg-[var(--study-card-strong)]"
-                      >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--study-bad-soft)] text-[0.7rem] font-semibold text-[var(--study-bad)]">
-                          {Math.round(entry.accuracy * 100)}%
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[0.86rem]">{entry.topic}</span>
-                          <span className="block text-[0.72rem] text-[var(--study-faint)]">
-                            {entry.asked} answered — worth another set
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          aria-hidden
-                          className="size-4 shrink-0 text-[var(--study-faint)] transition-transform group-hover:translate-x-0.5"
-                        />
-                      </button>
-                    </li>
-                  ))}
-
-                  {suggestions.slice(0, quiz.weakest.length >= 3 ? 2 : 4).map((entry) => (
-                    <li key={`${entry.unit}-${entry.topic}`}>
-                      <button
-                        type="button"
-                        onClick={() => go('notes', entry.topic)}
-                        className="group flex w-full items-center gap-3 rounded-[0.7rem] px-3 py-2.5 text-left transition-colors hover:bg-[var(--study-card-strong)]"
-                      >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--study-card-strong)] text-[var(--study-soft)]">
-                          <NotebookPen aria-hidden className="size-3.5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[0.86rem]">{entry.topic}</span>
-                          <span className="block truncate text-[0.72rem] text-[var(--study-faint)]">
-                            {entry.unit} — nothing written yet
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          aria-hidden
-                          className="size-4 shrink-0 text-[var(--study-faint)] transition-transform group-hover:translate-x-0.5"
-                        />
-                      </button>
-                    </li>
-                  ))}
-
-                  {quiz.weakest.length === 0 && suggestions.length === 0 && (
-                    <li className="px-3 py-6 text-center text-[0.8rem] text-[var(--study-faint)]">
-                      {subject.hasSyllabus
-                        ? 'Nothing outstanding on the syllabus. Answer a few more questions and weak topics will surface here.'
-                        : 'Read a syllabus in the Library and this fills with the units the course actually examines.'}
-                    </li>
-                  )}
-                </ul>
-              </section>
-
-              <section className="study-card p-4 lg:col-span-2">
-                <h2 className="text-[0.8rem] font-medium text-[var(--study-soft)]">Start something</h2>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Quick icon={Timer} label="Focus" onClick={() => go('timer')} />
-                  <Quick icon={FileQuestion} label="Quiz" onClick={() => go('mcq')} />
-                  <Quick icon={NotebookPen} label="Notes" onClick={() => go('notes')} />
-                  <Quick icon={Terminal} label="Problem" onClick={() => go('coding')} />
-                  <Quick icon={FolderOpen} label="Library" onClick={() => go('resources')} />
-                  <Quick icon={TrendingUp} label="Progress" onClick={() => go('progress')} />
-                </div>
-              </section>
-            </div>
-          </>
+      <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        {weak.length > 0 && (
+          <section aria-labelledby="again">
+            <h2 id="again" className="title title-m">Worth another go</h2>
+            <ul className="mt-3">{weak.map((entry) => <Row key={entry.topic} title={entry.topic} line={`${Math.round(entry.accuracy * 100)}% right, out of ${entry.asked}`} onClick={() => go('mcq', entry.topic)} />)}</ul>
+          </section>
         )}
+        {next.length > 0 && (
+          <section aria-labelledby="unwritten">
+            <h2 id="unwritten" className="title title-m">On the syllabus, not in your notes</h2>
+            <ul className="mt-3">{next.map((entry) => <Row key={`${entry.unit}-${entry.topic}`} title={entry.topic} line={entry.unit} onClick={() => go('notes', entry.topic)} />)}</ul>
+          </section>
+        )}
+        {weak.length === 0 && next.length === 0 && <p className="max-w-[52ch] text-[1.1rem] text-mist lg:col-span-2">{subject.hasSyllabus ? 'Nothing outstanding. Answer a few more questions and the topics you slip on will turn up here.' : 'Put the course handout in the library and this fills up with what the course will examine.'}</p>}
       </div>
     </div>
   )
 }
 
-function Stat({
-  label,
-  value,
-  sub,
-  tone = 'plain',
-  onClick,
-}: {
-  label: string
-  value: string
-  sub: string
-  tone?: 'plain' | 'good' | 'warn'
-  onClick: () => void
-}) {
+function Row({ title, line, onClick }: { title: string; line: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="study-card p-4 text-left transition-colors hover:bg-[var(--study-card-strong)]"
-    >
-      <p className="text-[0.72rem] uppercase tracking-[0.07em] text-[var(--study-faint)]">{label}</p>
-      <p
-        className={cn(
-          'mt-2 font-display text-[1.6rem] font-semibold leading-none tracking-[-0.02em]',
-          tone === 'good' && 'text-[var(--study-good)]',
-          tone === 'warn' && 'text-[var(--study-accent)]',
-        )}
-      >
-        {value}
-      </p>
-      <p className="mt-1.5 truncate text-[0.72rem] text-[var(--study-faint)]">{sub}</p>
-    </button>
+    <li className="border-b border-line">
+      <button type="button" onClick={onClick} className="group flex w-full items-center gap-4 py-3.5 text-left -outline-offset-2">
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-mist">{line}</span></span>
+        <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
+      </button>
+    </li>
   )
 }
 
-function Quick({
-  icon: Icon,
-  label,
-  onClick,
-}: {
-  icon: typeof Timer
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex flex-col items-start gap-2 rounded-[0.7rem] border border-[var(--study-line)] px-3 py-3 text-left transition-colors hover:bg-[var(--study-card-strong)]"
-    >
-      <Icon aria-hidden className="size-4 text-[var(--study-soft)]" />
-      <span className="text-[0.78rem]">{label}</span>
-    </button>
-  )
-}
-
-/** The empty subject, given an order to do things in rather than six doors. */
+/** The empty subject, given an order to do things in. Numbered because the order matters. */
 function FirstSteps({ go, canGenerate }: { go: (tab: string) => void; canGenerate: boolean }) {
-  const steps: [typeof Timer, string, string, string, () => void][] = [
-    [
-      FolderOpen,
-      'Add the course handout',
-      'Upload the CHO or syllabus PDF. It gets read, indexed, and everything below is written from it.',
-      'Open the library',
-      () => go('resources'),
-    ],
-    [
-      FileQuestion,
-      'Answer some questions',
-      canGenerate
-        ? 'A set is written on any topic and marks itself as you go, explaining each one.'
-        : 'Needs an AI key on this server.',
-      'Write a set',
-      () => go('mcq'),
-    ],
-    [
-      Timer,
-      'Sit down and start',
-      'A focus timer the whole room shares, so a session actually begins rather than drifting.',
-      'Open the timer',
-      () => go('timer'),
-    ],
+  const steps: [string, string, string, string][] = [
+    ['Put the course handout in', 'We read the syllabus, and everything after this is written from it.', 'Open the library', 'resources'],
+    ['Answer some questions', canGenerate ? 'On any topic. Each one marks itself and says why.' : 'This one needs an AI key on the server, and there isn’t one yet.', 'Get a set', 'mcq'],
+    ['Start the clock', 'One timer for the whole room, so a session actually begins.', 'Open the timer', 'timer'],
   ]
-
   return (
-    <ol className="mt-7 space-y-2.5">
-      {steps.map(([Icon, title, body, action, onClick], at) => (
-        <motion.li
-          key={title}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: EASE, delay: at * 0.06 }}
-          className="study-card flex flex-wrap items-center gap-4 p-4"
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--study-card-strong)]">
-            <Icon aria-hidden className="size-4 text-[var(--study-soft)]" />
-          </span>
-          <span className="min-w-[12rem] flex-1">
-            <span className="block text-[0.92rem] font-medium">{title}</span>
-            <span className="mt-0.5 block text-[0.8rem] leading-relaxed text-[var(--study-soft)]">
-              {body}
-            </span>
-          </span>
-          <button type="button" onClick={onClick} className="study-btn shrink-0">
-            {action}
-          </button>
-        </motion.li>
-      ))}
-    </ol>
+    <div data-lenis-prevent className="h-full overflow-y-auto pb-12">
+      <h2 className="title title-l max-w-[18ch]">Three things to get going</h2>
+      <ol className="mt-8 max-w-4xl border-t-[1.5px] border-chalk">
+        {steps.map(([title, body, action, tab], i) => (
+          <li key={title} className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-line py-6">
+            <span aria-hidden className="title w-12 text-[3.4rem]">{i + 1}</span>
+            <span className="min-w-60 flex-1"><span className="title title-s block">{title}</span><span className="mt-1 block text-mist">{body}</span></span>
+            <button type="button" onClick={() => go(tab)} className="btn">{action}</button>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

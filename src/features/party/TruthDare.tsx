@@ -1,19 +1,19 @@
-import { FaceOf } from '@/features/avatar/known'
-import { GameGround } from '@/components/coven/GameGround'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { Camera, Check, ChevronRight, CircleHelp, Crown, Flame, Heart, Laugh, Moon, PenLine, Send, Shuffle, Sparkles, Trophy, Users, X } from 'lucide-react'
+import { Camera, Check, PenLine, Shuffle, X } from 'lucide-react'
 
+import { FaceOf } from '@/features/avatar/known'
+import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
+import { Floaters, Head, Reactions, Results } from '@/features/party/Table'
 import { cn } from '@/lib/utils'
 
 /**
  * Truth or dare, on screen.
  *
- * A neon stage: everyone around the bottle, a blue truth and a pink dare to
- * choose between, and the card flipping over like one dealt from a deck.
+ * Everyone around a bottle, a blue card and a red one to choose between.
  * Built for people who are not in the same room as much as for people who
- * are — the truth can be typed for everyone to read, a dare can come with a
+ * are: the truth can be typed for everyone to read, a dare can come with a
  * photo, and everyone watching can react or say they are not convinced.
  */
 
@@ -43,174 +43,33 @@ export type TruthDareView = {
 }
 
 const MODES = [
-  { id: 'funny', label: 'Funny', blurb: 'Bad decisions, petty confessions and roasting yourself.', icon: Laugh, tone: 'from-amber-400/35 via-orange-500/15', glow: '#f6df8b' },
-  { id: 'friends', label: 'Friends', blurb: 'Inside jokes, honest opinions and calling each other out.', icon: Users, tone: 'from-sky-400/35 via-blue-600/15', glow: '#5faed1' },
-  { id: 'couples', label: 'Couples', blurb: 'Chemistry, jealousy and things left unsaid.', icon: Heart, tone: 'from-pink-400/35 via-rose-500/15', glow: '#f1a7c2' },
-  { id: 'deep', label: 'Deep', blurb: 'Ego, insecurities and the things you dodge.', icon: Moon, tone: 'from-violet-400/35 via-purple-600/15', glow: '#bca4e1' },
-  { id: 'spicy', label: 'Spicy', blurb: 'Turn-ons, risky confessions and obvious tension. 18+.', icon: Flame, tone: 'from-red-500/40 via-fuchsia-600/15', glow: '#5a6bd6' },
+  { id: 'funny', label: 'Funny', hint: 'Bad decisions and petty confessions.' },
+  { id: 'friends', label: 'Friends', hint: 'Inside jokes, honest opinions, calling each other out.' },
+  { id: 'couples', label: 'Couples', hint: 'Chemistry, jealousy, things left unsaid.' },
+  { id: 'deep', label: 'Deep', hint: 'Ego, insecurities, the things you dodge.' },
+  { id: 'spicy', label: 'Spicy, 18 and over', hint: 'Turn-ons and risky confessions.' },
 ] as const
 
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
-
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
-
-
-/** The neon room every screen of the game sits in. */
-function Backdrop() {
-  return <GameGround id="truthdare" />
-}
-
-function NeonTitle({ compact = false }: { compact?: boolean }) {
-  return (
-    <motion.div
-      className={cn('relative flex flex-col items-center leading-none select-none', compact ? 'gap-0.5' : 'gap-1')}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-    >
-      <motion.span animate={{ y: [0, -4, 0], rotate: [-4, 2, -4] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
-        <Crown aria-hidden className={cn('text-violet-300 drop-shadow-[0_0_12px_rgba(188,164,225,.9)]', compact ? 'size-6' : 'size-9')} />
-      </motion.span>
-      <span
-        className={cn(
-          /* Padded so the italic's lean isn't cut off where the gradient ends; glow by text-shadow, which draws under a clipped-text fill without a filter's layer. */
-          'font-poster leading-none text-powder',
-          compact ? 'text-[2.2rem]' : 'text-[clamp(3rem,7vw,5.2rem)]',
-        )}
-      >
-        Truth
-      </span>
-      <span className={cn('font-display font-semibold italic text-white/80', compact ? 'text-[0.9rem]' : 'text-[1.4rem]')}>or</span>
-      <span
-        className={cn(
-          'font-poster leading-none text-rose',
-          compact ? 'text-[2.2rem]' : 'text-[clamp(3rem,7vw,5.2rem)]',
-        )}
-      >
-        Dare
-      </span>
-    </motion.div>
-  )
-}
+/* A truth is always blue and a dare is always red, everywhere in the game. */
+const INK: Record<Kind, string> = { truth: 'bg-ultra text-card', dare: 'bg-vermilion text-press' }
+const WORD: Record<Kind, string> = { truth: 'Truth', dare: 'Dare' }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
 
-export function TruthDareSetup({
-  people,
-  error,
-  onStart,
-}: {
-  people: number
-  error: string | null
-  onStart: (options: { decks: string[]; adults: boolean }) => void
-}) {
+export function TruthDareSetup({ players, error, onStart }: { players: Person[]; error: string | null; onStart: (options: { decks: string[]; adults: boolean }) => void }) {
   const [decks, setDecks] = useState<string[]>(['funny', 'friends'])
   const [adults, setAdults] = useState(false)
   const spicy = decks.includes('spicy')
   const toggle = (id: string) => setDecks((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]))
+  const people = players.length
   const ready = decks.length > 0 && (!spicy || adults) && people >= 2
-
   return (
-    <div className="relative isolate min-h-full w-full overflow-hidden">
-      <Backdrop />
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-10 pt-4 lg:min-h-[calc(100dvh-6rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:px-10">
-        {/* The poster. */}
-        <div className="flex flex-col items-center text-center">
-          <NeonTitle />
-          <p className="mt-5 text-[1rem] font-medium text-white/85 sm:text-[1.1rem]">Secrets. Tension. Your turn.</p>
-          <p className="mt-2 max-w-sm text-pretty text-[0.85rem] leading-relaxed text-mist">
-            Pick your decks. Roast yourself, call out a friend, or say the thing you keep turning into a joke.
-          </p>
-          <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-1.5 text-[0.78rem] text-chalk backdrop-blur">
-            <Users aria-hidden className="size-3.5 text-violet-300" /> {people} {people === 1 ? 'person' : 'people'} in the room
-          </span>
-        </div>
-
-        {/* The decks. */}
-        <div className="flex flex-col">
-          <p className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-violet-200/80">Choose your decks</p>
-          <div className="flex flex-col gap-2.5" role="group" aria-label="Decks">
-            {MODES.map((mode, i) => {
-              const on = decks.includes(mode.id)
-              const Icon = mode.icon
-              return (
-                <motion.button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggle(mode.id)}
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.08 + i * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.985 }}
-                  className={cn(
-                    'group relative flex items-center gap-4 overflow-hidden rounded-[1.3rem] border p-3.5 text-left outline-none transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 sm:p-4',
-                    on ? 'border-white/25 bg-white/[0.06]' : 'border-white/[0.08] bg-white/[0.025] hover:border-white/20',
-                  )}
-                >
-                  <span className={cn('absolute inset-0 bg-gradient-to-r to-transparent transition-opacity duration-300', mode.tone, on ? 'opacity-100' : 'opacity-40 group-hover:opacity-70')} />
-                  <span
-                    className="relative grid size-12 shrink-0 place-items-center rounded-2xl border border-white/15 bg-black/30"
-                    style={{ boxShadow: on ? `0 0 22px -4px ${mode.glow}` : undefined }}
-                  >
-                    <Icon aria-hidden className="size-5" style={{ color: mode.glow }} />
-                  </span>
-                  <span className="relative min-w-0 flex-1">
-                    <span className="block font-display text-[1.08rem] font-semibold text-chalk">
-                      {mode.label}
-                      {mode.id === 'spicy' && <span className="ml-2 rounded-full bg-rose-500/25 px-1.5 py-0.5 align-middle text-[0.62rem] font-bold text-rose-200">18+</span>}
-                    </span>
-                    <span className="mt-0.5 block text-[0.8rem] leading-snug text-mist">{mode.blurb}</span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'relative grid size-7 shrink-0 place-items-center rounded-full border transition-all duration-300',
-                      on ? 'scale-100 border-white bg-white text-void' : 'border-white/25 text-white/50',
-                    )}
-                  >
-                    {on ? <Check className="size-4" strokeWidth={3} /> : <ChevronRight className="size-4" />}
-                  </span>
-                </motion.button>
-              )
-            })}
-          </div>
-
-          <AnimatePresence>
-            {spicy && (
-              <motion.label
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-3 flex cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-[0.84rem] text-chalk"
-              >
-                <input type="checkbox" checked={adults} onChange={(e) => setAdults(e.target.checked)} className="size-4 accent-rose-500" />
-                Everyone playing is 18 or older.
-              </motion.label>
-            )}
-          </AnimatePresence>
-
-          {error && (
-            <p role="alert" className="mt-3 text-[0.82rem] text-signal-bright">
-              {error}
-            </p>
-          )}
-
-          <motion.button
-            type="button"
-            disabled={!ready}
-            onClick={() => onStart({ decks, adults })}
-            whileHover={ready ? { scale: 1.015 } : undefined}
-            whileTap={ready ? { scale: 0.98 } : undefined}
-            className="relative mt-5 flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 px-8 py-4 text-[1.02rem] font-semibold text-white shadow-[0_18px_50px_-14px_rgba(160,126,212,.9)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {people < 2 ? 'Needs one more person in the room' : `Start the game`}
-            <ChevronRight aria-hidden className="size-5" />
-          </motion.button>
-        </div>
-      </div>
-    </div>
+    <Lobby game="truthdare" lead="Spin the bottle. Whoever it lands on chooses truth or dare, and whoever spun it picks the card." players={players} error={error} ready={ready} label={people < 2 ? 'Needs one more person' : decks.length === 0 ? 'Pick a deck first' : `Start with ${people} players`} onStart={() => onStart({ decks, adults })}>
+      <Option label="Decks" hint="Mix as many as you like." stack><Picks label="Decks" items={MODES} chosen={(id) => decks.includes(id)} onPick={toggle} /></Option>
+      {spicy && <Tick label="Everyone playing is 18 or older" on={adults} onChange={setAdults} />}
+    </Lobby>
   )
 }
 
@@ -235,7 +94,6 @@ export function TruthDareTable({
   const answerer = view.answerer !== null ? view.players[view.answerer] : null
   const iAsk = asker?.id === selfId
   const iAnswer = answerer?.id === selfId
-  const [sheet, setSheet] = useState(false)
 
   /* The bottle gets to finish spinning before anyone is asked anything. */
   const [settled, setSettled] = useState<number | null>(view.spin?.n ?? null)
@@ -252,7 +110,7 @@ export function TruthDareTable({
   const logLength = useRef(view.log.length)
   useEffect(() => {
     if (view.log.length > logLength.current && view.log.at(-1)?.outcome === 'done') {
-      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#47c9c5', '#bca4e1', '#f1a7c2', '#f6df8b'], disableForReducedMotion: true })
+      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#2331d6', '#e4452a', '#eca62c', '#f9f2de'], disableForReducedMotion: true })
     }
     logLength.current = view.log.length
   }, [view.log])
@@ -265,7 +123,7 @@ export function TruthDareTable({
         ? 'Your turn to spin'
         : `${asker?.name} is spinning`
       : spinning
-        ? 'Round and round…'
+        ? 'Round it goes'
         : view.phase === 'choose'
           ? iAnswer
             ? 'Truth or dare?'
@@ -279,166 +137,40 @@ export function TruthDareTable({
               : `${answerer?.name} is up`
 
   return (
-    <div className="relative isolate flex h-full min-h-0 w-full flex-col overflow-hidden">
-      <Backdrop />
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+      <Head where={`Round ${view.round}`}>
+        <p role="status" aria-live="polite" className="title title-s truncate sm:text-[1.6rem]">{status}</p>
+      </Head>
 
-      {/* What's happening, at a glance. */}
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 lg:px-8">
-        <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-violet-200 backdrop-blur">
-          Round {view.round}
-        </span>
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={status}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className="min-w-0 truncate text-center font-display text-[1rem] font-semibold text-chalk sm:text-[1.1rem]"
-            role="status"
-            aria-live="polite"
-          >
-            {status}
-          </motion.p>
-        </AnimatePresence>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[0.75rem] text-chalk backdrop-blur lg:invisible"
-        >
-          <Trophy aria-hidden className="size-3.5 text-amber-300" /> Scores
-        </button>
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 px-4 pb-5 lg:grid-cols-[1fr_18rem] lg:px-8">
-        {/* Centred with auto margins, not justify-center: content taller than
-            the screen then scrolls from its top instead of being cut off. */}
-        <div data-lenis-prevent className="relative flex min-h-0 flex-col items-center overflow-y-auto py-2 [&>*:not(.absolute)]:my-auto">
+      <div className="sheet grid min-h-0 flex-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        {/* Centred with auto margins, so content taller than the screen scrolls from its top. */}
+        <div data-lenis-prevent className="relative flex min-h-0 flex-col items-center overflow-y-auto py-6 [&>*:not(.absolute)]:my-auto">
           <Floaters reactions={view.reactions} />
           <AnimatePresence mode="wait">
             {(view.phase === 'spin' || spinning) && (
               <Scene key="arena">
                 <Arena view={view} selfId={selfId} landed={!spinning && view.phase !== 'spin'} />
-                {view.phase === 'spin' &&
-                  (iAsk ? (
-                    <GlowButton onClick={() => act('spin')} autoFocus>
-                      Spin the bottle
-                    </GlowButton>
-                  ) : (
-                    <p className="mt-5 text-[0.9rem] text-mist">Waiting for {asker?.name} to spin…</p>
-                  ))}
+                {view.phase === 'spin' && (iAsk ? <button type="button" autoFocus onClick={() => act('spin')} className="btn btn-blue mt-6 min-h-14 px-9 text-[1.1rem]">Spin the bottle</button> : <p className="mt-6 text-mist">Waiting for {asker?.name} to spin.</p>)}
               </Scene>
             )}
-
-            {view.phase === 'choose' && !spinning && (
-              <Scene key={`choose-${view.round}`}>
-                <Choose canChoose={iAnswer} who={answerer?.name ?? ''} onChoose={(kind) => act('choose', { kind })} />
-              </Scene>
-            )}
-
-            {view.phase === 'pick' && (
-              <Scene key={`pick-${view.round}`}>{iAsk ? <Picker view={view} answerer={answerer} act={act} /> : <Waiting view={view} />}</Scene>
-            )}
-
-            {view.phase === 'perform' && view.card && (
-              <Scene key={`perform-${view.round}`}>
-                <Perform view={view} selfId={selfId} answerer={answerer} asker={asker} iAnswer={iAnswer} iAsk={iAsk} act={act} />
-              </Scene>
-            )}
+            {view.phase === 'choose' && !spinning && <Scene key={`choose-${view.round}`}><Choose canChoose={iAnswer} who={answerer?.name ?? ''} onChoose={(kind) => act('choose', { kind })} /></Scene>}
+            {view.phase === 'pick' && <Scene key={`pick-${view.round}`}>{iAsk ? <Picker view={view} answerer={answerer} act={act} /> : <Waiting view={view} />}</Scene>}
+            {view.phase === 'perform' && view.card && <Scene key={`perform-${view.round}`}><Perform view={view} selfId={selfId} answerer={answerer} asker={asker} iAnswer={iAnswer} iAsk={iAsk} act={act} /></Scene>}
           </AnimatePresence>
-
-          {error && (
-            <p role="alert" className="mt-3 text-center text-[0.82rem] text-signal-bright">
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="mt-3 text-center font-medium text-signal-bright">{error}</p>}
+          <details className="mt-6 w-full border-t border-line pt-4 lg:hidden"><summary className="cursor-pointer font-semibold">Who’s done what</summary><Side view={view} selfId={selfId} act={act} /></details>
         </div>
-
-        <aside className="hidden min-h-0 flex-col gap-3 lg:flex">
-          <Side view={view} selfId={selfId} act={act} />
-        </aside>
+        <aside data-lenis-prevent className="hidden min-h-0 overflow-y-auto border-l border-line py-6 pl-7 lg:block"><Side view={view} selfId={selfId} act={act} /></aside>
       </div>
-
-      {/* On a phone the scores live in a sheet, so the stage keeps the screen. */}
-      <AnimatePresence>
-        {sheet && (
-          <motion.div className="fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(false)}>
-            <motion.div
-              data-lenis-prevent
-              className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[1.6rem] border-t border-white/10 bg-[#191e41] p-4 pb-8"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
-              <Side view={view} selfId={selfId} act={act} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
 
-function Scene({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.97, y: 10 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98, y: -8 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="flex w-full flex-col items-center"
-    >
-      {children}
-    </motion.div>
-  )
+function Scene({ children }: { children: ReactNode }) {
+  return <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">{children}</motion.div>
 }
 
-function GlowButton({
-  children,
-  onClick,
-  autoFocus,
-  tone = 'violet',
-  className,
-}: {
-  children: React.ReactNode
-  onClick: () => void
-  autoFocus?: boolean
-  tone?: 'violet' | 'pink'
-  className?: string
-}) {
-  return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      autoFocus={autoFocus}
-      whileHover={{ scale: 1.03 }}
-      whileTap={{ scale: 0.96 }}
-      className={cn(
-        'relative mt-6 flex items-center justify-center gap-2 overflow-hidden rounded-full px-8 py-3.5 text-[0.98rem] font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-        tone === 'violet'
-          ? 'bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(160,126,212,.9)]'
-          : 'bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(241,167,194,.9)]',
-        className,
-      )}
-    >
-      {children}
-    </motion.button>
-  )
-}
-
-/** A face, in its owner's colour, with their role worn on it. */
-function Avatar({ person, size = 'md', role }: { person: Person; size?: 'sm' | 'md'; role?: 'asker' | 'answerer' | null }) {
-  return (
-    <span className="relative grid shrink-0 place-items-center">
-      <FaceOf id={person.id} className={size === 'md' ? 'size-14' : 'size-9'} />
-      {role === 'asker' && <Crown aria-label="Spinning" className={cn('absolute -top-3.5 text-amber-300', size === 'md' ? 'size-5' : 'size-3.5')} />}
-    </span>
-  )
-}
-
-/** Everyone around a lit platform, and the bottle that decides. */
+/** Everyone around a table, and the bottle that decides. */
 function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string | undefined; landed: boolean }) {
   const n = view.players.length
   const angleOf = (i: number) => (i / n) * 360
@@ -456,164 +188,62 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
   }, [view.spin?.n])
 
   return (
-    <div className="relative aspect-square w-[min(27rem,84vw,52dvh)]">
-      {/* The platform. */}
-      <div className="absolute inset-[16%] rounded-full" />
-      <div className="absolute inset-[22%] rounded-full border-4 border-lavender/30" />
-      <div className="absolute inset-0 overflow-hidden rounded-full">
-        <span className="absolute inset-[10%] rounded-full bg-plum-deep" />
-      </div>
-
+    <div className="relative aspect-square w-[min(30rem,88vw,54dvh)]">
+      <div aria-hidden className="absolute inset-[17%] translate-x-[4%] translate-y-[6%] rounded-full bg-press/85" />
+      <div aria-hidden className="absolute inset-[17%] rounded-full border-[1.5px] border-press bg-gold" />
       {view.players.map((p, i) => {
         const a = ((angleOf(i) - 90) * Math.PI) / 180
         const chosen = landed && i === view.answerer
         return (
-          <motion.div
-            key={p.id}
-            className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
-            style={{ left: `${50 + Math.cos(a) * 43}%`, top: `${50 + Math.sin(a) * 43}%` }}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: chosen ? 1.18 : 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18, delay: chosen ? 0 : i * 0.05 }}
-          >
-            <span className="relative">
-              {chosen && (
-                <motion.span
-                  aria-hidden
-                  className="absolute -inset-2 rounded-full bg-pink-500/40 blur-md"
-                  animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.15, 1] }}
-                  transition={{ duration: 1.4, repeat: Infinity }}
-                />
-              )}
-              <Avatar person={p} role={i === view.asker ? 'asker' : chosen ? 'answerer' : null} />
-            </span>
-            <span className={cn('max-w-[6.5rem] truncate rounded-full px-2 py-0.5 text-[0.72rem] font-medium backdrop-blur', chosen ? 'bg-pink-500/30 text-white' : 'bg-black/40 text-white/80')}>
-              {p.id === selfId ? 'You' : p.name}
-            </span>
-          </motion.div>
+          <div key={p.id} className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-transform duration-300', chosen && 'scale-120')} style={{ left: `${50 + Math.cos(a) * 43}%`, top: `${50 + Math.sin(a) * 43}%` }}>
+            <FaceOf id={p.id} className="size-14 sm:size-16" />
+            <span className={cn('max-w-28 truncate rounded-full border-[1.5px] border-press px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-paper' : chosen ? 'bg-vermilion text-press' : 'bg-card text-press')}>{p.id === selfId ? 'You' : p.name}</span>
+          </div>
         )
       })}
-
-      {/* The bottle: fast at first, then easing to a stop like a real one. */}
-      <motion.div
-        className="absolute left-1/2 top-1/2 h-[46%] w-[15%] -translate-x-1/2 -translate-y-1/2"
-        animate={{ rotate: target }}
-        transition={{ duration: SPIN_MS / 1000, ease: [0.15, 0.85, 0.25, 1] }}
-        style={{ originX: 0.5, originY: 0.5 }}
-      >
-        <Bottle />
+      {/* Fast at first, then easing to a stop like a real one. */}
+      <motion.div className="absolute left-1/2 top-1/2 h-[44%] w-[14%] -translate-x-1/2 -translate-y-1/2" initial={false} animate={{ rotate: target }} transition={{ duration: SPIN_MS / 1000, ease: [0.15, 0.85, 0.25, 1] }}>
+        <svg viewBox="0 0 40 130" className="size-full overflow-visible" aria-hidden>
+          <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="#1f5247" stroke="#16130f" strokeWidth="1.6" />
+          <path d="M11 62c0-9 5-12 7-18v76h-3a5 5 0 0 1-4-5z" fill="#a9bb8f" />
+          <rect x="14.5" y="2" width="11" height="10" rx="1.5" fill="#e4452a" stroke="#16130f" strokeWidth="1.6" />
+          <rect x="5" y="76" width="30" height="24" fill="#f9f2de" stroke="#16130f" strokeWidth="1.6" />
+          <path d="M12 88h16M15 83h10M15 93h10" stroke="#16130f" strokeWidth="1.6" />
+        </svg>
       </motion.div>
     </div>
   )
 }
 
-function Bottle() {
-  return (
-    <svg viewBox="0 0 40 130" className="size-full drop-shadow-[0_18px_22px_rgba(10,12,29,.65)]" aria-hidden>
-      <defs>
-        <linearGradient id="tdBody" x1="0" x2="1">
-          <stop offset="0" stopColor="#1e4938" />
-          <stop offset="0.35" stopColor="#80d0ac" />
-          <stop offset="0.55" stopColor="#80d0ac" />
-          <stop offset="1" stopColor="#1e4938" />
-        </linearGradient>
-        <linearGradient id="tdShine" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fcf8ec" stopOpacity=".8" />
-          <stop offset="1" stopColor="#fcf8ec" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="tdGlow" cx="0.5" cy="0.1" r="0.6">
-          <stop offset="0" stopColor="#cfbee9" stopOpacity=".9" />
-          <stop offset="1" stopColor="#cfbee9" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {/* The neck points at the chosen one, so it glows. */}
-      <ellipse cx="20" cy="8" rx="14" ry="10" fill="url(#tdGlow)" />
-      <rect x="15" y="2" width="10" height="9" rx="2.5" fill="#f6df8b" />
-      <rect x="15" y="9" width="10" height="2" fill="#f6df8b" />
-      <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="url(#tdBody)" />
-      <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="none" stroke="#c8eadb" strokeOpacity=".5" strokeWidth=".8" />
-      <path d="M10 64c0-7 2-12 6-15" stroke="url(#tdShine)" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <rect x="9" y="64" width="3" height="44" rx="1.5" fill="#fcf8ec" opacity=".25" />
-      <rect x="7" y="76" width="26" height="24" rx="3" fill="#fdf7e3" opacity=".95" />
-      <text x="20" y="91" textAnchor="middle" fontSize="7" fontWeight="800" fill="#5a6bd6" fontFamily="system-ui">T·D</text>
-    </svg>
-  )
-}
-
-/** Two cards on a lit stand: a blue truth, a pink dare. */
 function Choose({ canChoose, who, onChoose }: { canChoose: boolean; who: string; onChoose: (kind: Kind) => void }) {
   return (
-    <div className="flex w-full flex-col items-center">
-      <div className="relative flex items-end justify-center gap-4 pt-4 sm:gap-8">
-        {(['truth', 'dare'] as const).map((kind, i) => {
-          const truth = kind === 'truth'
-          return (
-            <motion.button
-              key={kind}
-              type="button"
-              disabled={!canChoose}
-              onClick={() => onChoose(kind)}
-              initial={{ opacity: 0, y: 40, rotate: truth ? -14 : 14 }}
-              animate={{ opacity: canChoose ? 1 : 0.75, y: 0, rotate: truth ? -7 : 7 }}
-              whileHover={canChoose ? { y: -14, rotate: truth ? -3 : 3, scale: 1.05 } : undefined}
-              whileTap={canChoose ? { scale: 0.96 } : undefined}
-              transition={{ type: 'spring', stiffness: 200, damping: 16, delay: i * 0.08 }}
-              aria-label={truth ? 'Truth' : 'Dare'}
-              className={cn(
-                'relative flex h-[min(16rem,36dvh)] w-[min(11.5rem,40vw)] flex-col items-center justify-center gap-4 overflow-hidden rounded-[1.6rem] border-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default',
-                truth
-                  ? 'border-cyan-300/70 bg-[linear-gradient(160deg,#172d4f,#0a1637_60%,#0a1124)] shadow-[0_0_40px_-6px_rgba(71,201,197,.75),inset_0_0_30px_rgba(71,201,197,.25)]'
-                  : 'border-pink-400/70 bg-[linear-gradient(160deg,#f1a7c2,#3a0a2e_60%,#120a1d)] shadow-[0_0_40px_-6px_rgba(241,167,194,.8),inset_0_0_30px_rgba(241,167,194,.25)]',
-              )}
-            >
-              {truth ? (
-                <CircleHelp aria-hidden className="size-[34%] text-cyan-300 drop-shadow-[0_0_14px_rgba(71,201,197,.9)]" />
-              ) : (
-                <Flame aria-hidden className="size-[34%] text-pink-400 drop-shadow-[0_0_14px_rgba(241,167,194,.9)]" />
-              )}
-              <span
-                className={cn(
-                  'font-display text-[clamp(1.4rem,4vw,2rem)] font-black italic tracking-[-0.02em]',
-                  truth ? 'text-cyan-200 [text-shadow:0_0_18px_rgba(71,201,197,.8)]' : 'text-pink-200 [text-shadow:0_0_18px_rgba(241,167,194,.85)]',
-                )}
-              >
-                {truth ? 'TRUTH' : 'DARE'}
-              </span>
-            </motion.button>
-          )
-        })}
+    <>
+      <div className="flex w-full max-w-3xl gap-3 sm:gap-6">
+        {(['truth', 'dare'] as const).map((kind) => (
+          <button key={kind} type="button" disabled={!canChoose} onClick={() => onChoose(kind)} className={cn('flex h-[min(24rem,48dvh)] flex-1 flex-col justify-between rounded-[1.6rem] p-5 text-left transition-transform duration-300 enabled:hover:-translate-y-2 sm:p-7', INK[kind])}>
+            <span className="max-w-[16ch] text-[1.1rem] font-medium">{kind === 'truth' ? 'Answer it honestly, in front of everyone.' : 'Do it, and prove it.'}</span>
+            <span className="title text-[clamp(2.6rem,8vw,6rem)]">{WORD[kind]}</span>
+          </button>
+        ))}
       </div>
-      {/* The stand they rest on. */}
-      <div className="relative -mt-3 h-10 w-[min(28rem,86vw)] rounded-[50%] border border-violet-300/30 bg-[radial-gradient(ellipse_at_center,rgba(160,126,212,.45),rgba(241,167,194,.15)_50%,transparent_72%)] shadow-[0_0_50px_-8px_rgba(188,164,225,.8)]" />
-      <p className="mt-4 text-[0.95rem] text-white/80">{canChoose ? 'What will you choose?' : `What will ${who} choose?`}</p>
-    </div>
+      <p className="mt-6 text-[1.1rem] text-mist">{canChoose ? 'Your choice.' : `It’s ${who}’s choice.`}</p>
+    </>
   )
 }
 
-/** For everyone but the asker: three cards face down, while one is chosen. */
+/** For everyone but the asker: cards face down while one is chosen. */
 function Waiting({ view }: { view: TruthDareView }) {
-  const truth = view.choice === 'truth'
   return (
-    <div className="flex flex-col items-center">
-      <div className="flex gap-3 sm:gap-4" aria-hidden>
+    <>
+      <div className="flex" aria-hidden>
         {Array.from({ length: view.offeredCount || 3 }, (_, i) => (
-          <motion.div
-            key={i}
-            className={cn(
-              'h-40 w-28 rounded-2xl border-2 sm:h-48 sm:w-32',
-              truth ? 'border-cyan-300/50 shadow-[0_0_30px_-8px_rgba(71,201,197,.6)]' : 'border-pink-400/50 shadow-[0_0_30px_-8px_rgba(241,167,194,.6)]',
-            )}
-            /* The pattern sits on the colour, as on the back of a real card. */
-            style={{
-              backgroundImage: `repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px),linear-gradient(160deg,${truth ? '#172d4f,#0a1124' : '#f1a7c2,#120a1d'})`,
-            }}
-            animate={{ y: [0, -10, 0], rotate: [(i - 1) * 6, (i - 1) * -3, (i - 1) * 6] }}
-            transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.22, ease: 'easeInOut' }}
-          />
+          <div key={i} className={cn('arrive h-56 w-40 rounded-[1.1rem] border-[1.5px] border-press p-3', INK[view.choice ?? 'truth'], i > 0 && '-ml-16')} style={{ rotate: `${(i - 1) * 8}deg`, ['--i' as string]: i }}>
+            <span className="grid size-full place-items-center rounded-[0.6rem] border-[1.5px] border-current"><span className="title text-[3rem]">{WORD[view.choice ?? 'truth'][0]}</span></span>
+          </div>
         ))}
       </div>
-      <p className="mt-6 text-[0.9rem] text-mist">The cards are being chosen…</p>
-    </div>
+      <p className="mt-8 text-[1.1rem] text-mist">The card is being chosen.</p>
+    </>
   )
 }
 
@@ -622,98 +252,33 @@ function Picker({ view, answerer, act }: { view: TruthDareView; answerer: Person
   const [custom, setCustom] = useState('')
   const truth = view.choice === 'truth'
   return (
-    <div className="flex w-full max-w-4xl flex-col items-center">
-      <p className="text-[0.9rem] text-mist">
-        {answerer?.name} chose <span className={cn('font-semibold', truth ? 'text-cyan-300' : 'text-pink-400')}>{view.choice}</span>. Deal them one:
-      </p>
-      <div className="mt-4 grid w-full gap-3 sm:grid-cols-3">
+    <div className="w-full max-w-4xl">
+      <p className="text-[1.1rem] text-mist">{answerer?.name} chose {view.choice}. Deal them one of these.</p>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {view.offered.map((card, i) => (
-          <motion.button
-            key={card.id}
-            type="button"
-            onClick={() => act('pick', { index: i })}
-            initial={{ opacity: 0, y: 30, rotate: (i - 1) * 6 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            whileHover={{ y: -6 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18, delay: i * 0.07 }}
-            className={cn(
-              'relative flex min-h-40 flex-col overflow-hidden rounded-[1.3rem] border p-4 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-              truth ? 'border-cyan-300/40 bg-[linear-gradient(160deg,rgba(30,61,104,.7),rgba(10,17,36,.85))]' : 'border-pink-400/40 bg-[linear-gradient(160deg,rgba(241,167,194,.7),rgba(18,10,29,.85))]',
-            )}
-          >
-            <span className="flex items-center justify-between text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white/60">
-              {deckLabel(card.deck)}
-              {card.fresh && (
-                <span className="flex items-center gap-1 rounded-full bg-amber-300/20 px-2 py-0.5 tracking-normal text-amber-200 normal-case">
-                  <Sparkles aria-hidden className="size-3" /> New
-                </span>
-              )}
-            </span>
-            <span className="mt-3 text-[0.98rem] font-medium leading-snug text-white">{card.text}</span>
-          </motion.button>
+          <button key={card.id} type="button" onClick={() => act('pick', { index: i })} className={cn('arrive flex min-h-44 flex-col justify-between gap-6 rounded-[1.2rem] p-5 text-left transition-transform hover:-translate-y-1.5 sm:min-h-64', INK[view.choice ?? 'truth'])} style={{ ['--i' as string]: i }}>
+            <span className="title text-[1.4rem] leading-[1.12]">{card.text}</span>
+            <span className="font-medium">{deckLabel(card.deck)}{card.fresh && ', new'}</span>
+          </button>
         ))}
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={() => act('shuffle')} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[0.82rem] text-chalk outline-none backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
-          <Shuffle aria-hidden className="size-3.5" /> Three different ones
-        </button>
-        <button type="button" onClick={() => setWriting((w) => !w)} aria-expanded={writing} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[0.82rem] text-chalk outline-none backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
-          <PenLine aria-hidden className="size-3.5" /> Write my own
-        </button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button type="button" onClick={() => act('shuffle')} className="btn btn-small"><Shuffle aria-hidden className="size-4.5" /> Three different ones</button>
+        <button type="button" onClick={() => setWriting((w) => !w)} aria-expanded={writing} className="btn btn-small"><PenLine aria-hidden className="size-4.5" /> Write my own</button>
       </div>
-      <AnimatePresence>
-        {writing && (
-          <motion.form
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-3 flex w-full max-w-xl gap-2 overflow-hidden"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (custom.trim().length >= 3) act('custom', { text: custom })
-            }}
-          >
-            <label htmlFor="td-custom" className="sr-only">
-              Your own {view.choice}
-            </label>
-            <input
-              id="td-custom"
-              autoFocus
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              maxLength={200}
-              placeholder={truth ? 'Ask them anything…' : 'Dare them to…'}
-              className="min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2.5 text-[0.9rem] text-chalk placeholder:text-dusk focus:border-violet-400/60 focus:outline-none"
-            />
-            <button type="submit" className="rounded-full bg-white px-5 text-[0.84rem] font-semibold text-void outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300">
-              Use it
-            </button>
-          </motion.form>
-        )}
-      </AnimatePresence>
+      {writing && (
+        <form className="mt-4 flex max-w-2xl gap-2" onSubmit={(e) => { e.preventDefault(); if (custom.trim().length >= 3) act('custom', { text: custom }) }}>
+          <label htmlFor="td-custom" className="sr-only">Your own {view.choice}</label>
+          <input id="td-custom" autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={200} placeholder={truth ? 'Ask them anything' : 'Dare them to'} className="field" />
+          <button type="submit" disabled={custom.trim().length < 3} className="btn btn-ink">Use it</button>
+        </form>
+      )}
     </div>
   )
 }
 
-/** The card, turned over — and everything people apart need to play it. */
-function Perform({
-  view,
-  selfId,
-  answerer,
-  asker,
-  iAnswer,
-  iAsk,
-  act,
-}: {
-  view: TruthDareView
-  selfId: string | undefined
-  answerer: Person | null | undefined
-  asker: Person | undefined
-  iAnswer: boolean
-  iAsk: boolean
-  act: (action: string, payload?: Record<string, unknown>) => void
-}) {
+/** The card, turned over, and everything people apart need to play it. */
+function Perform({ view, selfId, answerer, asker, iAnswer, iAsk, act }: { view: TruthDareView; selfId: string | undefined; answerer: Person | null | undefined; asker: Person | undefined; iAnswer: boolean; iAsk: boolean; act: (action: string, payload?: Record<string, unknown>) => void }) {
   const card = view.card!
   const truth = card.kind === 'truth'
   const [draft, setDraft] = useState('')
@@ -732,285 +297,98 @@ function Perform({
   }
 
   return (
-    <div className="flex w-full max-w-2xl flex-col items-center">
-      {/* The card flips in. */}
-      <motion.div
-        initial={{ rotateY: 100, opacity: 0, scale: 0.9 }}
-        animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 120, damping: 15 }}
-        style={{ transformPerspective: 1200 }}
-        className={cn(
-          'relative w-full overflow-hidden rounded-[1.8rem] border-2 px-6 pb-8 pt-6 text-center sm:px-10',
-          truth
-            ? 'border-cyan-300/60 bg-[linear-gradient(165deg,#193057,#0a1637_55%,#090e20)] shadow-[0_0_60px_-10px_rgba(71,201,197,.7)]'
-            : 'border-pink-400/60 bg-[linear-gradient(165deg,#f1a7c2,#3a0a2e_55%,#10091b)] shadow-[0_0_60px_-10px_rgba(241,167,194,.75)]',
-        )}
-      >
-        <p className="flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-white/60">
-          <span>
-            {card.kind} for {answerer?.id === selfId ? 'you' : answerer?.name}
-          </span>
-          <span className="flex items-center gap-1">
-            {card.custom ? `written by ${asker?.id === selfId ? 'you' : asker?.name}` : deckLabel(card.deck)}
-            {card.fresh && <Sparkles aria-label="a new card" className="size-3 text-amber-200" />}
-          </span>
+    <div className="w-full max-w-3xl">
+      <div className={cn('flex min-h-[min(20rem,36dvh)] flex-col justify-between gap-8 rounded-[1.6rem] p-6 sm:p-9', INK[card.kind])}>
+        <p className="flex flex-wrap justify-between gap-x-6 font-medium">
+          <span>{WORD[card.kind]} for {answerer?.id === selfId ? 'you' : answerer?.name}</span>
+          <span>{card.custom ? `Written by ${asker?.id === selfId ? 'you' : asker?.name}` : deckLabel(card.deck)}</span>
         </p>
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="mt-4 flex justify-center">
-          {truth ? <CircleHelp aria-hidden className="size-10 text-cyan-300 drop-shadow-[0_0_12px_rgba(71,201,197,.9)]" /> : <Flame aria-hidden className="size-10 text-pink-400 drop-shadow-[0_0_12px_rgba(241,167,194,.9)]" />}
-        </motion.div>
-        <p className="mt-4 text-balance font-display text-[clamp(1.35rem,3.2vw,2rem)] font-semibold leading-snug tracking-[-0.015em] text-white">{card.text}</p>
-      </motion.div>
+        <p className="title text-[clamp(1.8rem,4.4vw,3.6rem)] leading-[1.04]">{card.text}</p>
+      </div>
 
-      {/* The answer, for whoever isn't sitting next to them. */}
-      <AnimatePresence>
-        {view.answer && (
-          <motion.div initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="mt-4 w-full rounded-2xl border border-cyan-300/30 bg-cyan-400/10 px-5 py-4 text-left">
-            <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-cyan-200">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p>
-            <p className="mt-1 text-[1.02rem] leading-relaxed text-white">“{view.answer}”</p>
-          </motion.div>
-        )}
-        {view.proof && (
-          <motion.figure initial={{ opacity: 0, y: 14, rotate: -4 }} animate={{ opacity: 1, y: 0, rotate: -1.5 }} className="mt-4 rounded-md bg-[#fefbef] p-2 pb-7 shadow-[0_24px_50px_-18px_rgba(10,12,29,.9)]">
-            <img src={view.proof} alt={`${answerer?.name}'s dare`} className="max-h-64 w-auto rounded-sm object-contain" />
-            <figcaption className="mt-1.5 text-center text-[0.72rem] italic text-[#2d3673]">proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption>
-          </motion.figure>
-        )}
-      </AnimatePresence>
+      {view.answer && <blockquote className="mt-5 border-l-4 border-ultra pl-5"><p className="text-mist">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p><p className="title title-m mt-1 leading-tight">{view.answer}</p></blockquote>}
+      {view.proof && <figure className="mt-5 inline-block"><img src={view.proof} alt={`${answerer?.name}’s dare`} className="max-h-72 w-auto rounded-[0.9rem] border-[1.5px] border-chalk object-contain" /><figcaption className="mt-2 text-mist">Proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption></figure>}
 
       {iAnswer && truth && !view.answer && (
-        <form
-          className="mt-4 flex w-full gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (draft.trim()) act('answer', { text: draft })
-          }}
-        >
-          <label htmlFor="td-answer" className="sr-only">
-            Your answer
-          </label>
-          <input
-            id="td-answer"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={280}
-            placeholder="Type your answer — or just say it on the call"
-            className="min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.06] px-5 py-3 text-[0.92rem] text-chalk placeholder:text-dusk focus:border-cyan-300/60 focus:outline-none"
-          />
-          <button type="submit" disabled={!draft.trim()} aria-label="Send answer" className="grid size-12 shrink-0 place-items-center rounded-full bg-cyan-400 text-void outline-none transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40">
-            <Send className="size-4" />
-          </button>
+        <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) act('answer', { text: draft }) }}>
+          <label htmlFor="td-answer" className="sr-only">Your answer</label>
+          <input id="td-answer" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} placeholder="Type it, or just say it out loud" className="field" />
+          <button type="submit" disabled={!draft.trim()} className="btn btn-ink">Send</button>
         </form>
       )}
-
       {iAnswer && !truth && !view.proof && (
         <>
-          <input
-            ref={file}
-            type="file"
-            accept="image/*"
-            capture="user"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void sendPhoto(f)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => file.current?.click()}
-            className="mt-4 flex items-center gap-2 rounded-full border border-pink-300/40 bg-pink-500/10 px-5 py-2.5 text-[0.86rem] font-medium text-pink-100 outline-none transition-colors hover:bg-pink-500/20 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50"
-          >
-            <Camera aria-hidden className="size-4" /> {sending ? 'Sending…' : 'Send photo proof'}
-            <span className="text-pink-200/60">· or do it on camera</span>
-          </button>
+          <input ref={file} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendPhoto(f); e.target.value = '' }} />
+          <button type="button" disabled={sending} onClick={() => file.current?.click()} className="btn btn-small mt-5"><Camera aria-hidden className="size-4.5" /> {sending ? 'Sending' : 'Send a photo to prove it'}</button>
         </>
       )}
 
-      {/* Everyone else: react, or call it out. */}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-        {REACTIONS.map((emoji) => (
-          <motion.button
-            key={emoji}
-            type="button"
-            onClick={() => act('react', { emoji })}
-            whileHover={{ scale: 1.2, y: -2 }}
-            whileTap={{ scale: 0.85 }}
-            aria-label={`React ${emoji}`}
-            className="grid size-10 place-items-center rounded-full bg-white/[0.06] text-[1.25rem] outline-none backdrop-blur focus-visible:outline-2 focus-visible:outline-white"
-          >
-            {emoji}
-          </motion.button>
-        ))}
-        {!iAnswer && (
-          <button
-            type="button"
-            onClick={() => act('doubt')}
-            aria-pressed={doubting}
-            className={cn(
-              'ml-1 rounded-full border px-3.5 py-2 text-[0.8rem] font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-white',
-              doubting ? 'border-amber-300/70 bg-amber-400/20 text-amber-100' : 'border-white/15 bg-white/[0.04] text-chalk hover:bg-white/10',
-            )}
-          >
-            🤨 Not convinced
-          </button>
-        )}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <Reactions emoji={REACTIONS} onReact={(emoji) => act('react', { emoji })} />
+        {!iAnswer && <button type="button" onClick={() => act('doubt')} aria-pressed={doubting} className="choice">Not convinced</button>}
       </div>
-      {view.doubts.length > 0 && (
-        <p className="mt-2 text-[0.8rem] text-amber-200">
-          {view.doubts.length} of {others} not convinced{view.doubts.length * 2 > others ? ' — do it properly!' : ''}
-        </p>
-      )}
+      {view.doubts.length > 0 && <p className="mt-2 font-medium">{view.doubts.length} of {others} not convinced{view.doubts.length * 2 > others ? '. Do it properly!' : '.'}</p>}
 
       {(iAnswer || iAsk) && (
-        <div className="mt-5 flex w-full max-w-md flex-col gap-2.5 sm:flex-row">
-          <GlowButton tone="pink" onClick={() => act('done')} className="mt-0 flex-1">
-            <Check aria-hidden className="size-5" strokeWidth={3} /> Done
-          </GlowButton>
-          <button
-            type="button"
-            onClick={() => act('chicken')}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.03] px-6 py-3.5 text-[0.92rem] font-semibold text-chalk outline-none backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
-          >
-            <X aria-hidden className="size-4" /> Chicken out 🐔
-          </button>
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+          <button type="button" onClick={() => act('done')} className="btn btn-blue min-h-14 flex-1 text-[1.1rem]"><Check aria-hidden className="size-5" strokeWidth={3} /> Done</button>
+          <button type="button" onClick={() => act('chicken')} className="btn min-h-14 flex-1 text-[1.1rem]"><X aria-hidden className="size-5" /> Chicken out</button>
         </div>
       )}
     </div>
   )
 }
 
-/** Reactions rise over the stage as they arrive. */
-function Floaters({ reactions }: { reactions: TruthDareView['reactions'] }) {
-  const seen = useRef(new Set(reactions.map((r) => r.id)))
-  const [flying, setFlying] = useState<{ id: number; emoji: string; by: string; x: number }[]>([])
-  useEffect(() => {
-    const fresh = reactions.filter((r) => !seen.current.has(r.id))
-    if (fresh.length === 0) return
-    fresh.forEach((r) => seen.current.add(r.id))
-    setFlying((f) => [...f, ...fresh.map((r) => ({ ...r, x: 15 + ((r.id * 37) % 70) }))].slice(-16))
-  }, [reactions])
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      <AnimatePresence>
-        {flying.map((f) => (
-          <motion.span
-            key={f.id}
-            className="absolute bottom-6 flex flex-col items-center"
-            style={{ left: `${f.x}%` }}
-            initial={{ opacity: 0, y: 0, scale: 0.6 }}
-            animate={{ opacity: [0, 1, 1, 0], y: -260, scale: [0.6, 1.2, 1, 0.9], x: [0, 14, -10, 6] }}
-            transition={{ duration: 2.4, ease: 'easeOut' }}
-            onAnimationComplete={() => setFlying((all) => all.filter((x) => x.id !== f.id))}
-          >
-            <span className="text-[2rem]">{f.emoji}</span>
-            <span className="rounded-full bg-black/50 px-1.5 text-[0.6rem] text-white/80">{f.by}</span>
-          </motion.span>
-        ))}
-      </AnimatePresence>
-    </div>
-  )
-}
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** Who's here, how brave they've been, and what's been said. */
 function Side({ view, selfId, act }: { view: TruthDareView; selfId: string | undefined; act: (action: string, payload?: Record<string, unknown>) => void }) {
   return (
     <>
-      <div className="rounded-[1.3rem] border border-white/10 bg-white/[0.035] p-4 backdrop-blur">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-violet-200/80">Players</p>
-        <ul className="mt-3 flex flex-col gap-2.5">
-          {view.players.map((p, i) => {
-            const t = view.tally[p.id] ?? { truths: 0, dares: 0, chickens: 0 }
-            return (
-              <li key={p.id} className="flex items-center gap-3">
-                <Avatar person={p} size="sm" role={i === view.asker ? 'asker' : null} />
-                <span className={cn('min-w-0 flex-1 truncate text-[0.86rem]', i === view.answerer && view.phase !== 'spin' ? 'font-semibold text-pink-200' : 'text-chalk')}>{p.id === selfId ? 'You' : p.name}</span>
-                <span className="flex shrink-0 gap-1.5 text-[0.74rem] tabular-nums text-mist" aria-label={`${t.truths} truths, ${t.dares} dares, ${t.chickens} chickened out`}>
-                  <span title="Truths" className="rounded-full bg-cyan-400/10 px-1.5 text-cyan-200">{t.truths}</span>
-                  <span title="Dares" className="rounded-full bg-pink-500/10 px-1.5 text-pink-200">{t.dares}</span>
-                  <span title="Chickened out">🐔{t.chickens}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="mt-3 text-[0.7rem] text-dusk">{view.decks.map(deckLabel).join(' · ')}</p>
-      </div>
-
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto rounded-[1.3rem] border border-white/10 bg-white/[0.035] p-4 backdrop-blur">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-violet-200/80">Tonight so far</p>
-        {view.log.length === 0 ? (
-          <p className="mt-3 text-[0.8rem] text-dusk">Nothing yet. Spin it.</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2.5">
-            {view.log
-              .slice(-6)
-              .reverse()
-              .map((l, i) => (
-                <li key={`${view.log.length}-${i}`} className="text-[0.78rem] leading-snug">
-                  <span className={l.kind === 'truth' ? 'text-cyan-200' : 'text-pink-200'}>{l.answerer}</span>
-                  <span className="text-mist"> · {l.outcome === 'chicken' ? 'chickened out 🐔' : l.kind === 'truth' ? 'told the truth' : 'did the dare 🔥'}</span>
-                  {l.answer && <span className="mt-0.5 block text-white/80">“{l.answer}”</span>}
-                </li>
-              ))}
+      <ul aria-label="Players">
+        {view.players.map((p, i) => {
+          const t = view.tally[p.id] ?? { truths: 0, dares: 0, chickens: 0 }
+          return (
+            <li key={p.id} className="flex items-center gap-3 border-b border-line py-2.5">
+              <FaceOf id={p.id} className="size-10" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{p.id === selfId ? 'You' : p.name}{i === view.asker && <span className="font-normal text-mist">, spinning</span>}</span>
+                <span className="block text-[0.95rem] text-mist">{[t.truths && count(t.truths, 'truth'), t.dares && count(t.dares, 'dare'), t.chickens && `${t.chickens} dodged`].filter(Boolean).join(', ') || 'Nothing yet'}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {view.log.length > 0 && (
+        <>
+          <h3 className="title title-s mt-7">So far</h3>
+          <ul className="mt-2 space-y-3">
+            {view.log.slice(-5).reverse().map((l, i) => (
+              <li key={`${view.log.length}-${i}`}><strong className="font-semibold">{l.answerer}</strong> {l.outcome === 'chicken' ? 'chickened out' : l.kind === 'truth' ? 'told the truth' : 'did the dare'}{l.answer && <span className="block text-mist">“{l.answer}”</span>}</li>
+            ))}
           </ul>
-        )}
-      </div>
-
-      <div className="flex gap-2">
-        <button type="button" onClick={() => act('skip')} className="flex-1 rounded-full border border-white/12 px-4 py-2 text-[0.78rem] text-mist outline-none transition-colors hover:bg-white/5 hover:text-chalk focus-visible:outline-2 focus-visible:outline-white">
-          Skip turn
-        </button>
-        <button type="button" onClick={() => act('end')} className="flex-1 rounded-full border border-white/12 px-4 py-2 text-[0.78rem] text-mist outline-none transition-colors hover:bg-white/5 hover:text-chalk focus-visible:outline-2 focus-visible:outline-white">
-          End game
-        </button>
-      </div>
+        </>
+      )}
+      <button type="button" onClick={() => act('skip')} className="btn btn-small mt-7">Skip this turn</button>
     </>
   )
 }
 
 function Summary({ view, selfId, onLeaveTable }: { view: TruthDareView; selfId: string | undefined; onLeaveTable: () => void }) {
-  const ranked = [...view.players].sort(
-    (a, b) => (view.tally[b.id]?.dares ?? 0) - (view.tally[a.id]?.dares ?? 0) || (view.tally[a.id]?.chickens ?? 0) - (view.tally[b.id]?.chickens ?? 0),
-  )
-  const brave = ranked[0]
+  const brave = [...view.players].sort((a, b) => (view.tally[b.id]?.dares ?? 0) - (view.tally[a.id]?.dares ?? 0) || (view.tally[a.id]?.chickens ?? 0) - (view.tally[b.id]?.chickens ?? 0))[0]
+  const dared = brave && (view.tally[brave.id]?.dares ?? 0) > 0
   return (
-    <div className="relative isolate min-h-full w-full overflow-hidden">
-      <Backdrop />
-      <div className="mx-auto flex w-full max-w-xl flex-col items-center px-5 pt-6 text-center">
-        <NeonTitle compact />
-        <h2 className="mt-5 font-poster text-[2rem] text-chalk">
-          {view.log.length} {view.log.length === 1 ? 'round' : 'rounds'} played
-        </h2>
-        {brave && (view.tally[brave.id]?.dares ?? 0) > 0 && (
-          <p className="mt-1 text-[0.98rem] text-mist">
-            Bravest tonight: <span className="font-semibold text-pink-200">{brave.id === selfId ? 'you' : brave.name}</span> 🔥
-          </p>
-        )}
-        <ul className="mt-6 w-full space-y-2 text-left">
-          {view.log
-            .slice(-5)
-            .reverse()
-            .map((l, i) => (
-              <motion.li
-                key={i}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06 }}
-                className={cn('rounded-2xl border px-4 py-3 text-[0.86rem]', l.kind === 'truth' ? 'border-cyan-300/20 bg-cyan-400/[0.06]' : 'border-pink-400/20 bg-pink-500/[0.06]')}
-              >
-                <span className="text-mist">
-                  {l.answerer} · {l.kind} · {l.outcome === 'chicken' ? 'chickened out 🐔' : 'did it ✅'}
-                </span>
-                <span className="mt-0.5 block text-chalk">{l.text}</span>
-                {l.answer && <span className="mt-1 block text-[0.82rem] text-cyan-100">“{l.answer}”</span>}
-              </motion.li>
-            ))}
-        </ul>
-        <GlowButton onClick={onLeaveTable}>Back to games</GlowButton>
-      </div>
-    </div>
+    <Results title={dared ? (brave.id === selfId ? 'You were the bravest' : `${brave.name} was the bravest`) : 'That’s the bottle put away'} line={`${count(view.log.length, 'round')} played.`} winner={dared ? brave.id : null} players={view.players} selfId={selfId} onLeave={onLeaveTable}>
+      <ul className="rule">
+        {view.log.slice(-5).reverse().map((l, i) => (
+          <li key={i} className="border-b border-line py-3.5">
+            <span className="block text-mist">{l.answerer}, {l.kind}, {l.outcome === 'chicken' ? 'chickened out' : 'did it'}</span>
+            <span className="block font-semibold">{l.text}</span>
+            {l.answer && <span className="block">“{l.answer}”</span>}
+          </li>
+        ))}
+      </ul>
+    </Results>
   )
 }
 

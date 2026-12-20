@@ -429,7 +429,7 @@ export function FloatingCall({
       style={{ width: size.width, height: size.height }}
       className={cn(
         'group fixed left-0 top-0 z-[140] overflow-hidden rounded-2xl bg-deep outline-none',
-        'shadow-[0_18px_50px_-12px_rgb(0_0_0/0.75),0_2px_10px_-2px_rgb(0_0_0/0.6)]',
+        '',
         'ring-1 ring-inset ring-white/[0.12] focus-visible:ring-2 focus-visible:ring-signal',
         /* No transition while dragging — the finger is the animation. It is
            only wanted for the snap afterwards, and for resizing. */
@@ -455,8 +455,8 @@ export function FloatingCall({
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           {failed ? (
             <span className="flex flex-col items-center gap-1.5 px-2 text-center">
-              <WifiOff aria-hidden className="size-4 text-signal-bright" />
-              <span className="text-[0.62rem] leading-tight text-signal-bright">
+              <WifiOff aria-hidden className="size-5 text-signal-bright" />
+              <span className="text-[0.95rem] leading-tight text-signal-bright">
                 Couldn't connect
               </span>
             </span>
@@ -479,7 +479,7 @@ export function FloatingCall({
             onClick={() => void floatForWatch()}
             className="grid size-6 place-items-center rounded-md bg-black/70 text-chalk hover:bg-black/90"
           >
-            <PictureInPicture2 aria-hidden className="size-3.5" />
+            <PictureInPicture2 aria-hidden className="size-4.5" />
           </button>
         )}
         <button
@@ -487,18 +487,18 @@ export function FloatingCall({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => setStored((current) => ({ ...current, width: clampWidth(current.width < 300 ? 360 : DEFAULT_WIDTH) }))}
           aria-label={large ? 'Shrink' : 'Enlarge'}
-          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk backdrop-blur-sm transition-colors hover:bg-black/80"
+          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk transition-colors hover:bg-black/80"
         >
-          {large ? <Minimize2 aria-hidden className="size-3" /> : <Maximize2 aria-hidden className="size-3" />}
+          {large ? <Minimize2 aria-hidden className="size-4.5" /> : <Maximize2 aria-hidden className="size-4.5" />}
         </button>
         <button
           type="button"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onClose}
           aria-label="Close floating video"
-          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk backdrop-blur-sm transition-colors hover:bg-signal"
+          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk transition-colors hover:bg-signal"
         >
-          <X aria-hidden className="size-3" />
+          <X aria-hidden className="size-4.5" />
         </button>
       </div>
 
@@ -522,7 +522,7 @@ export function FloatingCall({
         <span
           aria-hidden
           className={cn(
-            'block size-3 border-chalk/90',
+            'block size-4.5 border-chalk/90',
             stored.corner === 'br' && 'rounded-tl-md border-l-2 border-t-2',
             stored.corner === 'bl' && 'rounded-tr-md border-r-2 border-t-2',
             stored.corner === 'tr' && 'rounded-bl-md border-b-2 border-l-2',
@@ -532,17 +532,17 @@ export function FloatingCall({
       </button>
 
       {watchWindowFailed && (
-        <span role="status" className="absolute inset-x-1 top-8 rounded bg-black/85 p-1 text-center text-[0.65rem] text-chalk">
+        <span role="status" className="absolute inset-x-1 top-8 rounded bg-black/85 p-1 text-center text-[0.95rem] text-chalk">
           Couldn’t open the floating window.
         </span>
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-5">
-        <span className="min-w-0 flex-1 truncate text-[0.68rem] font-medium text-chalk">
+        <span className="min-w-0 flex-1 truncate text-[0.95rem] font-medium text-chalk">
           {isSelf ? 'You' : name}
         </span>
-        {muted && <MicOff aria-label="Muted" className="size-3 shrink-0 text-signal-bright" />}
+        {muted && <MicOff aria-label="Muted" className="size-4.5 shrink-0 text-signal-bright" />}
         {cameraOff && !failed && (
-          <VideoOff aria-label="Camera off" className="size-3 shrink-0 text-mist" />
+          <VideoOff aria-label="Camera off" className="size-4.5 shrink-0 text-mist" />
         )}
       </div>
     </div>,

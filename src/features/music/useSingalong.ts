@@ -327,7 +327,7 @@ export function useSingalong({
         singing: false,
         error:
           cause instanceof DOMException && cause.name === 'NotAllowedError'
-            ? 'Microphone access was blocked — allow it in your browser to sing along.'
+            ? 'Microphone access was blocked. Allow it in your browser to sing along.'
             : 'Could not start your microphone.',
       }))
     }

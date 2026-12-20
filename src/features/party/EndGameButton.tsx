@@ -1,7 +1,6 @@
 import { Spinner } from '@/components/mobius/Spinner'
 import { useState } from 'react'
 import { AlertDialog } from 'radix-ui'
-import { Square } from 'lucide-react'
 
 /** Shared across every table, with keyboard/focus handling from Radix. */
 export function EndGameButton({ label, allowed, connected, onEnd }: {
@@ -32,31 +31,17 @@ export function EndGameButton({ label, allowed, connected, onEnd }: {
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!ending) { setOpen(next); setError(null) } }}>
       <AlertDialog.Trigger asChild>
-        <button
-          type="button"
-          disabled={!allowed || !connected}
-          title={!allowed ? 'Only players can end the game' : !connected ? 'Waiting for connection' : 'End the game for everyone'}
-          className="flex h-11 items-center gap-2 rounded-full border border-rose-400/25 bg-rose-400/[0.08] px-3 text-[0.75rem] font-semibold text-rose-200 outline-none transition-colors hover:border-rose-400/50 hover:bg-rose-400/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3.5"
-        >
-          <Square aria-hidden className="size-3.5 fill-current" /> End game
-        </button>
+        <button type="button" disabled={!allowed || !connected} title={!allowed ? 'Only players can end the game' : !connected ? 'Waiting for connection' : 'End the game for everyone'} className="btn btn-small shrink-0" aria-label="End game"><span className="sm:hidden">End</span><span className="max-sm:hidden">End game</span></button>
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-[200] bg-black/75" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/15 bg-[#181d3d] p-6 text-chalk shadow-2xl outline-none">
-          <AlertDialog.Title className="font-display text-xl font-semibold">End {label}?</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-mist">
-            This ends the game for everyone in the room.
-          </AlertDialog.Description>
-          {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-          <div className="mt-6 flex justify-end gap-2">
-            <AlertDialog.Cancel asChild>
-              <button type="button" disabled={ending} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-medium outline-none hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50">Keep playing</button>
-            </AlertDialog.Cancel>
-            <button type="button" disabled={ending || !allowed || !connected} onClick={() => void finish()} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-rose-400 px-5 text-sm font-semibold text-[#23142f] outline-none hover:bg-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 disabled:opacity-50">
-              {ending && <Spinner aria-hidden className="size-4" />}
-              {ending ? 'Ending…' : 'End game'}
-            </button>
+        <AlertDialog.Overlay className="fixed inset-0 z-[200] bg-press/60" />
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-7 text-chalk outline-none">
+          <AlertDialog.Title className="title title-m">End {label}?</AlertDialog.Title>
+          <AlertDialog.Description className="mt-3 text-mist">It ends for everyone in the room.</AlertDialog.Description>
+          {error && <p role="alert" className="mt-3 font-medium text-signal-bright">{error}</p>}
+          <div className="mt-7 flex flex-wrap justify-end gap-2">
+            <AlertDialog.Cancel asChild><button type="button" disabled={ending} className="btn">Keep playing</button></AlertDialog.Cancel>
+            <button type="button" disabled={ending || !allowed || !connected} onClick={() => void finish()} className="btn btn-ink">{ending && <Spinner aria-hidden className="size-4" />}{ending ? 'Ending' : 'End game'}</button>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

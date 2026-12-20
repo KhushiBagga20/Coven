@@ -125,10 +125,6 @@ function Emote({ event, reduced }: { event: EmoteEvent; reduced: boolean }) {
       animate={{ opacity: [0, 1, 1, 1, 0], ...motionFor }}
       transition={{ duration: 2.3, times: [0, 0.14, 0.32, 0.8, 1], ease: 'easeOut' }}
     >
-      {/* A soft glow behind, so it reads on any backdrop. */}
-      <span
-        className="absolute left-1/2 top-1/2 -z-10 size-[1.6em] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/25 blur-xl"
-      />
       {def.glyph}
     </motion.div>
   )
@@ -281,7 +277,7 @@ function Impact({ def, at, reduced }: { def: ThrowDef; at: Anchor; reduced: bool
         return (
           <motion.span
             key={i}
-            className="absolute block rounded-[50%] bg-white/90 shadow-[0_0_6px_rgba(255,255,255,.6)]"
+            className="absolute block rounded-[50%] bg-white/90"
             style={{ left: at.x, top: at.y, width: rand(10, 16), height: rand(4, 7) }}
             animate={{
               translateX: [0, dx * 0.6, dx * 0.9, dx],
@@ -424,7 +420,7 @@ function Toy({ event, reduced, youId }: { event: ToyEvent; reduced: boolean; you
       exit={{ opacity: 0, y: -10, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 280, damping: 24 }}
     >
-      <div className="glass-pill-ink flex items-center gap-4 rounded-[1.25rem] py-2.5 pl-3 pr-5 shadow-[0_24px_60px_-24px_rgba(0,0,0,.85)]">
+      <div className="flex items-center gap-4 rounded-[1.25rem] border-[1.5px] border-press bg-card py-2.5 pl-3 pr-5 text-press">
         {event.toy === 'dice' && <Dice values={event.values} reduced={reduced} who={who} verb={verb} />}
         {event.toy === 'coin' && <Coin side={event.side} reduced={reduced} who={who} verb={verb} />}
         {event.toy === 'fortune' && <Fortune text={event.text} reduced={reduced} who={who} />}
@@ -440,11 +436,11 @@ function Toy({ event, reduced, youId }: { event: ToyEvent; reduced: boolean; you
 function Caption({ who, verb, result, done }: { who: string; verb: string; result: string; done: boolean }) {
   return (
     <div className="min-w-0 text-left">
-      <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-mist">
+      <p className="text-[0.95rem] font-semibold text-mist">
         {who} {verb}
       </p>
       <motion.p
-        className="font-display text-[1.3rem] font-semibold leading-tight tracking-[-0.02em] text-chalk"
+        className="title text-[1.3rem] leading-tight text-chalk"
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: done ? 1 : 0, y: done ? 0 : 4 }}
       >
@@ -494,7 +490,7 @@ function Die({ value, delay, reduced }: { value: number; delay: number; reduced:
   return (
     <motion.svg
       viewBox="0 0 100 100"
-      className="size-12 shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,.45)]"
+      className="size-12 shrink-0 drop-"
       initial={reduced ? false : { rotate: -220, y: -26, scale: 0.6 }}
       animate={{ rotate: 0, y: 0, scale: 1 }}
       transition={{ type: 'spring', stiffness: 150, damping: 12, delay }}
@@ -546,7 +542,7 @@ function Coin({ side, reduced, who, verb }: { side: 'heads' | 'tails'; reduced: 
           {(['heads', 'tails'] as const).map((face) => (
             <div
               key={face}
-              className="absolute inset-0 grid place-items-center rounded-full font-display text-[1.15rem] font-bold text-amber-950 shadow-[inset_0_-5px_10px_rgba(0,0,0,.25),inset_0_3px_8px_rgba(255,255,255,.5)]"
+              className="absolute inset-0 grid place-items-center rounded-full title text-[1.15rem] text-amber-950"
               style={{
                 background: 'radial-gradient(circle at 35% 30%, #ffe8a3, #f2b33d 55%, #b9771a)',
                 backfaceVisibility: 'hidden',
@@ -584,7 +580,7 @@ function Fortune({ text, reduced, who }: { text: string; reduced: boolean; who: 
         ))}
       </div>
       <div className="min-w-0 text-left">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-mist">{who} cracked a fortune</p>
+        <p className="text-[0.95rem] font-semibold text-mist">{who} cracked a fortune</p>
         <motion.p
           className="max-w-[26rem] text-[1rem] italic leading-snug text-chalk"
           initial={reduced ? false : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
@@ -616,11 +612,11 @@ function EightBall({ question, text, reduced, who }: { question: string; text: s
         />
       </motion.div>
       <div className="min-w-0 text-left">
-        <p className="truncate text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-mist">
+        <p className="truncate text-[0.95rem] font-semibold text-mist">
           {question ? `${who}: “${question}”` : `${who} asked the 8-ball`}
         </p>
         <motion.p
-          className="font-display text-[1.3rem] font-semibold leading-tight tracking-[-0.02em] text-chalk"
+          className="title text-[1.3rem] leading-tight text-chalk"
           initial={{ opacity: 0 }}
           animate={{ opacity: done ? 1 : 0 }}
         >
@@ -687,7 +683,7 @@ function Bottle({ event, reduced, youId }: { event: ToyEvent & { toy: 'bottle' }
           animate={{ opacity: 1, scale: 1, y: '-100%' }}
           transition={{ type: 'spring', stiffness: 320, damping: 18 }}
         >
-          <span className="glass-pill-ink block whitespace-nowrap rounded-full px-5 py-2 font-display text-[1.25rem] font-semibold text-chalk ring-2 ring-signal/70">
+          <span className="title block whitespace-nowrap rounded-full border-[1.5px] border-press bg-card px-5 py-2 text-[1.5rem] text-press">
             {name}
           </span>
         </motion.div>

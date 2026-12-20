@@ -66,7 +66,7 @@ export function PetSheet({
   /* Portalled, so it sits over the page header too. */
   return createPortal(
     <motion.div
-      className="fixed inset-0 z-[140] grid place-items-center bg-black/55 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[140] grid place-items-center bg-black/55 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -77,7 +77,7 @@ export function PetSheet({
         aria-modal="true"
         data-lenis-prevent
         aria-label={pets.pet ? `${pets.pet.name}, your room pet` : 'Adopt a room pet'}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[56rem] overflow-y-auto overscroll-contain rounded-[2rem] border border-white/10 bg-[#141017]/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)]"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[56rem] overflow-y-auto overscroll-contain rounded-[2rem] border border-white/10 bg-[#141017]/95"
         initial={{ y: 30, scale: 0.97, opacity: 0 }}
         animate={{ y: 0, scale: 1, opacity: 1 }}
         exit={{ y: 20, scale: 0.98, opacity: 0 }}
@@ -90,7 +90,7 @@ export function PetSheet({
           aria-label="Close"
           className="absolute right-4 top-4 z-10 grid size-9 place-items-center rounded-full bg-white/[0.07] text-mist outline-none transition-colors hover:bg-white/15 hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
         >
-          <X className="size-4" />
+          <X className="size-5" />
         </button>
         {pets.pet ? <Care pets={pets} selfId={selfId} mimic={mimic} level={level} speaker={speaker} /> : <Adopt pets={pets} />}
       </motion.div>
@@ -117,9 +117,9 @@ function Adopt({ pets }: { pets: Pets }) {
   return (
     <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center sm:px-10">
       <Egg className="h-20 w-16" />
-      <p className="mt-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-signal-bright">A room pet</p>
-      <h2 className="mt-2 text-balance font-poster text-[clamp(1.7rem,3.6vw,2.4rem)] text-chalk">Someone to look after, together.</h2>
-      <p className="mt-2 max-w-md text-pretty text-[0.9rem] leading-relaxed text-mist">
+      <p className="mt-3 text-[0.95rem] font-semibold text-signal-bright">A room pet</p>
+      <h2 className="mt-2 text-balance title text-[clamp(1.7rem,3.6vw,2.4rem)] text-chalk">Someone to look after, together.</h2>
+      <p className="mt-2 max-w-md text-pretty text-[1rem] leading-relaxed text-mist">
         They get hungry, they get lonely, and they grow up if you’re good to them. Talk to them and they’ll say it right back.
       </p>
 
@@ -139,14 +139,14 @@ function Adopt({ pets }: { pets: Pets }) {
               )}
             >
               <PetArt species={s.id} expression={on ? 'happy' : 'idle'} className="h-32 w-28" />
-              <span className="text-[0.88rem] font-semibold text-chalk">{s.label}</span>
+              <span className="text-[1rem] font-semibold text-chalk">{s.label}</span>
             </button>
           )
         })}
       </div>
 
       <label className="mt-6 flex w-full max-w-sm flex-col items-start gap-1.5 text-left">
-        <span className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-mist">Their name</span>
+        <span className="text-[0.95rem] font-semibold text-mist">Their name</span>
         <input
           value={name}
           maxLength={20}
@@ -157,14 +157,14 @@ function Adopt({ pets }: { pets: Pets }) {
         />
         <span className="flex flex-wrap gap-1.5 pt-1">
           {choice.names.map((n) => (
-            <button key={n} type="button" onClick={() => setName(n)} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.72rem] text-mist hover:bg-white/12 hover:text-chalk">
+            <button key={n} type="button" onClick={() => setName(n)} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.95rem] text-mist hover:bg-white/12 hover:text-chalk">
               {n}
             </button>
           ))}
         </span>
       </label>
       {pets.error && (
-        <p role="alert" className="mt-3 text-[0.8rem] text-signal-bright">
+        <p role="alert" className="mt-3 text-[0.95rem] text-signal-bright">
           {pets.error}
         </p>
       )}
@@ -172,7 +172,7 @@ function Adopt({ pets }: { pets: Pets }) {
         type="button"
         disabled={busy}
         onClick={() => void submit()}
-        className="mt-6 rounded-full bg-chalk px-8 py-3 text-[0.9rem] font-semibold text-void outline-none transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-50"
+        className="mt-6 rounded-full bg-chalk px-8 py-3 text-[1rem] font-semibold text-void outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-50"
       >
         Adopt {name.trim() || placeholder}
       </button>
@@ -240,9 +240,9 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
             onStroke={() => void pets.act('pet')}
           />
         </div>
-        <p className="mt-3 text-[0.75rem] text-dusk">
+        <p className="mt-3 text-[0.95rem] text-dusk">
           {mimic.mode === 'listening'
-            ? 'Listening — say something!'
+            ? 'Listening. Say something!'
             : mimic.mode === 'hearing'
               ? 'Hearing you…'
               : mimic.mode === 'denied'
@@ -272,7 +272,7 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
                 maxLength={20}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={() => setRenaming(false)}
-                className="w-48 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 font-display text-[1.5rem] font-semibold text-chalk outline-none"
+                className="w-48 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 title text-[1.5rem] text-chalk outline-none"
               />
             </form>
           ) : (
@@ -282,12 +282,12 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
               title={`Rename ${pet.name}`}
               className="group -mx-1.5 flex items-center gap-2 rounded-xl px-1.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-signal"
             >
-              <h2 className="font-poster text-[2rem] leading-none text-chalk">{pet.name}</h2>
+              <h2 className="title text-[2rem] leading-none text-chalk">{pet.name}</h2>
               {/* Faintly there on touch screens, where there is no hover to find it. */}
-              <Pencil className="size-3.5 text-dusk opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:opacity-0" aria-label="Rename" />
+              <Pencil className="size-4.5 text-dusk opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:opacity-0" aria-label="Rename" />
             </button>
           )}
-          <p className="mt-1.5 text-[0.82rem] text-mist">
+          <p className="mt-1.5 text-[0.95rem] text-mist">
             {STAGE_LABEL[pet.stage]} · {days === 1 ? 'born today' : `${days} days old`}
           </p>
         </div>
@@ -322,7 +322,7 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
               {/* A little wooden tray of treats; each one lifts off it when you reach for it. */}
               <div
-                className="flex justify-between gap-1 rounded-2xl bg-gradient-to-b from-[#3a2a22]/70 to-[#2a1d18]/70 p-2 shadow-[inset_0_1px_0_rgba(255,220,180,.12),inset_0_-3px_0_rgba(0,0,0,.25)] ring-1 ring-inset ring-[#ffcf9f]/10"
+                className="flex justify-between gap-1 rounded-2xl bg-gradient-to-b from-[#3a2a22]/70 to-[#2a1d18]/70 p-2 ring-1 ring-inset ring-[#ffcf9f]/10"
                 role="group"
                 aria-label="Food"
               >
@@ -338,26 +338,26 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
                     whileHover={{ y: -6, rotate: i % 2 ? 8 : -8, scale: 1.15 }}
                     whileTap={{ scale: 0.85 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 18, delay: i * 0.03 }}
-                    className="grid size-11 place-items-center rounded-xl text-[1.6rem] outline-none drop-shadow-[0_6px_6px_rgba(0,0,0,.35)] hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-signal"
+                    className="grid size-11 place-items-center rounded-xl text-[1.6rem] outline-none drop- hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-signal"
                   >
                     {FOOD_EMOJI[f]}
                   </motion.button>
                 ))}
               </div>
-              <p className="mt-1.5 text-center text-[0.7rem] text-dusk">Everyone has a favourite. Find theirs.</p>
+              <p className="mt-1.5 text-center text-[0.95rem] text-dusk">Everyone has a favourite. Find theirs.</p>
             </motion.div>
           )}
         </AnimatePresence>
 
         {pets.error && (
-          <p role="alert" className="text-[0.8rem] text-signal-bright">
+          <p role="alert" className="text-[0.95rem] text-signal-bright">
             {pets.error}
           </p>
         )}
 
         <div className="mt-auto">
-          <p className="mb-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-dusk">Recently</p>
-          <ul className="space-y-1.5 text-[0.78rem] text-mist" aria-label="Recently">
+          <p className="mb-2 text-[0.95rem] font-semibold text-dusk">Recently</p>
+          <ul className="space-y-1.5 text-[0.95rem] text-mist" aria-label="Recently">
             <AnimatePresence initial={false}>
               {log.map((e) => (
                 <motion.li
@@ -369,7 +369,7 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
                   transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                   className="flex items-center gap-2"
                 >
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.06] text-[0.7rem]" aria-hidden>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.06] text-[0.95rem]" aria-hidden>
                     {LOG_GLYPH[e.action]}
                   </span>
                   <span>
@@ -378,7 +378,7 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
                 </motion.li>
               ))}
             </AnimatePresence>
-            {log.length === 0 && <li className="text-dusk">Nothing yet — say hello.</li>}
+            {log.length === 0 && <li className="text-dusk">Nothing yet. Say hello.</li>}
           </ul>
         </div>
       </div>
@@ -389,11 +389,11 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
 function describe(e: PetEvent, name: string) {
   switch (e.action) {
     case 'feed':
-      return e.reaction === 'full' ? `tried to feed ${name} — too full` : `fed ${name} ${e.food ? FOOD_EMOJI[e.food] : ''}${e.reaction === 'love' ? ' — a favourite!' : ''}`
+      return e.reaction === 'full' ? `tried to feed ${name}, but it was full` : `fed ${name} ${e.food ? FOOD_EMOJI[e.food] : ''}${e.reaction === 'love' ? ' — a favourite!' : ''}`
     case 'pet':
       return `stroked ${name}`
     case 'poke':
-      return e.reaction === 'leave' ? `hit ${name} one too many times — it left` : e.reaction === 'sulk' ? `hit ${name} — it’s sulking` : `hit ${name}`
+      return e.reaction === 'leave' ? `hit ${name} one too many times, so it left` : e.reaction === 'sulk' ? `hit ${name}, and it’s sulking` : `hit ${name}`
     case 'sorry':
       return `said sorry to ${name}`
     case 'tickle':
@@ -416,8 +416,8 @@ function Meter({ icon, label, value, tone, low, note }: { icon: string; label: s
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex justify-between text-[0.72rem] text-mist">
-          <span className="font-semibold uppercase tracking-[0.14em]">{label}</span>
+        <div className="flex justify-between text-[0.95rem] text-mist">
+          <span className="font-semibold">{label}</span>
           <span className={cn('tabular-nums', warn && 'font-semibold text-signal-bright')}>{note ?? (warn ? low : `${Math.round(v)}%`)}</span>
         </div>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.07]" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
@@ -446,12 +446,12 @@ function Action({ emoji, label, active, live, onClick }: { emoji: string; label:
       whileTap={{ scale: 0.94, y: 1 }}
       transition={{ type: 'spring', stiffness: 600, damping: 22 }}
       className={cn(
-        'group flex items-center justify-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[0.85rem] font-semibold text-chalk outline-none transition-[background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-signal',
-        'shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_3px_0_rgba(0,0,0,.35)]',
+        'group flex items-center justify-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[1rem] font-semibold text-chalk outline-none transition-[background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-signal',
+        '',
         active ? 'border-white/40 bg-white/[0.12]' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]',
       )}
     >
-      <span className="relative grid size-7 place-items-center rounded-full bg-white/[0.07] text-[0.95rem] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden>
+      <span className="relative grid size-7 place-items-center rounded-full bg-white/[0.07] text-[1rem] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden>
         {live && <span className="absolute inset-0 animate-ping rounded-full bg-signal/40" />}
         <span className="relative">{emoji}</span>
       </span>

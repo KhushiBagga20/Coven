@@ -88,7 +88,7 @@ export function uploadVideo(
       }
     }
 
-    request.onerror = () => reject(new Error('Upload failed — is the server running?'))
+    request.onerror = () => reject(new Error('That upload failed. Is the server running?'))
     request.onabort = () => reject(new Error('Upload cancelled'))
 
     request.send(body)

@@ -152,13 +152,13 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
           <button
             type="button"
             onClick={() => setOpen(null)}
-            className="flex items-center gap-2 text-[0.82rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
+            className="flex items-center gap-2 text-[0.95rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
           >
-            <ArrowLeft aria-hidden className="size-4" />
+            <ArrowLeft aria-hidden className="size-5" />
             All lessons
           </button>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="truncate text-[0.88rem]">{open.title}</span>
+            <span className="truncate text-[1rem]">{open.title}</span>
             <GroundedBadge grounded={open.grounded} sources={open.sources} />
           </span>
         </div>
@@ -189,8 +189,8 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
           }}
           placeholder={
             needsTopic
-              ? 'A topic — what should this lesson teach?'
-              : 'A topic, if you want to narrow it — optional'
+              ? 'What should this lesson teach?'
+              : 'A topic, if you want to narrow it'
           }
           maxLength={300}
           className="study-field h-10 w-full"
@@ -209,7 +209,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
           value={style}
           onChange={(event) => setStyle(event.target.value)}
           rows={2}
-          placeholder="Optional — how do you want it taught? e.g. “exam in 3 days, I keep losing marks on the boundary cases, don't oversimplify”"
+          placeholder="How do you want it taught? e.g. “exam in 3 days, I keep losing marks on the boundary cases, don't oversimplify”"
           maxLength={1000}
           className="study-field mt-2 h-auto w-full resize-none rounded-[0.9rem] py-2.5 leading-relaxed"
         />
@@ -247,9 +247,9 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
             className="study-btn study-btn-primary ml-auto h-10 px-4"
           >
             {busy ? (
-              <Loop aria-hidden className="size-4" />
+              <Loop aria-hidden className="size-5" />
             ) : (
-              <Sparkles aria-hidden className="size-4" />
+              <Sparkles aria-hidden className="size-5" />
             )}
             {busy ? 'Starting…' : 'Make the lesson'}
           </button>
@@ -257,7 +257,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
 
         <DocumentPicker shelf={shelf} picked={picked} onChange={setPicked} className="mt-3" />
 
-        <p className="mt-2.5 text-[0.72rem] leading-relaxed text-[var(--study-faint)]">
+        <p className="mt-2.5 text-[0.95rem] leading-relaxed text-[var(--study-faint)]">
           A lesson takes a minute or two to write and record. You can leave this tab while it does.
         </p>
       </div>
@@ -273,7 +273,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
       ) : rows.length === 0 ? (
         <Blank
           title="No lessons yet"
-          body="Name a topic above. If the library has material on it, the lesson is built from that — and the syllabus decides what belongs in it either way."
+          body="Name a topic above. If the library has material on it, the lesson is built from that, and the syllabus decides what belongs in it either way."
         />
       ) : (
         <ul className="space-y-2 pb-4">
@@ -289,11 +289,11 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                     disabled={!ready}
                     className="min-w-0 flex-1 text-left outline-none disabled:cursor-default"
                   >
-                    <p className="truncate text-[0.92rem]">{row.title}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.74rem] text-[var(--study-faint)]">
+                    <p className="truncate text-[1rem]">{row.title}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.95rem] text-[var(--study-faint)]">
                       {working ? (
                         <span className="flex items-center gap-1.5 text-[var(--study-soft)]">
-                          <Loop aria-hidden className="size-3" />
+                          <Loop aria-hidden className="size-4.5" />
                           {PROGRESS[row.status]}
                         </span>
                       ) : row.status === 'failed' ? (
@@ -302,7 +302,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                         </span>
                       ) : (
                         <span className="flex items-center gap-1.5">
-                          <Clock aria-hidden className="size-3" />
+                          <Clock aria-hidden className="size-4.5" />
                           {minutes(row.duration)}
                         </span>
                       )}
@@ -324,12 +324,12 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                       type="button"
                       onClick={() => void again(row.id)}
                       disabled={retrying === row.id}
-                      className="study-btn h-8 shrink-0 px-3 text-[0.76rem]"
+                      className="study-btn h-8 shrink-0 px-3 text-[0.95rem]"
                     >
                       {retrying === row.id ? (
-                        <Loop aria-hidden className="size-3.5" />
+                        <Loop aria-hidden className="size-4.5" />
                       ) : (
-                        <RotateCw aria-hidden className="size-3.5" />
+                        <RotateCw aria-hidden className="size-4.5" />
                       )}
                       Try again
                     </button>
@@ -348,7 +348,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                       'opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
                     )}
                   >
-                    <Trash2 aria-hidden className="size-3.5" />
+                    <Trash2 aria-hidden className="size-4.5" />
                   </button>
                 </div>
               </li>

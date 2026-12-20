@@ -38,15 +38,15 @@ export function PetFeelings({
     const minutes = Math.max(1, Math.ceil((pet.away.until - Date.now()) / 60_000))
     note =
       pet.away.because.id === selfId
-        ? { key: 'away-me', text: `${pet.name} left because of you. Back in ${minutes} min — or say sorry.`, sorry: true }
+        ? { key: 'away-me', text: `${pet.name} left because of you. Back in ${minutes} min, or say sorry.`, sorry: true }
         : { key: 'away', text: `${pet.name} needs some space after ${first(pet.away.because.name)}. Back in ${minutes} min.` }
   } else if (mine && mine.level !== 'wary') {
     note = mine.sorry
-      ? { key: 'amends', text: `Making up with ${pet.name} — stroke it, feed it`, progress: { have: Math.min(mine.amends, mine.need), need: mine.need } }
+      ? { key: 'amends', text: `Making up with ${pet.name} : stroke it, feed it`, progress: { have: Math.min(mine.amends, mine.need), need: mine.need } }
       : { key: 'upset', text: `${pet.name} is upset with you`, sorry: true }
   } else if (pet.pose === 'corner') {
     const who = pet.grudges[0]
-    note = { key: 'corner', text: `${pet.name} is sulking${who ? ` — ${first(who.name)} upset it` : ''}. Be gentle.` }
+    note = { key: 'corner', text: `${pet.name} is sulking${who ? ` because of ${first(who.name)}` : ''}. Be gentle.` }
   }
 
   return (
@@ -60,8 +60,8 @@ export function PetFeelings({
           transition={{ duration: 0.25 }}
           role="status"
           className={cn(
-            'glass-pill-ink flex flex-col items-center gap-1.5 rounded-2xl text-center',
-            compact ? 'mt-1.5 max-w-[11.5rem] px-3 py-2 text-[0.7rem]' : 'mt-3 max-w-xs px-4 py-2.5 text-[0.8rem]',
+            'border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] flex flex-col items-center gap-1.5 rounded-2xl text-center',
+            compact ? 'mt-1.5 max-w-[11.5rem] px-3 py-2 text-[0.95rem]' : 'mt-3 max-w-xs px-4 py-2.5 text-[0.95rem]',
           )}
         >
           <span className="leading-snug text-mist">{note.text}</span>
@@ -79,11 +79,11 @@ export function PetFeelings({
               type="button"
               onClick={onSorry}
               className={cn(
-                'rounded-full bg-chalk font-semibold text-void outline-none transition-transform hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
-                compact ? 'px-3 py-1 text-[0.7rem]' : 'px-4 py-1.5 text-[0.78rem]',
+                'rounded-full bg-chalk font-semibold text-void outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                compact ? 'px-3 py-1 text-[0.95rem]' : 'px-4 py-1.5 text-[0.95rem]',
               )}
             >
-              Say sorry 🥺
+              Say sorry
             </button>
           )}
         </motion.div>

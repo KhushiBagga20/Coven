@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 
 import { AuthModal } from '@/features/landing/components/AuthModal'
 import { FrontDoor } from '@/features/landing/FrontDoor'
-import { Activities, Cast, LastCall, OneSide, Questions } from '@/features/landing/Tour'
+import { Activities, Cast, LastCall, OneSide, Questions, Shelf } from '@/features/landing/Tour'
 
 /** The front door: who it's for, what goes on, who you could be, and the way in. */
 export function LandingPage() {
@@ -23,12 +23,13 @@ export function LandingPage() {
 
   return (
     <>
-      <a href="#inside" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-chalk">
+      <a href="#inside" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-chalk focus:px-5 focus:py-3 focus:text-void">
         Skip to what’s inside
       </a>
       <main>
         <FrontDoor />
         <Activities />
+        <Shelf />
         <Cast />
         <OneSide />
         <Questions />

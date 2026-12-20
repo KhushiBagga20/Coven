@@ -1,5 +1,5 @@
+import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner as Loop } from '@/components/mobius/Spinner'
-import { Sparkles } from 'lucide-react'
 
 import type * as studyApi from '@/features/study/api'
 import { cn } from '@/lib/utils'
@@ -33,54 +33,29 @@ export function PaneShell({
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 pb-5">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-5">
         <div className="min-w-0">
-          <h2 className="font-display text-[1.3rem] font-semibold tracking-[-0.02em]">{title}</h2>
-          {description && (
-            <p className="mt-1 max-w-lg text-[0.82rem] leading-relaxed text-[var(--study-soft)]">
-              {description}
-            </p>
-          )}
+          <h2 className="title title-l">{title}</h2>
+          {description && <p className="mt-2 max-w-[60ch] text-mist">{description}</p>}
         </div>
         {aside}
       </div>
-      {/* Lenis owns the wheel for the whole document, so a nested scroller
-          has to opt out explicitly or it simply never scrolls. Every other
-          scrolling panel in the app carries this for the same reason. */}
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto">
-        {children}
-      </div>
+      {/* Lenis owns the wheel for the whole document, so a nested scroller has to opt out or it never scrolls. */}
+      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto pb-10">{children}</div>
     </div>
   )
 }
 
 export function Spinner({ label }: { label?: string }) {
-  return (
-    <div className="grid place-items-center py-16">
-      <span className="flex items-center gap-2.5 text-[var(--study-soft)]">
-        <Loop aria-hidden className="size-4" />
-        {label && <span className="text-[0.82rem]">{label}</span>}
-      </span>
-    </div>
-  )
+  return <CovenLoader line={label} className="py-12" />
 }
 
-export function Blank({
-  title,
-  body,
-  action,
-}: {
-  title: string
-  body: string
-  action?: React.ReactNode
-}) {
+export function Blank({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {
   return (
-    <div className="grid place-items-center px-6 py-16 text-center">
-      <div className="max-w-sm">
-        <p className="font-display text-[1rem] font-semibold">{title}</p>
-        <p className="mt-2 text-[0.82rem] leading-relaxed text-[var(--study-soft)]">{body}</p>
-        {action && <div className="mt-5 flex justify-center">{action}</div>}
-      </div>
+    <div className="py-10">
+      <p className="title title-m">{title}</p>
+      <p className="mt-2 max-w-[54ch] text-mist">{body}</p>
+      {action && <div className="mt-5 flex">{action}</div>}
     </div>
   )
 }
@@ -89,7 +64,7 @@ export function Problem({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="rounded-[0.9rem] bg-[var(--study-bad-soft)] px-4 py-3 text-[0.8rem] text-[var(--study-bad)]"
+      className="rounded-[0.9rem] bg-[var(--study-bad-soft)] px-4 py-3 text-[0.95rem] text-[var(--study-bad)]"
     >
       {message}
     </p>
@@ -109,7 +84,7 @@ export function GroundedBadge({ grounded, sources }: { grounded: boolean; source
     <span
       title={grounded ? `From ${sources.join(', ')}` : 'Written from general knowledge'}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem]',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.95rem]',
         grounded
           ? 'border-[var(--study-line)] bg-[var(--study-card)]'
           : 'border-[var(--study-line)] bg-transparent text-[var(--study-faint)]',
@@ -151,12 +126,8 @@ export function GenerateButton({
       title={disabled ? reason : undefined}
       className="study-btn study-btn-primary h-10 px-4"
     >
-      {busy ? (
-        <Loop aria-hidden className="size-4" />
-      ) : (
-        <Sparkles aria-hidden className="size-4" />
-      )}
-      {busy ? 'Writing…' : label}
+      {busy && <Loop aria-hidden className="size-5" />}
+      {busy ? 'Writing' : label}
     </button>
   )
 }

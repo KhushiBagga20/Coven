@@ -192,7 +192,7 @@ export function TrackPlayer({
       onEnded={onEnded}
       onError={() =>
         onErrorRef.current(
-          "That track couldn't be played. It needs to be a direct audio URL the browser can fetch — and the host has to allow it.",
+          "That track couldn't be played. It needs to be a direct audio URL the browser can fetch, and the host has to allow it.",
         )
       }
     />

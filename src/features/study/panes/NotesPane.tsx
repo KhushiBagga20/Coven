@@ -108,9 +108,9 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
           <button
             type="button"
             onClick={() => setOpen(null)}
-            className="flex items-center gap-2 text-[0.82rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
+            className="flex items-center gap-2 text-[0.95rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
           >
-            <ArrowLeft aria-hidden className="size-4" />
+            <ArrowLeft aria-hidden className="size-5" />
             All notes
           </button>
 
@@ -121,9 +121,9 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
                 onClick={explain}
                 disabled={!tutor.available}
                 title={tutor.available ? undefined : (tutor.reason ?? undefined)}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3 text-[0.76rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
+                className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3 text-[0.95rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
               >
-                <Sparkles aria-hidden className="size-3.5" />
+                <Sparkles aria-hidden className="size-4.5" />
                 {selected ? 'Explain selection' : 'Explain'}
               </button>
             )}
@@ -139,7 +139,7 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
           data-lenis-prevent
           className="min-h-0 flex-1 overflow-y-auto pb-6 pr-1"
         >
-          <h3 className="font-display text-[1.35rem] font-semibold tracking-[-0.02em] text-[var(--study-text)]">
+          <h3 className="title text-[1.35rem] text-[var(--study-text)]">
             {open.title}
           </h3>
           <div className="study-prose mt-4">
@@ -213,8 +213,8 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
                   }}
                   className="min-w-0 flex-1 text-left outline-none"
                 >
-                  <p className="truncate text-[0.88rem] text-[var(--study-text)]">{row.title}</p>
-                  <p className="mt-1 truncate text-[0.72rem] text-[var(--study-faint)]">{row.topic}</p>
+                  <p className="truncate text-[1rem] text-[var(--study-text)]">{row.title}</p>
+                  <p className="mt-1 truncate text-[0.95rem] text-[var(--study-faint)]">{row.topic}</p>
                 </button>
 
                 <GroundedBadge grounded={row.grounded} sources={row.sources} />
@@ -228,7 +228,7 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
                   aria-label="Delete these notes"
                   className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--study-faint)] opacity-0 outline-none transition-all hover:bg-[var(--study-bad-soft)] hover:text-[var(--study-bad)] focus-visible:opacity-100 group-hover:opacity-100"
                 >
-                  <Trash2 aria-hidden className="size-3.5" />
+                  <Trash2 aria-hidden className="size-4.5" />
                 </button>
               </div>
             </li>

@@ -166,7 +166,7 @@ export function Mermaid({ chart, draw = false }: { chart: string; draw?: boolean
 
   if (failed) {
     return (
-      <pre className="overflow-x-auto rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-3 text-[0.74rem] leading-relaxed text-[var(--study-soft)]">
+      <pre className="overflow-x-auto rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-3 text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
         <code>{chart}</code>
       </pre>
     )
@@ -185,7 +185,7 @@ export function Mermaid({ chart, draw = false }: { chart: string; draw?: boolean
          which strips script and event handlers from the graph it is given. */
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     >
-      {svg ? undefined : <span className="text-[0.76rem] text-[var(--study-faint)]">Drawing…</span>}
+      {svg ? undefined : <span className="text-[0.95rem] text-[var(--study-faint)]">Drawing…</span>}
     </div>
   )
 }

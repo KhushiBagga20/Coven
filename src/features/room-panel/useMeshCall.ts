@@ -452,7 +452,7 @@ export function useMeshCall(roomId: string | null) {
       if (!window.isSecureContext) {
         setStatus('unsupported')
         setError(
-          'Camera and mic are blocked on an insecure connection. Browsers only allow them on HTTPS or localhost — open the app over HTTPS (a tunnel works) to call from another machine.',
+          'Camera and mic are blocked on an insecure connection. Browsers only allow them on HTTPS or localhost. Open the app over HTTPS (a tunnel works) to call from another machine.',
         )
         return
       }

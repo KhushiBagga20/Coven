@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { SendHorizonal, Trash2 } from 'lucide-react'
+import { ArrowUp, X } from 'lucide-react'
 
 import { FaceOf } from '@/features/avatar/known'
 import type { ChatMessage } from '@/features/room-panel/useChat'
@@ -75,25 +75,6 @@ export function ChatSection({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {owner && onClear && messages.length > 0 && (
-        <div className="flex items-center justify-end gap-2 border-b border-white/[0.07] px-4 py-1.5">
-          <button
-            type="button"
-            onClick={async () => {
-              if (!armed) return setArmed(true)
-              setArmed(false)
-              setProblem(await onClear())
-            }}
-            className={cn(
-              'flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.74rem] font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-signal',
-              armed ? 'bg-signal text-white' : 'text-mist hover:bg-white/[0.06] hover:text-chalk',
-            )}
-          >
-            <Trash2 aria-hidden className="size-3.5" />
-            {armed ? 'Tap again to clear it for everyone' : 'Clear chat'}
-          </button>
-        </div>
-      )}
       <div
         ref={scroller}
         data-lenis-prevent
@@ -101,94 +82,50 @@ export function ChatSection({
           const el = event.currentTarget
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
         }}
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
       >
-        {messages.length === 0 ? (
-          <p className="px-1 py-10 text-center text-[0.95rem] leading-relaxed text-mist">
-            Nobody’s said anything yet. Everyone in the space will see it when you do.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-0.5">
+        {messages.length === 0 ? <p className="text-mist">Nobody’s said anything yet.</p> : (
+          <ul>
             {messages.map((message, index) => {
               const mine = message.author.id === selfId
               const fresh = startsGroup(message, messages[index - 1])
-              const deletable = !!onDelete && (mine || owner)
-
               return (
-                <li
-                  key={message.id}
-                  className={cn('flex flex-col', mine ? 'items-end' : 'items-start', fresh && 'mt-2.5')}
-                >
+                <li key={message.id} className={cn('group relative pl-13', fresh && index > 0 && 'mt-4')}>
                   {fresh && (
-                    <span className={cn('mb-1.5 flex items-center gap-2 px-1', mine && 'flex-row-reverse')}>
-                      <FaceOf id={message.author.id} className="size-8" />
-                      <span className="text-[0.88rem] font-semibold text-chalk">
-                        {mine ? 'You' : message.author.name}
-                      </span>
-                      <span className="text-[0.75rem] text-dusk">{clockTime(message.createdAt)}</span>
-                    </span>
+                    <p className="flex items-baseline gap-2">
+                      <FaceOf id={message.author.id} className="absolute left-0 top-0.5 size-10" />
+                      <span className="truncate font-semibold">{mine ? 'You' : message.author.name}</span>
+                      <time dateTime={message.createdAt} className="shrink-0 text-[0.9rem] text-dusk">{clockTime(message.createdAt)}</time>
+                    </p>
                   )}
-                  <span className={cn('group/msg flex max-w-[85%] items-center gap-1', mine && 'flex-row-reverse')}>
-                    <span
-                      className={cn(
-                        'min-w-0 whitespace-pre-wrap break-words rounded-[1.2rem] px-3.5 py-2 text-[0.95rem] leading-snug',
-                        mine
-                          ? 'rounded-tr-md bg-butter text-ink'
-                          : 'rounded-tl-md bg-elevated text-chalk',
-                      )}
-                    >
-                      {message.body}
-                    </span>
-                    {deletable && (
-                      /* Shown on hover or focus with a mouse; always there (faintly) on touch screens. */
-                      <button
-                        type="button"
-                        aria-label={mine ? 'Delete your message' : `Delete ${message.author.name}'s message`}
-                        title="Delete message"
-                        onClick={async () => setProblem(await onDelete!(message.id))}
-                        className="grid size-8 shrink-0 place-items-center rounded-full text-dusk opacity-40 outline-none transition hover:bg-white/[0.08] hover:text-signal-bright focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-signal [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/msg:opacity-100"
-                      >
-                        <Trash2 aria-hidden className="size-3.5" />
-                      </button>
-                    )}
-                  </span>
+                  <p className="whitespace-pre-wrap pr-6 leading-snug [overflow-wrap:anywhere]">{message.body}</p>
+                  {/* On hover or focus with a mouse; always there, faintly, on a touch screen. */}
+                  {!!onDelete && (mine || owner) && <button type="button" aria-label={mine ? 'Delete your message' : `Delete ${message.author.name}’s message`} title="Delete" onClick={async () => setProblem(await onDelete(message.id))} className="absolute -right-2 bottom-0 grid size-7 place-items-center rounded-full text-mist opacity-0 hover:bg-elevated hover:text-chalk focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-50"><X aria-hidden className="size-4" /></button>}
                 </li>
               )
             })}
           </ul>
         )}
-
-        {typing.length > 0 && (
-          <p className="mt-2 px-1 text-[0.85rem] text-mist">
-            {typing.length === 1 ? `${typing[0]} is typing…` : `${typing.length} people are typing…`}
-          </p>
+        {owner && onClear && messages.length > 0 && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (!armed) return setArmed(true)
+              setArmed(false)
+              setProblem(await onClear())
+            }}
+            className={cn('link mt-6 text-[0.95rem]', armed ? 'text-signal-bright' : 'text-dusk')}
+          >
+            {armed ? 'Press again to clear it for everyone' : 'Clear the chat'}
+          </button>
         )}
       </div>
 
-      {problem && (
-        <p role="alert" className="border-t border-white/[0.07] px-4 py-2 text-[0.74rem] text-signal-bright">
-          {problem}
-        </p>
-      )}
-      <form onSubmit={submit} className="flex gap-2 border-t border-white/[0.07] p-3">
-        <input
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            onType()
-          }}
-          placeholder="Say something"
-          maxLength={2000}
-          className="min-w-0 flex-1 rounded-[1.1rem] bg-elevated px-4 py-3 text-[0.95rem] text-chalk outline-none placeholder:text-mist focus-visible:outline-3 focus-visible:outline-butter"
-        />
-        <button
-          type="submit"
-          disabled={draft.trim().length === 0}
-          aria-label="Send"
-          className="piece piece-butter grid size-12 shrink-0 place-items-center rounded-[1.1rem] disabled:opacity-40"
-        >
-          <SendHorizonal aria-hidden className="size-4" />
-        </button>
+      <p role="status" className="min-h-7 shrink-0 truncate px-5 text-[0.95rem] text-mist">{typing.length === 1 ? `${typing[0]} is typing` : typing.length > 1 ? `${typing.length} people are typing` : ''}</p>
+      {problem && <p role="alert" className="shrink-0 px-5 pb-2 font-medium text-signal-bright">{problem}</p>}
+      <form onSubmit={submit} className="flex shrink-0 gap-2 px-4 pb-4">
+        <input value={draft} onChange={(event) => { setDraft(event.target.value); onType() }} aria-label="Say something" placeholder="Say something" maxLength={2000} className="field rounded-full px-5" />
+        <button type="submit" disabled={draft.trim().length === 0} aria-label="Send" className="btn btn-blue btn-icon size-12"><ArrowUp aria-hidden className="size-5" /></button>
       </form>
     </div>
   )

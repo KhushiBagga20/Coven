@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Maximize, RotateCcw } from 'lucide-react'
+import { Maximize } from 'lucide-react'
+import { CovenLoader } from '@/components/mobius/Mobius'
+import { BackToGames } from '@/features/party/chrome'
 import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
 
 /** A document boundary keeps the original game's input, styles and render loop isolated. */
-export function FightKaroStage({ onClose, roomId }: { onClose: () => void; roomId: string }) {
+export function FightKaroStage({ roomId }: { roomId: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const shell = useRef<HTMLElement>(null)
   const [attempt, setAttempt] = useState(0)
@@ -57,17 +59,16 @@ export function FightKaroStage({ onClose, roomId }: { onClose: () => void; roomI
   }, [attempt, roomId])
   const [src] = useState(() => `/fightkaro/index.html${window.matchMedia('(max-width: 639px)').matches ? '?mobile=1' : ''}`)
   return (
-    <section ref={shell} aria-label="FightKaro" className="relative h-full flex flex-col bg-[#160d08] text-[#fff3d0]" data-lenis-prevent>
-      <header className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-amber-200/15 bg-[#160d08] px-3 pt-[env(safe-area-inset-top)] sm:px-5">
-        <button onClick={onClose} className="flex min-h-10 items-center gap-2 rounded px-2 text-sm hover:bg-white/10 focus-visible:outline-2" aria-label="Back to all games"><ArrowLeft size={18} /><span>All games</span></button>
-        <span className="truncate font-display text-sm font-bold tracking-widest">FIGHTKARO</span>
-        <button className="grid size-10 place-items-center rounded hover:bg-white/10 focus-visible:outline-2" aria-label="Fullscreen game" onClick={() => { setFullscreenError(false); if (!shell.current?.requestFullscreen) setFullscreenError(true); else void shell.current.requestFullscreen().catch(() => setFullscreenError(true)) }}><Maximize size={18} /></button>
+    <section ref={shell} aria-label="FightKaro" className="night relative flex h-full flex-col bg-void text-chalk" data-lenis-prevent>
+      <header className="flex shrink-0 items-center justify-between gap-2 px-3 py-1.5">
+        <BackToGames label className="btn btn-small btn-quiet" />
+        <button className="btn btn-small btn-quiet" onClick={() => { setFullscreenError(false); if (!shell.current?.requestFullscreen) setFullscreenError(true); else void shell.current.requestFullscreen().catch(() => setFullscreenError(true)) }}><Maximize aria-hidden size={18} /> Full screen</button>
       </header>
-      {fullscreenError && <p role="status" className="px-4 text-xs">Fullscreen is unavailable in this browser. You can keep playing here.</p>}
+      {fullscreenError && <p role="status" className="px-5 pb-2">This browser won’t go full screen. You can keep playing here.</p>}
       <div className="relative min-h-0 flex-1">
-        {!loaded && !failed && <div role="status" className="absolute inset-0 grid place-items-center">Opening Sansad Showdown…</div>}
+        {!loaded && !failed && <CovenLoader mood="game" tone="night" className="absolute inset-0" />}
         <iframe key={attempt} ref={frame} title="Sansad Showdown fighting game" src={src} className="h-full w-full border-0" allow="autoplay; fullscreen; clipboard-write" onLoad={() => frame.current?.contentWindow?.focus()} />
-        {failed && <div role="alert" className="absolute inset-0 grid place-items-center bg-[#160d08]/95 p-6 text-center"><div><p className="text-xl font-semibold">The arena couldn’t load.</p><p className="mt-2 text-sm opacity-70">Check your connection and try again.</p><button className="mx-auto mt-5 flex items-center gap-2 rounded bg-amber-300 px-5 py-3 font-semibold text-black" onClick={() => { setFailed(false); setLoaded(false); setAttempt(a => a + 1) }}><RotateCcw size={16} />Reload arena</button></div></div>}
+        {failed && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center bg-void p-6 text-center"><p className="title title-l">The ring didn’t load</p><p className="mt-4 text-mist">Check your connection, then try again.</p><button className="btn btn-ink mt-6" onClick={() => { setFailed(false); setLoaded(false); setAttempt(a => a + 1) }}>Try again</button></div>}
       </div>
     </section>
   )

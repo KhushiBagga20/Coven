@@ -372,10 +372,10 @@ export function PetCorner({
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
-                  className="glass-pill-ink -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.78rem] outline-none transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-signal"
+                  className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   <span className="font-semibold text-chalk">{pets.pet.name}</span>
-                  <span className={cn('text-[0.7rem]', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>
+                  <span className={cn('text-[0.95rem]', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>
                     {pets.pet.pose === 'away' ? 'away' : pets.pet.pose === 'corner' ? 'sulking' : MOOD_LINE[pets.pet.mood]}
                   </span>
                 </button>
@@ -384,7 +384,7 @@ export function PetCorner({
             ) : (
               <button type="button" onClick={() => setOpen(true)} className="group flex flex-col items-center outline-none" aria-label="Adopt a room pet">
                 <Egg />
-                <span className="glass-pill-ink -mt-1 rounded-full px-3.5 py-1.5 text-[0.78rem] font-semibold text-chalk transition-transform group-hover:scale-[1.04]">
+                <span className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 rounded-full px-3.5 py-1.5 text-[0.95rem] font-semibold text-chalk transition-transform group-">
                   Adopt a pet
                 </span>
               </button>
@@ -420,7 +420,7 @@ export function PetCorner({
                   onClick={() => (tucked ? tuck(false) : setOpen(true))}
                   aria-label={tucked ? `Bring ${pets.pet.name} back` : `Open ${pets.pet.name}`}
                   title={tucked ? `Bring ${pets.pet.name} back` : `${pets.pet.name} made room — tap to open`}
-                  className="glass-pill-ink grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
+                  className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   {FACE[pets.pet.species]}
                 </button>
@@ -447,7 +447,7 @@ export function PetCorner({
                     <button
                       type="button"
                       onClick={() => setOpen(true)}
-                      className="glass-pill-ink rounded-full px-2.5 py-1 text-[0.7rem] font-semibold text-chalk outline-none transition-transform hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-signal"
+                      className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       {pets.pet.name}
                     </button>
@@ -456,7 +456,7 @@ export function PetCorner({
                       onClick={() => tuck(true)}
                       aria-label={`Tuck ${pets.pet.name} away`}
                       title={`Tuck ${pets.pet.name} away`}
-                      className="glass-pill-ink grid size-6 place-items-center rounded-full text-[0.8rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
+                      className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       –
                     </button>
@@ -488,7 +488,7 @@ export function PetCorner({
 }
 
 /** An egg that can't keep still. */
-export function Egg({ className = 'h-32 w-28' }: { className?: string }) {
+export function Egg({ className = 'h-24 w-20 sm:h-32 sm:w-28' }: { className?: string }) {
   return (
     <motion.svg
       viewBox="0 0 120 140"
@@ -498,23 +498,11 @@ export function Egg({ className = 'h-32 w-28' }: { className?: string }) {
       transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
       style={{ originX: 0.5, originY: 1 }}
     >
-      <defs>
-        <radialGradient id="egg-shell" cx="38%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#fffaf2" />
-          <stop offset="70%" stopColor="#f3e3cf" />
-          <stop offset="100%" stopColor="#d6bfa3" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="60" cy="132" rx="34" ry="6" fill="black" opacity="0.3" />
-      <path d="M60 8 C 92 8 108 62 108 88 C 108 116 86 132 60 132 C 34 132 12 116 12 88 C 12 62 28 8 60 8 Z" fill="url(#egg-shell)" />
-      <g fill="#f4a3b8" opacity="0.85">
-        <circle cx="42" cy="58" r="7" />
-        <circle cx="76" cy="44" r="5" />
-        <circle cx="80" cy="92" r="8" />
-        <circle cx="38" cy="100" r="5" />
-        <circle cx="60" cy="76" r="4" />
-      </g>
-      <path d="M30 70 l10 -8 l8 8 l10 -9 l10 9 l9 -8 l12 9" fill="none" stroke="#c9ad8c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#16130f" />
+      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f9f2de" stroke="#16130f" strokeWidth="2" />
+      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44 26-14 32-34 30-62C88 42 76 18 60 8Z" fill="#cbbd97" />
+      <g fill="#2331d6"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
+      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#16130f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </motion.svg>
   )
 }

@@ -74,7 +74,7 @@ export function useParty<V = unknown>(roomId: string) {
         getSocket()
           .timeout(timeoutMs)
           .emit(event, { roomId, ...payload }, (err: Error | null, reply: Reply) => {
-            const result = err ? { error: 'The server didn’t answer — check your connection and try again' } : (reply ?? {})
+            const result = err ? { error: 'The server didn’t answer. Check your connection and try again' } : (reply ?? {})
             if (result.error) setError(result.error)
             resolve(result)
           })

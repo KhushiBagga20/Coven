@@ -1,12 +1,9 @@
-import { Spinner } from '@/components/mobius/Spinner'
-import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Film, History,
-  Play, Search, SlidersHorizontal, Users, X,
-} from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Search, X } from 'lucide-react'
 
+import { CovenLoader } from '@/components/mobius/Mobius'
+import { Spinner } from '@/components/mobius/Spinner'
 import { StreamingSetup } from './StreamingSetup'
-import { NetMirrorCatalog } from './NetMirrorCatalog'
 import {
   catalogPage, discoverPage, netMirrorTitleUrl, openStreamingTitle, PROVIDERS, streamingDetails, streamingResume, streamKey,
   type CatalogPage, type Checkpoint, type DiscoverPage, type StreamDetails, type StreamOffer, type StreamProvider, type StreamTitle,
@@ -14,338 +11,72 @@ import {
 } from './streaming'
 import { formatTime, type WatchItem } from './types'
 import { useExtensionInstalled } from './useExtensionInstalled'
-import './streaming.css'
 
 type Filter = 'all' | StreamProvider
 type Kind = 'all' | StreamTitle['kind']
 
+/** The services with a list to browse. The extension also works on Netflix, opened directly. */
+const SERVICES = ['hotstar', 'prime'] as const
+const OPEN = [{ name: 'Netflix', url: 'https://www.netflix.com/' }, ...SERVICES.map((id) => PROVIDERS[id])]
+const KINDS: [Kind, string][] = [['all', 'Everything'], ['movie', 'Films'], ['series', 'Series']]
+
 const providerOf = (key: string) => key.startsWith('net77:') ? 'net77' : key.startsWith('hotstar:') ? 'hotstar' : 'prime'
-const yearLine = (item: StreamTitle) => [item.year, item.kind === 'series' ? 'Series' : item.runtime ? `${item.runtime} min` : 'Film', item.genres[0]].filter(Boolean).join('  ·  ')
+const about = (item: StreamTitle) => [item.kind === 'series' ? 'Series' : 'Film', item.year, item.kind === 'movie' && item.runtime ? `${item.runtime} min` : null].filter(Boolean).join(', ')
 
-function ProviderMark({ provider }: { provider: StreamProvider }) {
-  return <span className={`stream-mark stream-mark-${provider}`}>{PROVIDERS[provider].name}</span>
-}
-
-function Art({ src, eager = false }: { src: string | null; eager?: boolean }) {
-  return src ? <img key={src} src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
-    onError={(event) => { event.currentTarget.hidden = true }} /> : null
-}
-
-function TitleCard({ item, rank, onChoose }: { item: StreamTitle; rank?: number; onChoose: (item: StreamTitle) => void }) {
+function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: StreamTitle) => void }) {
   return (
-    <button type="button" className={rank ? 'stream-title-card stream-ranked-card' : 'stream-title-card'} onClick={() => onChoose(item)}
-      aria-label={rank ? `Number ${rank}: show details for ${item.title}` : `Show details for ${item.title}`}>
-      {rank && <span className="stream-rank" aria-hidden>{rank}</span>}
-      <span className="stream-poster">
-        <Film className="stream-poster-icon" aria-hidden />
-        <Art src={item.poster} />
-        <span className="stream-poster-badges">{item.offers.map(offer => <ProviderMark key={offer.provider} provider={offer.provider} />)}</span>
-        <span className="stream-poster-peek">
-          <span className="stream-peek-play"><Play size={17} fill="currentColor" aria-hidden /></span>
-          {item.overview && <span>{item.overview}</span>}
-        </span>
+    <button type="button" className="group block w-full min-w-0 rounded-[0.9rem] text-left outline-offset-4" onClick={() => onChoose(item)}>
+      <span className="relative flex aspect-[2/3] items-end overflow-hidden rounded-[0.9rem] border-[1.5px] border-chalk bg-elevated p-3">
+        <span className="title title-s">{item.title}</span>
+        {item.poster && <img src={item.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.hidden = true }} />}
       </span>
-      <strong title={item.title}>{item.title}</strong>
-      <small>{yearLine(item)}</small>
+      <strong className="mt-2 block truncate font-semibold" title={item.title}>{item.title}</strong>
+      <span className="block truncate text-[0.95rem] text-mist">{item.offers.map((offer) => PROVIDERS[offer.provider].name).join(', ')}</span>
     </button>
   )
 }
 
-function HeroSlide({ item, overline, eager, onChoose }: {
-  item: StreamTitle; overline: string; eager: boolean; onChoose: (item: StreamTitle) => void
-}) {
+/** A row that scrolls sideways on its own. The last cover is always cut, so it looks like there is more. */
+function Shelf({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="stream-hero-slide">
-      {/* Wide screens get the landscape still; a phone, where the cover is taller than it is wide,
-          gets the portrait poster instead of a sliver cut from the middle of the still. */}
-      <div className="stream-hero-art">
-        {item.backdrop && (
-          <picture>
-            {item.poster && <source media="(max-width: 640px)" srcSet={item.poster} />}
-            <img src={item.backdrop} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
-              onError={(event) => { event.currentTarget.hidden = true }} />
-          </picture>
-        )}
-      </div>
-      <div className="stream-hero-content">
-        <div className="stream-overline"><span />{overline}</div>
-        <h2>{item.title}</h2>
-        <span className="stream-hero-meta">{yearLine(item)}</span>
-        <p>{item.overview}</p>
-        <div className="stream-hero-actions">
-          <button type="button" className="stream-action" onClick={() => onChoose(item)}><Play aria-hidden fill="currentColor" /> View title</button>
-          <div className="stream-badges">{item.offers.map(offer => <ProviderMark key={offer.provider} provider={offer.provider} />)}</div>
-        </div>
-      </div>
-    </div>
+    <section aria-label={label} className="mt-10">
+      <h3 className="title title-m mb-4">{label}</h3>
+      <div className="-mx-1 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:thin]" data-lenis-prevent tabIndex={0}>{children}</div>
+    </section>
+  )
+}
+
+function Titles({ items, onChoose }: { items: StreamTitle[]; onChoose: (item: StreamTitle) => void }) {
+  return <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-7">{items.map((item) => <TitleCard key={item.id} item={item} onChoose={onChoose} />)}</div>
+}
+
+function Resume({ label, items, busy, installed, onResume }: { label: string; items: Checkpoint[]; busy: boolean; installed: boolean; onResume: (item: Checkpoint) => void }) {
+  if (!items.length) return null
+  return (
+    <Shelf label={label}>
+      {items.map((item) => {
+        const look = 'flex w-72 shrink-0 snap-start items-center gap-3 rounded-[0.9rem] border-[1.5px] border-line p-2 text-left hover:border-chalk'
+        const content = <>
+          <span className="relative h-18 w-13 shrink-0 overflow-hidden rounded-[0.5rem] bg-elevated">{item.thumbnail && <img src={item.thumbnail} alt="" className="size-full object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}</span>
+          <span className="min-w-0 flex-1 pr-1">
+            <strong className="block truncate font-semibold" title={item.title}>{item.title}</strong>
+            <span className="block truncate text-[0.95rem] text-mist">From {formatTime(item.position)}, {PROVIDERS[providerOf(item.mediaKey)].name}</span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ultra" style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
+          </span>
+        </>
+        return installed
+          ? <button key={item.mediaKey} type="button" disabled={busy} className={look} onClick={() => onResume(item)}>{content}</button>
+          : <a key={item.mediaKey} className={look} href={item.ref} target="_blank" rel="noopener noreferrer">{content}</a>
+      })}
+    </Shelf>
   )
 }
 
 /**
- * The featured titles, side by side, one screen each.
- *
- * It used to be one slide whose contents were swapped — nothing to swipe, only
- * dots to tap. Now every title sits in a real horizontal track that snaps a
- * title at a time: a trackpad or a finger swipes it, a mouse drags it, the
- * arrows and dots slide to a title, and the rotation moves it the same way.
+ * Films on services people pay for. Everyone plays their own copy in their own
+ * tab; the extension keeps the tabs in step. So this is a list to choose from
+ * and a way in, never a player.
  */
-function HeroCarousel({ items, ranked, active, visible, onChoose }: {
-  items: StreamTitle[]; ranked: boolean; active: boolean; visible: boolean; onChoose: (item: StreamTitle) => void
-}) {
-  const track = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const count = items.length
-
-  const go = (next: number) => {
-    const el = track.current
-    if (!el) return
-    const target = ((next % count) + count) % count
-    el.scrollTo({ left: target * el.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-  }
-
-  /* Whichever title the track has come to rest on is the current one — however it got there. */
-  useEffect(() => {
-    const el = track.current
-    if (!el) return
-    let frame = 0
-    const onScroll = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))))
-    }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      el.removeEventListener('scroll', onScroll)
-    }
-  }, [])
-
-  /* A mouse can grab it too; on letting go it settles on the nearest title. */
-  useEffect(() => {
-    const el = track.current
-    if (!el) return
-    let from: { x: number; left: number } | null = null
-    let dragged = false
-    let settleTimer = 0
-    /* Snapping back on, once a released drag has landed — and never later, in the middle of the next one. */
-    const settle = () => {
-      window.clearTimeout(settleTimer)
-      el.removeEventListener('scrollend', settle)
-      el.classList.remove('is-dragging')
-    }
-    const down = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0) return
-      window.clearTimeout(settleTimer)
-      el.removeEventListener('scrollend', settle)
-      from = { x: event.clientX, left: el.scrollLeft }
-      dragged = false
-    }
-    const move = (event: PointerEvent) => {
-      if (!from) return
-      const dx = event.clientX - from.x
-      if (!dragged && Math.abs(dx) < 6) return
-      if (!dragged) {
-        dragged = true
-        el.classList.add('is-dragging')
-      }
-      el.scrollLeft = from.left - dx
-    }
-    const up = () => {
-      if (!from) return
-      const start = from
-      from = null
-      if (!dragged) return
-      /* A short, deliberate flick is enough to move on — it needn't cross the halfway line. */
-      const moved = el.scrollLeft - start.left
-      const base = Math.round(start.left / el.clientWidth)
-      go(Math.abs(moved) > el.clientWidth * 0.12 ? base + Math.sign(moved) : base)
-      /* Snapping stays off until that slide lands, or it would pull straight back to where the drag began. */
-      el.addEventListener('scrollend', settle)
-      settleTimer = window.setTimeout(settle, 900)
-    }
-    const swallow = (event: MouseEvent) => {
-      if (!dragged) return
-      dragged = false
-      event.preventDefault()
-      event.stopPropagation()
-    }
-    el.addEventListener('pointerdown', down)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    el.addEventListener('click', swallow, true)
-    return () => {
-      settle()
-      el.removeEventListener('pointerdown', down)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      el.removeEventListener('click', swallow, true)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `go` reads the track, which never changes
-  }, [count])
-
-  useEffect(() => {
-    if (count < 2 || paused || !visible || !active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => { if (!document.hidden) go(index + 1) }, 9000)
-    return () => window.clearInterval(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `go` reads the track, which never changes
-  }, [count, paused, visible, active, index])
-
-  return (
-    <section className="stream-hero is-carousel" aria-roledescription="carousel" aria-label="Featured streaming titles"
-      onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <div className="stream-hero-track" ref={track} data-lenis-prevent>
-        {items.map((item, i) => (
-          <HeroSlide key={item.id} item={item} eager={i < 2} onChoose={onChoose}
-            overline={ranked ? `#${i + 1} in India this week` : 'Featured in India'} />
-        ))}
-      </div>
-      <button type="button" className="stream-hero-arrow is-left" aria-label="Previous featured title" onClick={() => go(index - 1)}><ChevronLeft aria-hidden /></button>
-      <button type="button" className="stream-hero-arrow is-right" aria-label="Next featured title" onClick={() => go(index + 1)}><ChevronRight aria-hidden /></button>
-      <div className="stream-hero-dots" role="group" aria-label="Featured titles">
-        {items.map((item, i) => <button key={item.id} type="button" aria-label={`Feature ${item.title}`} aria-pressed={i === index} onClick={() => go(i)} />)}
-      </div>
-    </section>
-  )
-}
-
-/**
- * A row you can move through with whatever you have.
- *
- * A trackpad or a finger already scrolls a row sideways. A plain mouse wheel
- * only goes up and down, and the row's scrollbar is thin enough to miss — so
- * with a mouse the shelves looked fixed. Here a mouse can also grab a row and
- * drag it, and the arrows know when there is nothing more on their side.
- */
-function useRail(ready: boolean) {
-  const rail = useRef<HTMLDivElement>(null)
-  const [ends, setEnds] = useState({ start: true, end: false })
-
-  useEffect(() => {
-    const el = rail.current
-    if (!el) return
-    /* A row rests a few pixels in, snapped to its first cover's padding; that is still the start. */
-    const measure = () => setEnds({ start: el.scrollLeft <= 12, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 12 })
-    measure()
-    el.addEventListener('scroll', measure, { passive: true })
-    const resize = new ResizeObserver(measure)
-    resize.observe(el)
-
-    /* Drag with a mouse. Touch and pens scroll natively; this is only for the pointer that can't. */
-    let from: { x: number; left: number } | null = null
-    let dragged = false
-    const down = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0 || el.scrollWidth <= el.clientWidth) return
-      from = { x: event.clientX, left: el.scrollLeft }
-      dragged = false
-    }
-    const move = (event: PointerEvent) => {
-      if (!from) return
-      const dx = event.clientX - from.x
-      if (!dragged && Math.abs(dx) < 6) return
-      if (!dragged) {
-        dragged = true
-        el.classList.add('is-dragging')
-      }
-      el.scrollLeft = from.left - dx
-    }
-    const up = () => {
-      from = null
-      el.classList.remove('is-dragging')
-    }
-    /* A drag that ends on a cover is not a click on it. */
-    const swallow = (event: MouseEvent) => {
-      if (!dragged) return
-      dragged = false
-      event.preventDefault()
-      event.stopPropagation()
-    }
-    el.addEventListener('pointerdown', down)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    el.addEventListener('click', swallow, true)
-    return () => {
-      el.removeEventListener('scroll', measure)
-      resize.disconnect()
-      el.removeEventListener('pointerdown', down)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      el.removeEventListener('click', swallow, true)
-    }
-    /* A shelf renders nothing until it has titles, so the row may not exist on the first pass. */
-  }, [ready])
-
-  const move = (direction: number) => rail.current?.scrollBy({
-    left: direction * (rail.current.clientWidth * 0.8),
-    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  })
-  return { rail, ends, move }
-}
-
-function RailArrows({ ends, move }: { ends: { start: boolean; end: boolean }; move: (direction: number) => void }) {
-  return (
-    <>
-      <button type="button" className="stream-rail-arrow is-left" data-hidden={ends.start} tabIndex={-1} aria-hidden onClick={() => move(-1)}><ChevronLeft /></button>
-      <button type="button" className="stream-rail-arrow is-right" data-hidden={ends.end} tabIndex={-1} aria-hidden onClick={() => move(1)}><ChevronRight /></button>
-    </>
-  )
-}
-
-function Shelf({ label, items, ranked = false, onChoose }: {
-  label: string; items: StreamTitle[]; ranked?: boolean; onChoose: (item: StreamTitle) => void
-}) {
-  const { rail, ends, move } = useRail(items.length > 0)
-  if (!items.length) return null
-  return (
-    <section className="stream-shelf" aria-label={label}>
-      <div className="stream-heading">
-        <h2>{label}</h2>
-        <div className="stream-arrows">
-          <button type="button" aria-label={`Previous ${label.toLowerCase()} titles`} disabled={ends.start} onClick={() => move(-1)}><ChevronLeft aria-hidden /></button>
-          <button type="button" aria-label={`More ${label.toLowerCase()} titles`} disabled={ends.end} onClick={() => move(1)}><ChevronRight aria-hidden /></button>
-        </div>
-      </div>
-      <div className="stream-rail-wrap">
-        <div className={ranked ? 'stream-rail stream-ranked-rail' : 'stream-rail'} ref={rail} data-lenis-prevent>
-          {items.map((item, index) => <TitleCard key={item.id} item={item} rank={ranked ? index + 1 : undefined} onChoose={onChoose} />)}
-        </div>
-        <RailArrows ends={ends} move={move} />
-      </div>
-    </section>
-  )
-}
-
-function ResumeRow({ room, items, busy, installed, onResume }: {
-  room: boolean; items: Checkpoint[]; busy: boolean; installed: boolean; onResume: (item: Checkpoint) => void
-}) {
-  const { rail, ends, move } = useRail(items.length > 0)
-  if (!items.length) return null
-  return (
-    <section className="stream-shelf" aria-label={room ? 'Resume with the room' : 'Continue watching'}>
-      <div className="stream-heading">
-        <h2>{room ? <Users aria-hidden /> : <History aria-hidden />}{room ? 'Resume with the room' : 'Continue watching'}</h2>
-      </div>
-      <div className="stream-rail-wrap">
-      <div className="stream-resume-rail" ref={rail} data-lenis-prevent>
-        {items.map(item => {
-          const content = <>
-            <span className="stream-resume-art"><Play size={20} fill="currentColor" aria-hidden /><Art src={item.thumbnail} /></span>
-            <span className="stream-resume-info">
-              <strong title={item.title}>{item.title}</strong>
-              <span>{PROVIDERS[providerOf(item.mediaKey)].name} · {formatTime(item.position)}</span>
-              <span className="stream-progress"><span style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
-            </span>
-          </>
-          return installed
-            ? <button type="button" disabled={busy} className="stream-resume-card" key={item.mediaKey} onClick={() => onResume(item)}>{content}</button>
-            : <a className="stream-resume-card" key={item.mediaKey} href={item.ref} target="_blank" rel="noopener noreferrer">{content}</a>
-        })}
-      </div>
-      <RailArrows ends={ends} move={move} />
-      </div>
-    </section>
-  )
-}
-
 export function StreamingHub({ roomId, current, ready, visible }: {
   roomId: string; current: WatchItem | null; ready: boolean; visible: boolean
 }) {
@@ -372,7 +103,6 @@ export function StreamingHub({ roomId, current, ready, visible }: {
   const [major, minor] = (extension ?? '').split('.').map(Number)
   const installed = major > 0 || minor >= 8
   const netMirrorInstalled = major > 0 || minor >= 9
-  const showOfficialCatalog = filter !== 'net77'
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
 
@@ -387,7 +117,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
   }, [roomId, visible, refresh])
 
   useEffect(() => {
-    if (!visible || !query || !showOfficialCatalog) return
+    if (!visible || !query) return
     let active = true
     setResults(null)
     setSearchError(false)
@@ -395,7 +125,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
       .then((value) => { if (active) setResults(value) })
       .catch(() => { if (active) setSearchError(true) })
     return () => { active = false }
-  }, [roomId, visible, query, refresh, showOfficialCatalog])
+  }, [roomId, visible, query, refresh])
 
   useEffect(() => {
     if (!visible) return
@@ -462,7 +192,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
     try {
       const next = await catalogPage(roomId, { cursor: page.next })
       if (next.source === 'limited' || next.source === 'offline') {
-        setMoreNotice(next.source === 'limited' ? 'The catalog has reached its free limit. Saved titles are still available.' : 'Couldn’t load more titles right now.')
+        setMoreNotice(next.source === 'limited' ? 'That’s the free limit for now.' : 'Couldn’t load more titles right now.')
       }
       setPage(current => ({
         ...next, titles: [...new Map([...(current?.titles ?? []), ...next.titles].map(item => [item.id, item])).values()],
@@ -488,8 +218,6 @@ export function StreamingHub({ roomId, current, ready, visible }: {
     return { ...shelf, titles: ordered }
   }).filter(shelf => shelf.titles.length >= (shelf.ranked ? 3 : 4))
   const discovering = shelves.length > 0
-  const heroPool = (shelves.find(shelf => shelf.ranked)?.titles ?? browse).filter(item => item.backdrop).slice(0, 6)
-  const hero = heroPool[0] ?? browse.find(item => item.backdrop) ?? browse[0]
   const roomKey = current?.source === 'external' ? streamKey(current.ref) : null
   const roomProvider = roomKey ? providerOf(roomKey) : null
   const roomOpenUrl = current && roomKey && roomProvider === 'net77' && netMirrorInstalled
@@ -499,178 +227,109 @@ export function StreamingHub({ roomId, current, ready, visible }: {
   const selectedSeason = seasons.includes(season) ? season : seasons[0]
   const episodes = details?.episodes.filter(episode => episode.season === selectedSeason) ?? []
   const source = query ? results?.source : page?.source
-  const sourceMessage = !showOfficialCatalog ? '' : source === 'limited' ? 'The free catalog limit has been reached. Previously loaded titles are still available.'
-    : source === 'offline' ? 'The catalog feed is temporarily unavailable.'
-    : source === 'unconfigured' ? 'The live catalog isn’t connected on this server.' : ''
+  const sourceMessage = source === 'limited' ? 'The list of what’s on has hit its free limit for now. These are the ones we already had.'
+    : source === 'offline' ? 'The list of what’s on isn’t answering just now.'
+    : source === 'unconfigured' ? 'This site isn’t connected to a list of what’s on. Open the service yourself and start the room from its panel.' : ''
 
   function offerButton(offer: StreamOffer, label: string, canSync = true) {
-    const opensProvider = !installed || !canSync
-    const content = <><span><b>{PROVIDERS[offer.provider].name}</b><small>{offer.access === 'free' ? 'Free to watch' : 'With subscription'}</small></span>
-      {opensProvider ? <ArrowUpRight aria-hidden /> : <Play aria-hidden fill="currentColor" />}</>
-    return opensProvider
-      ? <a key={offer.provider} className="stream-offer" href={offer.url} target="_blank" rel="noopener noreferrer">{content}</a>
-      : <button key={offer.provider} className="stream-offer" type="button" disabled={!ready || opening} onClick={() => void launch({
+    const content = <>{PROVIDERS[offer.provider].name}{offer.access === 'free' && ', free'}{(!installed || !canSync) && <ArrowUpRight aria-hidden className="size-4.5" />}</>
+    return !installed || !canSync
+      ? <a key={offer.provider} className="btn" href={offer.url} target="_blank" rel="noopener noreferrer">{content}</a>
+      : <button key={offer.provider} className="btn btn-blue" type="button" disabled={!ready || opening} onClick={() => void launch({
           url: offer.url, title: label, mode: roomKey && streamKey(offer.url) === roomKey ? 'join' : 'room', thumbnail: selected?.poster,
         })}>{content}</button>
   }
 
   return (
-    <div className="stream-hub">
-      {!query && showOfficialCatalog && heroPool.length > 1 && (
-        <HeroCarousel items={heroPool} ranked={discovering && !!shelves.find(shelf => shelf.ranked)} active={!selected} visible={visible} onChoose={choose} />
-      )}
-      {!query && showOfficialCatalog && heroPool.length <= 1 && (
-        <section className="stream-hero" aria-label="Featured streaming title">
-          <div className="stream-hero-art"><Art src={hero?.backdrop ?? '/watch/streaming-marquee.jpg'} eager /></div>
-          <div className="stream-hero-content">
-            <div className="stream-overline"><span />{hero ? heroPool.includes(hero) && discovering ? `#${heroPool.indexOf(hero) + 1} in India this week` : 'Featured in India' : 'Streaming in India'}</div>
-            <h2>{hero?.title ?? <>Find your next<br />watch.</>}</h2>
-            {hero ? <><span className="stream-hero-meta">{yearLine(hero)}</span><p>{hero.overview}</p></>
-              : <p>Choose a movie or series and watch it with your room.</p>}
-            <div className="stream-hero-actions">
-              {hero
-                ? <button type="button" className="stream-action" onClick={() => choose(hero)}><Play aria-hidden fill="currentColor" /> View title</button>
-                : <a className="stream-action" href="#stream-search"><Search aria-hidden /> Find a title</a>}
-              <div className="stream-badges">{(hero?.offers.map(offer => offer.provider) ?? ['prime', 'hotstar'] as const).map(provider => <ProviderMark key={provider} provider={provider} />)}</div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <div className="stream-content">
-        <div className="stream-toolbar" id="stream-search">
-          <form className="stream-search-form" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(input.trim()) }}>
-            <Search aria-hidden />
-            <input type="search" aria-label="Search streaming movies and shows" placeholder="Search movies and series" maxLength={100} value={input} onChange={(event) => {
-              setInput(event.target.value)
-              if (!event.target.value) setQuery('')
-            }} />
-            <button type="submit" disabled={!input.trim()}>Search</button>
-          </form>
-          <div className="stream-filters">
-            <div className="stream-filter-pills" role="group" aria-label="Streaming service">
-              {(['all', 'hotstar', 'prime', 'net77'] as const).map(provider => (
-                <button key={provider} type="button" aria-pressed={provider === filter} onClick={() => setFilter(provider)}>{provider === 'all' ? 'All services' : PROVIDERS[provider].name}</button>
-              ))}
-            </div>
-            <label className="stream-type"><SlidersHorizontal aria-hidden /><select aria-label="Title type" value={kind} onChange={e => setKind(e.target.value as Kind)}>
-              <option value="all">Movies & series</option><option value="movie">Movies</option><option value="series">Series</option>
-            </select></label>
-          </div>
+    <div className="mt-7">
+      <form className="flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(input.trim()) }}>
+        <input type="search" className="field min-h-14 text-[1.1rem]" aria-label="Find a film or series" placeholder="Find a film or series" maxLength={100} value={input} onChange={(event) => {
+          setInput(event.target.value)
+          if (!event.target.value) setQuery('')
+        }} />
+        <button type="submit" className="btn btn-blue min-h-14 max-sm:w-14 max-sm:px-0" disabled={!input.trim()}><Search aria-hidden className="size-5" /><span className="max-sm:sr-only">Search</span></button>
+      </form>
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Service">
+          {(['all', ...SERVICES] as const).map((id) => <button key={id} type="button" className="choice" aria-pressed={id === filter} onClick={() => setFilter(id)}>{id === 'all' ? 'Both services' : PROVIDERS[id].name}</button>)}
         </div>
-
-        {roomProvider && current && roomOpenUrl && <div className="stream-current">
-          <span className="stream-current-icon"><Users aria-hidden /></span>
-          <span><small>On in this room</small><strong>{current.title}</strong></span>
-          {(roomProvider === 'net77' ? netMirrorInstalled : installed) ? <button type="button" className="stream-link-button" disabled={!ready || opening}
-            onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join now <ArrowRight aria-hidden /></button>
-          : <a className="stream-link-button" href={roomOpenUrl} target="_blank" rel="noopener noreferrer">Open on {PROVIDERS[roomProvider].name}<ArrowUpRight aria-hidden /></a>}
-        </div>}
-
-        {!selected && launchError && <p className="stream-notice" role="alert">{launchError}</p>}
-        {sourceMessage && <p className="stream-notice" role="status">{sourceMessage}</p>}
-
-        {query && filter === 'net77' && <div className="stream-heading">
-          <h2>Results for “{query}”</h2>
-          <button type="button" className="stream-link-button" onClick={() => { setInput(''); setQuery('') }}><X aria-hidden /> Clear</button>
-        </div>}
-        {showOfficialCatalog && (query ? (
-          <section className="stream-shelf" aria-label="Search results">
-            <div className="stream-heading"><h2>Results for “{query}”</h2><button type="button" className="stream-link-button" onClick={() => { setInput(''); setQuery('') }}><X aria-hidden /> Clear</button></div>
-            {!results && !searchError ? <p className="stream-notice" role="status"><Spinner aria-hidden /> Checking availability…</p>
-              : searchError ? <p className="stream-notice" role="alert">Couldn’t search the catalog. <button onClick={() => setRefresh(n => n + 1)}>Try again</button></p>
-              : visibleResults.length ? <div className="stream-grid">{visibleResults.map(item => <TitleCard key={item.id} item={item} onChoose={choose} />)}</div>
-              : <div className="stream-empty"><Search aria-hidden /><div><strong>{filter === 'all' ? 'No matches on Prime Video or JioHotstar' : 'No matching titles with these filters'}</strong>
-                <p>Try another title, or open the provider and use the Huddle panel when it plays.</p>
-                <div className="stream-empty-links">{Object.entries(PROVIDERS).map(([id, provider]) => <a key={id} href={provider.url} target="_blank" rel="noopener noreferrer">{provider.name} <ArrowUpRight aria-hidden /></a>)}</div>
-              </div></div>}
-          </section>
-        ) : (
-          <>
-            <ResumeRow room={false} items={resume.personal} busy={!ready || opening} installed={installed} onResume={item => void launch({
-              url: item.ref, title: item.title, mode: 'solo', position: item.position, thumbnail: item.thumbnail,
-            })} />
-            <ResumeRow room items={resume.room} busy={!ready || opening} installed={installed} onResume={item => void launch({
-              url: item.ref, title: item.title, mode: item.mediaKey === roomKey ? 'join' : 'room', position: item.position, thumbnail: item.thumbnail,
-            })} />
-            {!page && !browseError && <div className="stream-skeleton" role="status" aria-label="Loading streaming titles">{[1, 2, 3, 4, 5].map(n => <span key={n} />)}</div>}
-            {browseError && <p className="stream-notice" role="alert">Couldn’t reach the streaming catalog. <button type="button" onClick={() => setRefresh(n => n + 1)}>Try again</button></p>}
-            {shelves.map(shelf => <Shelf key={shelf.id} label={shelf.label} items={shelf.titles} ranked={shelf.ranked} onChoose={choose} />)}
-            {!discovering && browse.length > 0 && <Shelf label={filter === 'all' ? 'Popular right now' : `Popular on ${PROVIDERS[filter].name}`} items={browse.slice(0, 12)} onChoose={choose} />}
-            {filter === 'all' && (['hotstar', 'prime'] as const).map(provider => <Shelf key={provider} label={`Popular on ${PROVIDERS[provider].name}`}
-              items={browse.filter(item => item.offers.some(offer => offer.provider === provider)).slice(0, 20)} onChoose={choose} />)}
-            {browse.length > (discovering ? 0 : 12) && <section className="stream-shelf" aria-label="All streaming titles"><div className="stream-heading"><h2>{discovering ? 'Keep exploring' : 'More to explore'}</h2></div>
-              <div className="stream-grid">{browse.slice(discovering ? 0 : 12).map(item => <TitleCard key={item.id} item={item} onChoose={choose} />)}</div>
-            </section>}
-            {page && browse.length === 0 && <div className="stream-empty"><Film aria-hidden /><div><strong>{page.titles.length ? 'No titles with these filters' : 'Browse directly on a provider'}</strong>
-              <p>{page.titles.length ? 'Try another service or load more titles.' : 'Open a movie or episode and use the Huddle panel to start it for the room.'}</p>
-              {!page.titles.length && <div className="stream-empty-links">{Object.entries(PROVIDERS).map(([id, provider]) => <a key={id} href={provider.url} target="_blank" rel="noopener noreferrer">{provider.name} <ArrowUpRight aria-hidden /></a>)}</div>}
-            </div></div>}
-            {moreNotice && <p className="stream-notice" role="status">{moreNotice}</p>}
-            {page?.next && <button type="button" className="stream-more" disabled={more} onClick={() => void loadMore()}>
-              {more ? <Spinner aria-hidden /> : <ArrowDown aria-hidden />}{more ? 'Loading titles…' : 'Load more titles'}
-            </button>}
-          </>
-        ))}
-
-        {visible && (filter === 'all' || filter === 'net77') && <NetMirrorCatalog
-          roomId={roomId} query={query} kind={kind} installed={netMirrorInstalled} active={filter === 'net77'}
-          busy={!ready || opening} onChoose={(item, poster) => void launch({
-            url: netMirrorTitleUrl(item.id, item.title), title: item.title, mode: 'room', thumbnail: poster,
-          })}
-        />}
-
-        <div className="stream-footer">
-          <details><summary>Extension & playback setup</summary><StreamingSetup compact /></details>
-          {(page?.titles.length || results?.titles.length) ? <div className="stream-credits">
-            <a href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener noreferrer">Streaming availability by Movie of the Night <ArrowUpRight aria-hidden /></a>
-            <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">Additional artwork by TMDB <ArrowUpRight aria-hidden /></a>
-          </div> : null}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Kind">
+          {KINDS.map(([id, label]) => <button key={id} type="button" className="choice" aria-pressed={id === kind} onClick={() => setKind(id)}>{label}</button>)}
         </div>
       </div>
 
-      <dialog ref={dialog} className="stream-dialog" aria-labelledby="stream-dialog-title" data-lenis-prevent onCancel={event => {
+      {roomProvider && current && roomOpenUrl && (
+        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-ultra p-5 text-card">
+          <span className="min-w-0 flex-1"><span className="block">The room is watching</span><strong className="title title-m block truncate pb-1">{current.title}</strong></span>
+          {(roomProvider === 'net77' ? netMirrorInstalled : installed)
+            ? <button type="button" className="btn border-card bg-card text-press" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join them</button>
+            : <a className="btn border-card bg-card text-press" href={roomOpenUrl} target="_blank" rel="noopener noreferrer">Open on {PROVIDERS[roomProvider].name} <ArrowUpRight aria-hidden className="size-4.5" /></a>}
+        </div>
+      )}
+
+      {!selected && launchError && <p className="mt-5 font-medium text-signal-bright" role="alert">{launchError}</p>}
+      {sourceMessage && <p className="mt-5 text-mist" role="status">{sourceMessage}</p>}
+
+      {query ? (
+        <section aria-label="Search results" className="mt-10">
+          <div className="mb-5 flex items-baseline justify-between gap-4"><h3 className="title title-m">“{query}”</h3><button type="button" className="link" onClick={() => { setInput(''); setQuery('') }}>Clear</button></div>
+          {!results && !searchError ? <CovenLoader line="Asking around" />
+            : searchError ? <p className="font-medium text-signal-bright" role="alert">That search didn’t go through. <button type="button" className="link" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p>
+            : visibleResults.length ? <Titles items={visibleResults} onChoose={choose} />
+            : <p className="text-mist">Neither service has it, as far as we can see.</p>}
+        </section>
+      ) : (
+        <>
+          <Resume label="Carry on together" items={resume.room} busy={!ready || opening} installed={installed} onResume={(item) => void launch({
+            url: item.ref, title: item.title, mode: item.mediaKey === roomKey ? 'join' : 'room', position: item.position, thumbnail: item.thumbnail,
+          })} />
+          <Resume label="Carry on by yourself" items={resume.personal} busy={!ready || opening} installed={installed} onResume={(item) => void launch({
+            url: item.ref, title: item.title, mode: 'solo', position: item.position, thumbnail: item.thumbnail,
+          })} />
+          {!page && !browseError && <CovenLoader line="Seeing what’s on" className="py-12" />}
+          {browseError && <p className="mt-8 font-medium text-signal-bright" role="alert">We couldn’t see what’s on. <button type="button" className="link" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p>}
+          {shelves.map((shelf) => <Shelf key={shelf.id} label={shelf.label}>{shelf.titles.map((item) => <div key={item.id} className="w-38 shrink-0 snap-start sm:w-42"><TitleCard item={item} onChoose={choose} /></div>)}</Shelf>)}
+          {browse.length > 0 && <section aria-label="Everything" className="mt-10"><h3 className="title title-m mb-5">{discovering ? 'And everything else' : 'Popular just now'}</h3><Titles items={browse} onChoose={choose} /></section>}
+          {page && page.titles.length > 0 && browse.length === 0 && <p className="mt-8 text-mist">Nothing like that on this list.</p>}
+          {moreNotice && <p className="mt-5 text-mist" role="status">{moreNotice}</p>}
+          {page?.next && <button type="button" className="btn mt-8" disabled={more} onClick={() => void loadMore()}>{more && <Spinner aria-hidden className="size-5" />}More</button>}
+        </>
+      )}
+
+      <section aria-labelledby="direct" className="hair mt-12 pt-8">
+        <h3 id="direct" className="title title-m">Or start from the service</h3>
+        <p className="mt-2 max-w-[56ch] text-mist">Open it, play something, then choose “Start the room on this” in the panel the extension adds. Everybody needs their own subscription.</p>
+        <div className="mt-5 flex flex-wrap gap-2">{OPEN.map((service) => <a key={service.name} className="btn btn-small" href={service.url} target="_blank" rel="noopener noreferrer">{service.name} <ArrowUpRight aria-hidden className="size-4.5" /></a>)}</div>
+        <StreamingSetup />
+        {(page?.titles.length || results?.titles.length) ? <p className="mt-6 text-[0.95rem] text-mist">Listings from <a className="link" href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener noreferrer">Movie of the Night</a>, some pictures from <a className="link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.</p> : null}
+      </section>
+
+      <dialog ref={dialog} className="m-auto max-h-[min(50rem,calc(100%-2rem))] w-[min(44rem,calc(100%-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-0 text-chalk backdrop:bg-press/60" aria-labelledby="stream-title" data-lenis-prevent onCancel={(event) => {
         event.preventDefault()
         setSelected(null)
       }}>
         {selected && <>
-          <div className="stream-dialog-banner"><Art src={selected.backdrop ?? selected.poster} />
-            <button type="button" autoFocus className="stream-dialog-close" aria-label="Close title details" onClick={() => setSelected(null)}><X aria-hidden /></button>
-          </div>
-          <div className="stream-dialog-body">
-            <div className="stream-overline"><span />{selected.kind === 'series' ? 'Series' : 'Movie'}</div>
-            <h2 id="stream-dialog-title">{selected.title}</h2>
-            <div className="stream-hero-meta">{yearLine(selected)}</div>
-            {selected.overview && <p>{selected.overview}</p>}
-            {installed
-              ? <p className="stream-handoff-hint">Press play if prompted. The room switches when playback starts.</p>
-              : <details className="stream-dialog-setup"><summary>Set up the extension to watch together</summary><StreamingSetup compact /></details>}
-            {launchError && <p className="stream-notice" role="alert">{launchError}</p>}
-            {opening && <p className="stream-notice" role="status"><Spinner aria-hidden /> Opening the provider…</p>}
-            {selected.kind === 'movie' ? <>
-              <h3>{installed ? 'Watch together on' : 'Open on'}</h3>
-              <div className="stream-offers">{chosenOffers.map(offer => offerButton(offer, selected.title))}</div>
-            </> : (
-              <>
-                <div className="stream-episode-heading"><h3>Episodes</h3>{seasons.length > 0 && <select aria-label="Season" value={selectedSeason} onChange={e => setSeason(e.target.value)}>
-                  {seasons.map(value => <option key={value} value={value}>Season {value}</option>)}
-                </select>}</div>
-                {!details && !detailsError && <p className="stream-notice" role="status"><Spinner aria-hidden /> Loading episodes…</p>}
-                {(detailsError || (details && !seasons.length)) && <>
-                  <p className="stream-notice">Open the series to select an episode. Once it plays, start the room from the Huddle panel.</p>
-                  <div className="stream-offers">{chosenOffers.map(offer => offerButton(offer, selected.title, false))}</div>
-                </>}
-                <div className="stream-episodes">{episodes.map(episode => {
-                  const offers = episode.offers.filter(offer => filter === 'all' || offer.provider === filter)
-                  if (!offers.length) return null
-                  const title = `${selected.title} · S${episode.season} E${episode.episode}`
-                  return <article key={`${episode.season}:${episode.episode}`}>
-                    <div><small>Episode {episode.episode}</small><strong>{episode.title || title}</strong></div>
-                    <div className="stream-offers">{offers.map(offer => offerButton(offer, title))}</div>
-                  </article>
-                })}</div>
-              </>
-            )}
+          {selected.backdrop && <img src={selected.backdrop} alt="" className="aspect-[2/1] w-full border-b-[1.5px] border-chalk object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}
+          <div className="relative p-6 sm:p-8">
+            <button type="button" autoFocus className="btn btn-icon btn-quiet absolute right-4 top-4" aria-label="Close" onClick={() => setSelected(null)}><X aria-hidden className="size-6" /></button>
+            <h2 id="stream-title" className="title title-l pr-12">{selected.title}</h2>
+            <p className="mt-2 text-mist">{about(selected)}</p>
+            {selected.overview && <p className="mt-5 max-w-[60ch]">{selected.overview}</p>}
+            {launchError && <p className="mt-5 font-medium text-signal-bright" role="alert">{launchError}</p>}
+            {opening && <p className="mt-5 flex items-center gap-2 text-mist" role="status"><Spinner aria-hidden className="size-5" /> Opening it</p>}
+            {selected.kind === 'movie' ? (
+              <div className="mt-6 flex flex-wrap gap-2">{chosenOffers.map((offer) => offerButton(offer, selected.title))}</div>
+            ) : <>
+              <div className="rule mt-7 flex items-center justify-between gap-4 pt-4"><h3 className="title title-s">Episodes</h3>{seasons.length > 1 && <select aria-label="Season" className="field min-h-10 w-auto py-1" value={selectedSeason} onChange={(event) => setSeason(event.target.value)}>{seasons.map((value) => <option key={value} value={value}>Season {value}</option>)}</select>}</div>
+              {!details && !detailsError && <CovenLoader line="Counting episodes" />}
+              {(detailsError || (details && !seasons.length)) && <><p className="mt-4 text-mist">Open the series and choose an episode there. Once it’s playing, start the room from the extension’s panel.</p><div className="mt-4 flex flex-wrap gap-2">{chosenOffers.map((offer) => offerButton(offer, selected.title, false))}</div></>}
+              <ul>{episodes.map((episode) => {
+                const offers = episode.offers.filter((offer) => filter === 'all' || offer.provider === filter)
+                if (!offers.length) return null
+                return <li key={`${episode.season}:${episode.episode}`} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3"><span><span className="text-mist">{episode.episode}</span> <strong className="font-semibold">{episode.title || `Episode ${episode.episode}`}</strong></span><span className="flex flex-wrap gap-2">{offers.map((offer) => offerButton(offer, `${selected.title} S${episode.season} E${episode.episode}`))}</span></li>
+              })}</ul>
+            </>}
+            {!installed && <StreamingSetup />}
           </div>
         </>}
       </dialog>

@@ -19,7 +19,7 @@ const SAYS: Record<LoopMode, string> = {
   always: 'Looping forever. Tap to turn loop off',
 }
 
-export function LoopButton({ className, iconClassName = 'size-4' }: { className?: string; iconClassName?: string }) {
+export function LoopButton({ className, iconClassName = 'size-5' }: { className?: string; iconClassName?: string }) {
   const { snapshot, send } = useMusic()
   const mode: LoopMode = snapshot?.loop ?? 'off'
   const on = mode !== 'off'
@@ -33,15 +33,12 @@ export function LoopButton({ className, iconClassName = 'size-4' }: { className?
       disabled={!snapshot}
       aria-label={SAYS[mode]}
       title={SAYS[mode]}
-      className={cn(
-        'relative grid shrink-0 place-items-center rounded-full outline-none transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-30',
-        on ? 'bg-signal/20 text-signal-bright hover:bg-signal/30' : 'text-mist hover:bg-white/10 hover:text-chalk',
-        className,
-      )}
+      aria-pressed={on}
+      className={cn('btn btn-icon btn-quiet relative', on && 'bg-chalk text-void', className)}
     >
       <Icon aria-hidden className={iconClassName} />
       {mode === 'always' && (
-        <span aria-hidden className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-signal text-[0.6rem] font-bold leading-none text-white">
+        <span aria-hidden className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-ultra text-[0.85rem] font-bold leading-none text-card">
           ∞
         </span>
       )}

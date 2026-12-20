@@ -170,8 +170,8 @@ export default function McqPane({ roomId, subject, caps, capsProblem, announce, 
                     {/* The whole card is the target, so the title's own box does
                         not have to be — this stretches it over the card. */}
                     <span className="absolute inset-0 rounded-[0.9rem]" />
-                    <p className="pr-8 text-[0.92rem] font-medium leading-snug">{set.title}</p>
-                    <p className="mt-1.5 text-[0.74rem] text-[var(--study-faint)]">
+                    <p className="pr-8 text-[1rem] font-medium leading-snug">{set.title}</p>
+                    <p className="mt-1.5 text-[0.95rem] text-[var(--study-faint)]">
                       {set.questionCount} questions · {set.difficulty}
                     </p>
                   </button>
@@ -181,7 +181,7 @@ export default function McqPane({ roomId, subject, caps, capsProblem, announce, 
                     {scored !== null && (
                       <span
                         className={cn(
-                          'shrink-0 rounded-full px-2 py-1 text-[0.7rem] font-medium',
+                          'shrink-0 rounded-full px-2 py-1 text-[0.95rem] font-medium',
                           scored >= 0.7
                             ? 'bg-[var(--study-good-soft)] text-[var(--study-good)]'
                             : 'bg-[var(--study-card-strong)] text-[var(--study-soft)]',
@@ -201,7 +201,7 @@ export default function McqPane({ roomId, subject, caps, capsProblem, announce, 
                     aria-label={`Delete ${set.title}`}
                     className="absolute right-2.5 top-2.5 z-10 grid size-7 place-items-center rounded-full text-[var(--study-faint)] opacity-0 outline-none transition hover:bg-[var(--study-bad-soft)] hover:text-[var(--study-bad)] focus-visible:opacity-100 group-hover:opacity-100"
                   >
-                    <Trash2 aria-hidden className="size-3.5" />
+                    <Trash2 aria-hidden className="size-4.5" />
                   </button>
                 </div>
               </li>
@@ -291,11 +291,11 @@ function Attempt({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 pb-4">
         <button type="button" onClick={onLeave} className="study-btn h-8 border-transparent bg-transparent px-2 text-[var(--study-soft)]">
-          <ArrowLeft aria-hidden className="size-4" />
+          <ArrowLeft aria-hidden className="size-5" />
           All sets
         </button>
 
-        <span className="flex items-center gap-3 text-[0.76rem] text-[var(--study-soft)]">
+        <span className="flex items-center gap-3 text-[0.95rem] text-[var(--study-soft)]">
           <span>
             {index + 1} of {total}
           </span>
@@ -375,7 +375,7 @@ function Attempt({
                   >
                     <span
                       className={cn(
-                        'grid size-6 shrink-0 place-items-center rounded-full border text-[0.7rem] font-semibold transition-colors',
+                        'grid size-6 shrink-0 place-items-center rounded-full border text-[0.95rem] font-semibold transition-colors',
                         isCorrect
                           ? 'border-[var(--study-good)] bg-[var(--study-good)] text-white'
                           : revealed && isChosen
@@ -384,14 +384,14 @@ function Attempt({
                       )}
                     >
                       {isCorrect ? (
-                        <Check aria-hidden className="size-3.5" />
+                        <Check aria-hidden className="size-4.5" />
                       ) : revealed && isChosen ? (
-                        <X aria-hidden className="size-3.5" />
+                        <X aria-hidden className="size-4.5" />
                       ) : (
                         LETTERS[optionIndex]
                       )}
                     </span>
-                    <span className="pt-0.5 text-[0.88rem] leading-relaxed">{option}</span>
+                    <span className="pt-0.5 text-[1rem] leading-relaxed">{option}</span>
                   </button>
                 )
               })}
@@ -415,7 +415,7 @@ function Attempt({
                   <div className="mt-5 rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-4">
                     <p
                       className={cn(
-                        'flex items-center gap-2 text-[0.82rem] font-medium',
+                        'flex items-center gap-2 text-[0.95rem] font-medium',
                         revealed.correct
                           ? 'text-[var(--study-good)]'
                           : 'text-[var(--study-bad)]',
@@ -423,16 +423,16 @@ function Attempt({
                     >
                       {revealed.correct ? (
                         <>
-                          <Check aria-hidden className="size-4" /> Correct
+                          <Check aria-hidden className="size-5" /> Correct
                         </>
                       ) : (
                         <>
-                          <X aria-hidden className="size-4" /> Not quite — the answer is{' '}
+                          <X aria-hidden className="size-5" /> Not quite — the answer is{' '}
                           {LETTERS[revealed.correctIndex]}
                         </>
                       )}
                     </p>
-                    <p className="mt-2 text-[0.84rem] leading-relaxed text-[var(--study-soft)]">
+                    <p className="mt-2 text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
                       {revealed.explanation}
                     </p>
                   </div>
@@ -465,7 +465,7 @@ function Attempt({
             title={tutor.available ? undefined : (tutor.reason ?? undefined)}
             className="study-btn h-9 border-transparent bg-transparent px-2 text-[var(--study-soft)]"
           >
-            <Lightbulb aria-hidden className="size-4" />
+            <Lightbulb aria-hidden className="size-5" />
             Hint
           </button>
         ) : (
@@ -483,7 +483,7 @@ function Attempt({
           className="study-btn study-btn-primary h-10 px-5"
         >
           {last ? 'See how you did' : 'Next'}
-          {!last && <ArrowRight aria-hidden className="size-4" />}
+          {!last && <ArrowRight aria-hidden className="size-5" />}
         </button>
       </div>
     </div>
@@ -513,7 +513,7 @@ function Result({
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 pb-4">
         <button type="button" onClick={onLeave} className="study-btn h-8 border-transparent bg-transparent px-2 text-[var(--study-soft)]">
-          <ArrowLeft aria-hidden className="size-4" />
+          <ArrowLeft aria-hidden className="size-5" />
           All sets
         </button>
       </div>
@@ -530,26 +530,26 @@ function Result({
             }}
           >
             <span className="grid size-[6.6rem] place-items-center rounded-full bg-[var(--study-bg)]">
-              <span className="font-display text-[1.8rem] font-semibold leading-none">
+              <span className="title text-[1.8rem] leading-none">
                 {score}
                 <span className="text-[var(--study-faint)]">/{total}</span>
               </span>
             </span>
           </motion.div>
 
-          <p className="mt-5 text-[0.88rem] text-[var(--study-soft)]">
+          <p className="mt-5 text-[1rem] text-[var(--study-soft)]">
             {share === 1
               ? 'Every one. Nothing to revisit here.'
               : share >= 0.7
                 ? 'Solid. The ones below are worth a second look.'
                 : share > 0
                   ? 'Worth going through the explanations before moving on.'
-                  : 'Start with the explanations — the topic is still new.'}
+                  : 'Start with the explanations. The topic is still new.'}
           </p>
 
           <div className="mt-6 flex justify-center gap-2">
             <button type="button" onClick={onRetake} className="study-btn h-10 px-4">
-              <RotateCcw aria-hidden className="size-4" />
+              <RotateCcw aria-hidden className="size-5" />
               Try again
             </button>
             <button type="button" onClick={onLeave} className="study-btn study-btn-primary h-10 px-4">
@@ -576,12 +576,12 @@ function Result({
                       )}
                     >
                       {entry?.correct ? (
-                        <Check aria-hidden className="size-3" />
+                        <Check aria-hidden className="size-4.5" />
                       ) : (
-                        <X aria-hidden className="size-3" />
+                        <X aria-hidden className="size-4.5" />
                       )}
                     </span>
-                    <span className="min-w-0 flex-1 text-[0.84rem] leading-relaxed">
+                    <span className="min-w-0 flex-1 text-[0.95rem] leading-relaxed">
                       {question.prompt}
                     </span>
                   </button>

@@ -76,16 +76,16 @@ export function WatchFun({
             chromeVisible || sheet || reacting ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100',
           )}
         >
-          <div className="flex gap-0.5 rounded-xl border border-white/15 bg-[#131318eb] p-0.5">
+          <div className="flex w-max gap-1 rounded-full max-[899px]:mx-auto">
             <button
               type="button"
               onClick={() => { setSheet(null); setReacting((open) => !open) }}
               aria-label="React"
               title="React"
               aria-expanded={reacting}
-              className="grid size-10 place-items-center rounded-lg text-chalk outline-none hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal"
+              className="btn btn-icon btn-quiet"
             >
-              <SmilePlus aria-hidden className="size-4" />
+              <SmilePlus aria-hidden className="size-5" />
             </button>
             <button
               type="button"
@@ -94,11 +94,11 @@ export function WatchFun({
               aria-label={`Pin this moment, at ${clock(position)}`}
               title="Pin this moment"
               className={cn(
-                'grid size-10 place-items-center rounded-lg text-chalk outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal',
-                sheet === 'pin' && 'bg-signal/25',
+                'btn btn-icon btn-quiet',
+                sheet === 'pin' && 'bg-chalk text-void',
               )}
             >
-              <Pin aria-hidden className="size-4" />
+              <Pin aria-hidden className="size-5" />
             </button>
             <button
               type="button"
@@ -107,26 +107,26 @@ export function WatchFun({
               aria-label={`Moments in this film: ${moments.length}`}
               title="Moments"
               className={cn(
-                'relative grid size-10 place-items-center rounded-lg text-chalk outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal',
-                sheet === 'moments' && 'bg-white/15',
+                'btn btn-icon btn-quiet relative',
+                sheet === 'moments' && 'bg-chalk text-void',
               )}
             >
-              <Bookmark aria-hidden className="size-4" />
+              <Bookmark aria-hidden className="size-5" />
               {moments.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-signal px-1 text-[0.6rem] font-semibold leading-4 text-white">
+                <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-vermilion px-1 text-center text-[0.95rem] font-bold leading-5 text-press">
                   {moments.length > 99 ? '99+' : moments.length}
                 </span>
               )}
             </button>
           </div>
           {reacting && (
-            <div className="absolute right-0 top-full mt-1 grid grid-cols-4 gap-1 rounded-xl border border-white/15 bg-[#131318f5] p-1"
+            <div className="absolute right-0 top-full z-30 mt-1 grid grid-cols-4 gap-1 rounded-[1.1rem] border-[1.5px] border-chalk bg-void p-1.5 max-[899px]:bottom-full max-[899px]:top-auto max-[899px]:mb-1"
               role="group" aria-label="Reactions">
               {REACTIONS.map((r) => (
                 <button key={r.id} type="button"
                   onClick={() => { onReact(r.id); setReacting(false) }}
                   aria-label={`React: ${r.label}`} title={r.label}
-                  className="grid size-10 place-items-center rounded-lg text-xl hover:bg-white/10"
+                  className="grid size-12 place-items-center rounded-full text-2xl hover:bg-elevated"
                   style={emojiFont}
                 ><span aria-hidden>{r.glyph}</span></button>
               ))}
@@ -205,11 +205,11 @@ function Floater({ reaction, mine, reduced }: { reaction: ReactionEvent; mine: b
       }
       transition={{ duration: 3, ease: 'easeOut', times: [0, 0.25, 0.7, 1] }}
     >
-      <span className="text-[2.1rem] drop-shadow-[0_4px_10px_rgba(0,0,0,.45)]" style={emojiFont}>
+      <span className="text-[2.1rem] leading-none" style={emojiFont}>
         {def.glyph}
       </span>
       {!mine && (
-        <span className="mt-0.5 max-w-[7rem] truncate rounded-full bg-void/55 px-2 py-0.5 text-[0.6rem] font-semibold text-chalk backdrop-blur-sm">
+        <span className="mt-1 max-w-32 truncate rounded-full bg-press px-2.5 text-[1rem] font-semibold text-paper">
           {reaction.from.name}
         </span>
       )}
@@ -246,15 +246,15 @@ function ArrivalToast({
             initial={{ opacity: 0, y: -10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
-            className="glass-pill-ink pointer-events-auto flex max-w-[min(32rem,92vw)] items-center gap-3 rounded-full py-1.5 pl-2 pr-2"
+            className="pointer-events-auto flex max-w-[min(34rem,92vw)] items-center gap-3 rounded-full bg-paper py-1.5 pl-4 pr-1.5 text-press"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-[1.2rem]" style={emojiFont}>
+            <span className="shrink-0 text-[1.4rem]" style={emojiFont}>
               {moment.emoji}
             </span>
-            <span className="min-w-0 text-[0.8rem] leading-tight text-chalk">
+            <span className="min-w-0 pr-3 leading-tight">
               <span className="font-semibold">{mine ? 'Pinned' : `${moment.createdBy.name} pinned a moment`}</span>
-              <span className="text-mist"> at {clock(moment.position)}</span>
-              {moment.note && <span className="block truncate text-mist">“{moment.note}”</span>}
+              <span> at {clock(moment.position)}</span>
+              {moment.note && <span className="block truncate">“{moment.note}”</span>}
             </span>
             {!mine && (
               <button
@@ -263,7 +263,7 @@ function ArrivalToast({
                   onJump(moment.position)
                   onDismiss()
                 }}
-                className="shrink-0 rounded-full bg-chalk px-3 py-1.5 text-[0.72rem] font-semibold text-void outline-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+                className="btn btn-small border-press bg-press text-paper"
               >
                 Jump there
               </button>
@@ -293,17 +293,17 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       exit={{ opacity: 0, x: 10 }}
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       data-lenis-prevent
-      className="absolute right-2 top-14 z-30 max-h-[calc(100%-4rem)] w-[min(21rem,calc(100%-1rem))] overflow-auto rounded-xl border border-white/15 bg-[#19191f] p-4 shadow-2xl sm:right-3"
+      className="absolute right-3 top-3 z-30 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-auto rounded-[1.1rem] border-[1.5px] border-chalk bg-void p-5"
     >
       <div className="mb-3 flex items-center justify-between">
-        <p className="font-display text-[0.95rem] font-semibold text-chalk">{title}</p>
+        <p className="title title-s">{title}</p>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="grid size-8 place-items-center rounded-full text-mist outline-none hover:bg-white/10 hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
+          className="btn btn-icon btn-quiet -mr-2 -mt-1"
         >
-          <X aria-hidden className="size-4" />
+          <X aria-hidden className="size-5" />
         </button>
       </div>
       {children}
@@ -340,7 +340,7 @@ function PinSheet({
             onClick={() => setFace(f)}
             className={cn(
               'grid aspect-square place-items-center rounded-2xl text-[1.5rem] outline-none transition-[transform,background-color] hover:scale-105 focus-visible:outline-2 focus-visible:outline-signal',
-              face === f ? 'bg-white/20 ring-2 ring-signal/70' : 'bg-white/[0.04] hover:bg-white/10',
+              face === f ? 'bg-chalk' : 'hover:bg-elevated',
             )}
             style={emojiFont}
           >
@@ -368,15 +368,15 @@ function PinSheet({
           onChange={(e) => setNote(e.target.value)}
           maxLength={120}
           placeholder="Say something about it (optional)"
-          className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-[0.85rem] text-chalk placeholder:text-dusk focus:outline-none focus:ring-2 focus:ring-signal/60"
+          className="field"
         />
-        {error && <p className="text-[0.75rem] text-signal-bright">{error}</p>}
+        {error && <p className="font-medium text-signal-bright">{error}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="rounded-full bg-chalk py-2.5 text-[0.82rem] font-semibold text-void outline-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-60"
+          className="btn btn-blue"
         >
-          {busy ? 'Pinning…' : `Pin ${face} at ${clock(at)}`}
+          {busy ? 'Pinning' : `Pin ${face} at ${clock(at)}`}
         </button>
       </form>
     </Sheet>
@@ -399,10 +399,8 @@ function MomentsSheet({
   return (
     <Sheet title="Moments in this film" onClose={onClose}>
       {moments.length === 0 ? (
-        <p className="py-4 text-center text-[0.82rem] leading-relaxed text-mist">
-          Nothing pinned yet.
-          <br />
-          Press the pin when something gets you.
+        <p className="text-mist">
+          Nothing pinned yet. Press the pin when a scene gets you, and you can all come back to it.
         </p>
       ) : (
         <ul data-lenis-prevent className="-mx-1 flex max-h-[min(22rem,50vh)] flex-col gap-1 overflow-y-auto px-1">
@@ -411,16 +409,16 @@ function MomentsSheet({
               <button
                 type="button"
                 onClick={() => onJump(m.position)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-white/[0.04] px-3 py-2 text-left outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-[0.9rem] px-2 py-2 text-left hover:bg-elevated"
                 aria-label={`Jump to ${clock(m.position)}: ${m.note || 'pinned'} by ${m.createdBy.name}`}
               >
                 <span className="text-[1.3rem]" style={emojiFont} aria-hidden>
                   {m.emoji}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-mono text-[0.74rem] tabular-nums text-signal-bright">{clock(m.position)}</span>
-                  <span className="block truncate text-[0.82rem] text-chalk">{m.note || 'Pinned'}</span>
-                  <span className="block text-[0.68rem] text-dusk">{m.createdBy.id === selfId ? 'You' : m.createdBy.name}</span>
+                  <span className="block font-semibold tabular-nums">{clock(m.position)}</span>
+                  <span className="block truncate">{m.note || 'Pinned'}</span>
+                  <span className="block text-[1rem] text-mist">{m.createdBy.id === selfId ? 'You' : m.createdBy.name}</span>
                 </span>
               </button>
               {m.createdBy.id === selfId && (
@@ -428,9 +426,9 @@ function MomentsSheet({
                   type="button"
                   onClick={() => onRemove(m.id)}
                   aria-label={`Remove the moment at ${clock(m.position)}`}
-                  className="grid size-8 shrink-0 place-items-center rounded-full text-dusk opacity-0 outline-none transition-opacity hover:bg-white/10 hover:text-chalk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-signal group-hover:opacity-100"
+                  className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-elevated"
                 >
-                  <X aria-hidden className="size-3.5" />
+                  <X aria-hidden className="size-4.5" />
                 </button>
               )}
             </li>

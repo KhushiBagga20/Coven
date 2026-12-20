@@ -1,11 +1,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { motion } from 'framer-motion'
 
 import { isGameId } from '@/components/coven/games'
 import { CovenLoader } from '@/components/mobius/Mobius'
 
-import { CoverAmbience } from '@/features/music/CoverAmbience'
 import { useGameSession } from '@/features/games/useGameSession'
 import type { GamePlayer } from '@/features/games/types'
 import { DrawSetup, DrawTable, type DrawView } from '@/features/party/DrawGame'
@@ -22,7 +19,7 @@ import type { useMeshCall } from '@/features/room-panel/useMeshCall'
 import type { Character } from '@/lib/characters'
 import { EndGameButton } from '@/features/party/EndGameButton'
 import { FightKaroStage } from '@/features/fightkaro/FightKaroStage'
-import { GameDock } from './GameDock'
+import { BackToGames, EndGame, GameChrome } from '@/features/party/chrome'
 import { cn } from '@/lib/utils'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { petCue } from '@/features/pet/petCues'
@@ -33,28 +30,20 @@ const PenFightGame = lazyChunk(() => import('@/features/games/penfight/PenFightG
 const GeoSetup = lazyChunk(() => import('@/features/party/geo/GeoGame').then(m => ({ default: m.GeoSetup })))
 const GeoTable = lazyChunk(() => import('@/features/party/geo/GeoGame').then(m => ({ default: m.GeoTable })))
 
-const EASE = [0.16, 1, 0.3, 1] as const
-
 /** Everyone standing in the room, as the lobby needs them. */
 export type GameCandidate = { id: string; name: string; you: boolean; character?: Character }
 
 /**
- * The Play stage.
+ * Play: the shelf, and whatever the room has taken off it.
  *
- * Same shape as Watch and Listen — full screen, portalled, opening out of the
- * control that summoned it — because it is the same kind of thing: an activity
- * the whole room is in, not a panel inside the hub.
+ * It fills the space under the bar and adds no toolbar. Each table has one
+ * header of its own, and the way out lives in it (see `chrome`).
  */
 export function GamesStage({
   roomId,
   selfId,
   members,
-  onClose,
   insetRight = 0,
-  panelOpen = false,
-  onTogglePanel,
-  unread = 0,
-  origin,
   call = null,
   initialGame,
   onFightActive,
@@ -64,13 +53,7 @@ export function GamesStage({
   onFightActive?: (active: boolean) => void
   selfId: string | undefined
   members: GameCandidate[]
-  onClose: () => void
   insetRight?: number
-  panelOpen?: boolean
-  onTogglePanel?: () => void
-  unread?: number
-  /** The control this opened from, so the reveal starts there. */
-  origin?: DOMRect | null
   /** The room's call, for games played face to face (Mafia's table of faces). Never a new call. */
   call?: ReturnType<typeof useMeshCall> | null
 }) {
@@ -93,8 +76,12 @@ export function GamesStage({
   const lastGame = useRef<string | null>(null)
   useEffect(() => {
     const game = party.party?.game ?? null
-    if (game && game !== lastGame.current) setScreen(current => current === 'fightkaro' ? current : game as GameId)
+    /* A game that's already over is no reason to pull anybody away from the shelf. */
+    const over = (party.party?.view as { phase?: string } | undefined)?.phase === 'over'
+    if (game && !over && game !== lastGame.current) setScreen(current => current === 'fightkaro' ? current : game as GameId)
     lastGame.current = game
+    // Only when the game changes: backing out of one mid-way is allowed to stick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [party.party?.game])
 
   const lastPen = useRef<number | null>(null)
@@ -109,9 +96,6 @@ export function GamesStage({
     return index === 0 || index === 1 ? index : null
   }, [snapshot, selfId])
 
-  /* Watching rather than playing is a first-class way to be here: the room is
-     already together, and two people playing is three people watching. */
-  const spectating = snapshot !== null && seat === null
   const partyView = party.party?.view as { phase?: string; players?: GamePlayer[] } | undefined
   const partyRunning = !!party.party && partyView?.phase !== 'over'
   const penRunning = screen === 'penfight' && !!snapshot && snapshot.winner === null
@@ -130,31 +114,7 @@ export function GamesStage({
   const mafiaOptions = useRef<MafiaOptions | null>(null)
   const [mafiaStarting, setMafiaStarting] = useState(false)
 
-  const revealX = origin ? `${Math.round(origin.left + origin.width / 2)}px` : '50%'
-  const revealY = origin ? `${Math.round(origin.top + origin.height / 2)}px` : '50%'
-
-  return createPortal(
-    <motion.div
-      className="fixed left-0 top-0 z-[135] flex flex-col overflow-hidden bg-void transition-[padding] duration-500 ease-glass"
-      style={{
-        width: '100vw',
-        height: '100dvh',
-        paddingRight: `${insetRight}rem`,
-        ['--reveal-x' as string]: revealX,
-        ['--reveal-y' as string]: revealY,
-        animation: 'stage-reveal 0.62s cubic-bezier(0.16, 1, 0.3, 1) both',
-      }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3, ease: EASE }}
-    >
-      {screen === 'geo' ? <div className="pointer-events-none absolute inset-0 bg-[#091b15]" /> : <CoverAmbience palette={null} />}
-
-      {/* No bar across the top: the game has the whole screen, and its controls live in a small dock on the left edge. */}
-      <GameDock
-        connected={connected}
-        status={screen === 'penfight' && snapshot ? (spectating ? 'Watching' : 'Playing') : null}
-        onAllGames={screen !== 'picker' ? () => setScreen('picker') : undefined}
-        endGame={screen === 'fightkaro' ? null : penRunning ? (
+  const end = screen === 'fightkaro' ? null : penRunning ? (
             <EndGameButton
               key={`pen-${snapshot.epoch}`}
               label="Pen fight"
@@ -178,15 +138,16 @@ export function GamesStage({
                 ? party.act('end', { token: (party.party.view as GeoView).token, round: (party.party.view as GeoView).round, attempt: (party.party.view as GeoView).attempt }, 5000)
                 : party.act('end')}
             />
-          ) : null}
-        onLeave={onClose}
-        onChat={onTogglePanel}
-        chatOpen={panelOpen}
-        unread={unread}
-      />
+          ) : null
+  /* These draw edge to edge and manage their own scrolling. */
+  const fills = screen === 'fightkaro' || screen === 'penfight' || (screen !== 'picker' && party.party?.game === screen)
 
+  return (
+    <div className="stage" style={{ paddingRight: `${insetRight}rem` }}>
+      <GameChrome value={{ onBack: () => setScreen('picker'), end }}>
+      {!connected && <p role="status" className="shrink-0 bg-chalk px-4 py-2 text-center font-semibold text-void">Reconnecting</p>}
       {/* Marked so the page's smooth scrolling hands the wheel to this panel. */}
-      <div data-lenis-prevent className={cn('relative z-10 min-h-0 flex-1', screen === 'fightkaro' || screen === 'penfight' || (screen === 'geo' && party.party?.game === 'geo') || (screen === 'draw' && party.party?.game === 'draw') ? 'overflow-hidden' : 'overflow-y-auto')}>
+      <div data-lenis-prevent className={cn('min-h-0 flex-1', fills ? 'overflow-hidden' : 'overflow-y-auto')}>
         {screen === 'picker' && (
           <GamePicker
             live={partyRunning ? party.party!.game : null}
@@ -197,7 +158,7 @@ export function GamesStage({
           />
         )}
 
-        {screen === 'fightkaro' && <FightKaroStage roomId={roomId} onClose={() => setScreen('picker')} />}
+        {screen === 'fightkaro' && <FightKaroStage roomId={roomId} />}
 
         {screen === 'geo' && <Suspense fallback={<CovenLoader mood="game" />}>
           {party.party?.game === 'geo' ? <GeoTable
@@ -220,6 +181,9 @@ export function GamesStage({
 
         {screen === 'mafia' &&
           (party.party?.game === 'mafia' ? (
+            <div className="flex h-full flex-col">
+            <div className="flex shrink-0 items-center justify-between bg-press px-3 py-1.5 text-paper"><BackToGames label className="night btn btn-small btn-quiet" /><span className="night"><EndGame /></span></div>
+            <div className="min-h-0 flex-1">
             <MafiaTable
               key={(party.party.view as MafiaView).game}
               party={party.party as PartyState<MafiaView>}
@@ -239,6 +203,8 @@ export function GamesStage({
               onJoin={() => void party.join()}
               error={party.error}
             />
+            </div>
+            </div>
           ) : party.party && partyRunning ? (
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
@@ -274,7 +240,7 @@ export function GamesStage({
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
             <TruthDareSetup
-              people={members.length}
+              players={members}
               error={party.error}
               onStart={(options) => void party.start('truthdare', options)}
             />
@@ -296,7 +262,7 @@ export function GamesStage({
           ) : party.party && partyRunning ? (
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
-            <DrawSetup people={members.length} error={party.error} onStart={(options) => party.start('draw', options)} />
+            <DrawSetup players={members} error={party.error} onStart={(options) => party.start('draw', options)} />
           ))}
 
         {screen === 'wordle' &&
@@ -319,7 +285,7 @@ export function GamesStage({
           ) : party.party && partyRunning ? (
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
-            <WordleSetup error={party.error} onStart={(options) => void party.start('wordle', options)} />
+            <WordleSetup players={members} error={party.error} onStart={(options) => void party.start('wordle', options)} />
           ))}
 
         {screen === 'knowme' &&
@@ -337,7 +303,7 @@ export function GamesStage({
           ) : party.party && partyRunning ? (
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
-            <KnowMeSetup people={members.length} error={party.error} onStart={(options) => void party.start('knowme', options)} />
+            <KnowMeSetup players={members} error={party.error} onStart={(options) => void party.start('knowme', options)} />
           ))}
 
         {(screen === 'trivia' || screen === 'songquiz') &&
@@ -358,7 +324,6 @@ export function GamesStage({
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : screen === 'trivia' ? (
             <TriviaSetup
-              people={members.length}
               players={members}
               error={party.error}
               onStart={(options) => {
@@ -368,7 +333,6 @@ export function GamesStage({
             />
           ) : (
             <SongQuizSetup
-              people={members.length}
               players={members}
               error={party.error}
               starting={songQuizStarting}
@@ -385,27 +349,21 @@ export function GamesStage({
           ))}
 
         {screen === 'penfight' && <Suspense fallback={<CovenLoader mood="game" />}>
-          <PenFightGame snapshot={snapshot} selfId={selfId} opponents={opponents} connected={connected} error={penError} send={send} onBack={() => setScreen('picker')} />
+          <PenFightGame snapshot={snapshot} selfId={selfId} opponents={opponents} connected={connected} error={penError} send={send} members={members} />
         </Suspense>}
       </div>
-    </motion.div>,
-    document.body,
+      </GameChrome>
+    </div>
   )
 }
 
 /** Another party game is already on — one table per room. */
 function Busy({ label, onOpen }: { label: string; onOpen: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <p className="font-poster text-[2.4rem] text-butter">{label} is on right now</p>
-      <p className="max-w-sm text-mist">One game at a time in a space. Join that one, or end it first.</p>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="piece piece-butter mt-3 min-h-12 rounded-[1.2rem] px-7 font-semibold"
-      >
-        Go to {label}
-      </button>
+    <div className="sheet flex h-full flex-col items-start justify-center">
+      <h2 className="title title-l">{label} is already on</h2>
+      <p className="mt-4 max-w-[42ch] text-[1.1rem] text-mist">A space plays one game at a time. Join that one, or end it first.</p>
+      <button type="button" onClick={onOpen} className="btn btn-blue mt-7">Go to {label}</button>
     </div>
   )
 }

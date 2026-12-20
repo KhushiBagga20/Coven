@@ -21,13 +21,13 @@ export function InvitePage() {
     }
   }, [code, navigate])
 
-  if (!error) return <CovenLoader screen mood="room" line="Showing you in…" />
+  if (!error) return <CovenLoader screen mood="room" line="Showing you in" />
   return (
-    <main className="day grid min-h-svh place-items-center bg-lilac px-6 text-center">
+    <main className="grid min-h-svh place-items-center px-6 text-center">
       <div>
-        <h1 className="font-poster text-[clamp(2.6rem,8vw,5.5rem)]">Wrong door</h1>
-        <p className="mx-auto mt-3 max-w-[44ch] text-[1.05rem]">{error}. The owner may have changed the code since they sent you this link. Ask them for a new one.</p>
-        <Link to={CLUB.spaces} className="piece piece-butter mt-7 inline-flex min-h-13 items-center rounded-[1.3rem] px-7 font-semibold">Go to your spaces</Link>
+        <h1 className="title title-xl">Wrong door</h1>
+        <p className="mx-auto mt-5 max-w-[44ch] text-[1.1rem] text-mist">{error}. The owner may have changed the code since they sent you this link. Ask them for a new one.</p>
+        <Link to={CLUB.spaces} className="btn btn-blue mt-8">Go to your spaces</Link>
       </div>
     </main>
   )

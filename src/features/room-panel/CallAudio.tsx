@@ -29,9 +29,9 @@ export function CallAudio({ peers }: { peers: RemotePeer[] }) {
         <button
           type="button"
           onClick={() => setRetry((n) => n + 1)}
-          className="glass-pill-ink fixed bottom-24 left-1/2 z-[150] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 text-[0.82rem] font-semibold text-chalk outline-none focus-visible:outline-2 focus-visible:outline-signal"
+          className="btn btn-ink fixed bottom-24 left-1/2 z-[150] -translate-x-1/2"
         >
-          <Volume2 aria-hidden className="size-4" /> Tap to hear the call
+          <Volume2 aria-hidden className="size-5" /> Tap to hear the call
         </button>
       )}
     </>

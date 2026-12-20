@@ -142,8 +142,8 @@ export default function CodingPane({ roomId, subject, caps, capsProblem, announc
       />
 
       {caps && caps.ai && !caps.judge && (
-        <p className="mt-3 text-[0.76rem] text-[var(--study-faint)]">
-          No judge configured on this server — problems can be written and read, but not run.
+        <p className="mt-3 text-[0.95rem] text-[var(--study-faint)]">
+          This server can’t run code yet. Problems can be written and read.
         </p>
       )}
 
@@ -174,8 +174,8 @@ export default function CodingPane({ roomId, subject, caps, capsProblem, announc
                   }}
                   className="min-w-0 flex-1 text-left outline-none"
                 >
-                  <p className="truncate text-[0.88rem] text-[var(--study-text)]">{row.title}</p>
-                  <p className="mt-1 flex items-center gap-2 text-[0.72rem]">
+                  <p className="truncate text-[1rem] text-[var(--study-text)]">{row.title}</p>
+                  <p className="mt-1 flex items-center gap-2 text-[0.95rem]">
                     <span className={cn('capitalize', DIFFICULTY[row.difficulty] ?? 'text-[var(--study-faint)]')}>
                       {row.difficulty}
                     </span>
@@ -205,7 +205,7 @@ export default function CodingPane({ roomId, subject, caps, capsProblem, announc
                   aria-label="Delete this problem"
                   className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--study-faint)] opacity-0 outline-none transition-all hover:bg-[var(--study-bad-soft)] hover:text-[var(--study-bad)] focus-visible:opacity-100 group-hover:opacity-100"
                 >
-                  <Trash2 aria-hidden className="size-3.5" />
+                  <Trash2 aria-hidden className="size-4.5" />
                 </button>
               </div>
             </li>
@@ -401,16 +401,16 @@ function Workspace({
 
   const problemPane = (
     <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto pr-2">
-      <h3 className="font-display text-[1.15rem] font-semibold tracking-[-0.02em] text-[var(--study-text)]">
+      <h3 className="title text-[1.15rem] text-[var(--study-text)]">
         {problem.title}
       </h3>
-      <p className="mt-1 flex items-center gap-2 text-[0.74rem]">
+      <p className="mt-1 flex items-center gap-2 text-[0.95rem]">
         <span className={cn('capitalize', DIFFICULTY[problem.difficulty] ?? 'text-[var(--study-faint)]')}>
           {problem.difficulty}
         </span>
         <span aria-hidden className="text-[var(--study-faint)]">·</span>
         <span className="inline-flex items-center gap-1 text-[var(--study-faint)]">
-          <Lock aria-hidden className="size-3" />
+          <Lock aria-hidden className="size-4.5" />
           {problem.hiddenCount} hidden cases
         </span>
 
@@ -421,11 +421,11 @@ function Workspace({
       </div>
 
       <div className="mt-5 space-y-2">
-        <p className="text-[0.78rem] text-[var(--study-soft)]">Examples</p>
+        <p className="text-[0.95rem] text-[var(--study-soft)]">Examples</p>
         {problem.samples.map((sample, index) => (
           <div
             key={index}
-            className="rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-3 font-mono text-[0.74rem] leading-relaxed"
+            className="rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-3 font-mono text-[0.95rem] leading-relaxed"
           >
             <p className="text-[var(--study-faint)]">input</p>
             <pre className="overflow-x-auto whitespace-pre-wrap text-[var(--study-text)]">{sample.input}</pre>
@@ -442,17 +442,17 @@ function Workspace({
     <div className="relative h-full min-h-[22rem] overflow-hidden rounded-[0.9rem] border border-[var(--study-line)] lg:min-h-0">
       <span
         className={cn(
-          'pointer-events-none absolute bottom-2 right-3 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.66rem]',
+          'pointer-events-none absolute bottom-2 right-3 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.95rem]',
           local ? 'bg-emerald-500/15 text-emerald-500' : 'bg-[var(--study-card)] text-[var(--study-faint)]',
         )}
       >
-        <Cpu aria-hidden className="size-3" />
+        <Cpu aria-hidden className="size-4.5" />
         {local ? 'Runs on this device' : 'Runs on the server'}
       </span>
       <Suspense
         fallback={
           <div className="grid h-full place-items-center">
-            <Loop aria-hidden className="size-4 text-[var(--study-soft)]" />
+            <Loop aria-hidden className="size-5 text-[var(--study-soft)]" />
           </div>
         }
       >
@@ -485,7 +485,7 @@ function Workspace({
         /* Said here, not only as a tooltip on a greyed button. A
            disabled control with no visible reason reads as broken,
            and the reason is one a person can act on. */
-        <p className="rounded-[0.9rem] border border-[var(--study-line)] px-3 py-2.5 text-[0.76rem] leading-relaxed text-[var(--study-soft)]">
+        <p className="rounded-[0.9rem] border border-[var(--study-line)] px-3 py-2.5 text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
           No judge is configured on this server, so this cannot be run. Set{' '}
           <code className="text-[var(--study-text)]">JUDGE_URL</code> to a
           Judge0-compatible API and the buttons above come alive.
@@ -494,7 +494,7 @@ function Workspace({
 
       {error && <Problem message={error} />}
       {verdict && ran && (
-        <p key={ran.count} className="study-ran flex items-center gap-1.5 text-[0.7rem] text-[var(--study-faint)]">
+        <p key={ran.count} className="study-ran flex items-center gap-1.5 text-[0.95rem] text-[var(--study-faint)]">
           {ran.kind === 'samples' ? 'Examples' : 'Submission'} run #{ran.count} · {ran.ms < 1000 ? `${ran.ms} ms` : `${(ran.ms / 1000).toFixed(1)} s`} ·{' '}
           {ran.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
         </p>
@@ -520,14 +520,14 @@ function Workspace({
       {(recheck || (verdict && verdict.status !== 'passed' && (verdict.status === 'failed' || verdict.passedCount > 0))) && (
         <div className="study-card p-3">
           {verdict && (
-            <p className="text-[0.78rem] leading-relaxed text-[var(--study-soft)]">
+            <p className="text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
               {verdict.status === 'failed'
                 ? 'Sure your answer is right? Generated test cases can be wrong. This has two independent solutions check every case and removes any they both disagree with.'
                 : `It ran on ${verdict.passedCount} case${verdict.passedCount === 1 ? '' : 's'} and then stopped. If a test case is itself faulty — one that asks for more input than it provides — this finds it.`}
             </p>
           )}
           {recheck ? (
-            <p className="text-[0.8rem] leading-relaxed text-[var(--study-text)]">
+            <p className="text-[0.95rem] leading-relaxed text-[var(--study-text)]">
               {recheck}
             </p>
           ) : (
@@ -538,9 +538,9 @@ function Workspace({
               className="study-btn mt-2.5 w-full"
             >
               {rechecking ? (
-                <Loop aria-hidden className="size-4" />
+                <Loop aria-hidden className="size-5" />
               ) : (
-                <ShieldQuestion aria-hidden className="size-4" />
+                <ShieldQuestion aria-hidden className="size-5" />
               )}
               {rechecking ? 'Checking the cases…' : 'Check the test cases'}
             </button>
@@ -548,7 +548,7 @@ function Workspace({
         </div>
       )}
       {runnable && !error && !verdict && !recheck && (
-        <Empty icon={<Play aria-hidden className="size-4" />} text={running ? 'Running…' : 'Run the examples or submit — the result shows up here.'} />
+        <Empty icon={<Play aria-hidden className="size-5" />} text={running ? 'Running…' : 'Run the examples or submit, and the result shows up here.'} />
       )}
     </div>
   )
@@ -556,8 +556,8 @@ function Workspace({
   /* What the model makes of it, once there is a run to talk about. */
   const insightsPane = (
     <div data-lenis-prevent className="h-full min-h-0 space-y-3 overflow-y-auto pr-1">
-      <p className="flex items-center gap-2 text-[0.72rem] uppercase tracking-[0.07em] text-[var(--study-faint)]">
-        <Sparkles aria-hidden className="size-3.5" />
+      <p className="flex items-center gap-2 text-[0.95rem] text-[var(--study-faint)]">
+        <Sparkles aria-hidden className="size-4.5" />
         AI insights
       </p>
       {/* Offered after a run rather than before one, and never
@@ -567,8 +567,8 @@ function Workspace({
       {verdict && canReview && (
         remarks ? (
           <div className="study-card p-3.5">
-            <p className="mb-2 flex items-center gap-2 text-[0.72rem] uppercase tracking-[0.07em] text-[var(--study-faint)]">
-              <Sparkles aria-hidden className="size-3.5" />
+            <p className="mb-2 flex items-center gap-2 text-[0.95rem] text-[var(--study-faint)]">
+              <Sparkles aria-hidden className="size-4.5" />
               Review
             </p>
             <div className="study-prose study-prose-tight">
@@ -583,9 +583,9 @@ function Workspace({
             className="study-btn w-full"
           >
             {reviewing ? (
-              <Loop aria-hidden className="size-4" />
+              <Loop aria-hidden className="size-5" />
             ) : (
-              <Sparkles aria-hidden className="size-4" />
+              <Sparkles aria-hidden className="size-5" />
             )}
             {reviewing
               ? 'Reading your code…'
@@ -597,7 +597,7 @@ function Workspace({
       )}
       {!verdict && (
         <Empty
-          icon={<Sparkles aria-hidden className="size-4" />}
+          icon={<Sparkles aria-hidden className="size-5" />}
           text={canReview ? 'After a run, ask why it failed or what could be better.' : 'AI review is not available on this server.'}
         />
       )}
@@ -610,9 +610,9 @@ function Workspace({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 text-[0.82rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
+          className="flex items-center gap-2 text-[0.95rem] text-[var(--study-soft)] outline-none transition-colors hover:text-[var(--study-text)]"
         >
-          <ArrowLeft aria-hidden className="size-4" />
+          <ArrowLeft aria-hidden className="size-5" />
           All problems
         </button>
 
@@ -640,9 +640,9 @@ function Workspace({
               }
               disabled={!tutor.available}
               title={tutor.available ? undefined : (tutor.reason ?? undefined)}
-              className="flex h-9 items-center gap-2 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3.5 text-[0.78rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
+              className="flex h-9 items-center gap-2 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3.5 text-[0.95rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
             >
-              <LifeBuoy aria-hidden className="size-3.5" />
+              <LifeBuoy aria-hidden className="size-4.5" />
               Help
             </button>
           )}
@@ -651,7 +651,7 @@ function Workspace({
             value={language}
             aria-label="Language"
             onChange={(event) => switchLanguage(event.target.value)}
-            className="h-9 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3 text-[0.78rem] text-[var(--study-text)] outline-none focus-visible:border-[var(--study-accent)]"
+            className="h-9 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3 text-[0.95rem] text-[var(--study-text)] outline-none focus-visible:border-[var(--study-accent)]"
           >
             {choices.map((entry) => (
               <option key={entry} value={entry} className="bg-[var(--study-bg)] text-[var(--study-text)]">
@@ -665,12 +665,12 @@ function Workspace({
             onClick={() => void run(true)}
             disabled={!runnable || running !== null}
             title={runnable ? undefined : 'No judge configured on this server'}
-            className="flex h-9 items-center gap-2 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3.5 text-[0.78rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
+            className="flex h-9 items-center gap-2 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3.5 text-[0.95rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
           >
             {running === 'samples' ? (
-              <Loop aria-hidden className="size-3.5" />
+              <Loop aria-hidden className="size-4.5" />
             ) : (
-              <Play aria-hidden className="size-3.5" />
+              <Play aria-hidden className="size-4.5" />
             )}
             Run examples
           </button>
@@ -680,7 +680,7 @@ function Workspace({
             onClick={() => void run(false)}
             disabled={!runnable || running !== null}
             title={runnable ? undefined : 'No judge configured on this server'}
-            className="h-9 rounded-full bg-[var(--study-accent)] px-4 text-[0.78rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="h-9 rounded-full bg-[var(--study-accent)] px-4 text-[0.95rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {running === 'submit' ? 'Running…' : 'Submit'}
           </button>
@@ -697,7 +697,7 @@ function Workspace({
             title={focus ? 'Show the problem' : 'Hide the problem and give the editor the room'}
             className="hidden size-9 place-items-center rounded-full border border-[var(--study-line)] bg-[var(--study-card)] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] lg:grid"
           >
-            {focus ? <Minimize2 aria-hidden className="size-3.5" /> : <Maximize2 aria-hidden className="size-3.5" />}
+            {focus ? <Minimize2 aria-hidden className="size-4.5" /> : <Maximize2 aria-hidden className="size-4.5" />}
           </button>
         </span>
       </div>
@@ -773,7 +773,7 @@ const safeStorage = {
 /** What a panel says before there is anything in it. */
 function Empty({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex h-full min-h-[4rem] items-center justify-center gap-2 rounded-[0.9rem] border border-dashed border-[var(--study-line)] px-4 text-center text-[0.76rem] text-[var(--study-faint)]">
+    <div className="flex h-full min-h-[4rem] items-center justify-center gap-2 rounded-[0.9rem] border border-dashed border-[var(--study-line)] px-4 text-center text-[0.95rem] text-[var(--study-faint)]">
       <span aria-hidden className="shrink-0 opacity-70">
         {icon}
       </span>
@@ -848,11 +848,11 @@ function Result({ verdict }: { verdict: studyApi.Verdict }) {
           : 'border-[var(--study-bad)] bg-[var(--study-bad-soft)]',
       )}
     >
-      <p className="flex items-center gap-2 p-3 text-[0.84rem]">
+      <p className="flex items-center gap-2 p-3 text-[0.95rem]">
         {passed ? (
-          <CheckCircle2 aria-hidden className="size-4 shrink-0 text-[var(--study-good)]" />
+          <CheckCircle2 aria-hidden className="size-5 shrink-0 text-[var(--study-good)]" />
         ) : (
-          <XCircle aria-hidden className="size-4 shrink-0 text-[var(--study-bad)]" />
+          <XCircle aria-hidden className="size-5 shrink-0 text-[var(--study-bad)]" />
         )}
         <span className={passed ? 'text-[var(--study-good)]' : 'text-[var(--study-bad)]'}>
           {passed
@@ -878,8 +878,8 @@ function Result({ verdict }: { verdict: studyApi.Verdict }) {
               verdict.status === 'error' && shown.passed
                 ? `Ran fine on this — the error came after it`
                 : shown.passed
-                  ? 'Input — first example'
-                  : 'Input — the case that failed'
+                  ? 'Input from the first example'
+                  : 'Input that failed'
             }
             text={shown.input}
           />
@@ -900,7 +900,7 @@ function Result({ verdict }: { verdict: studyApi.Verdict }) {
           unwrapped — a javac error points at a column with a caret on the
           line below, and reflowing it puts the caret under the wrong word. */}
       {verdict.detail && (
-        <pre className="max-h-40 overflow-auto border-t border-[var(--study-line)] p-3 font-mono text-[0.72rem] leading-relaxed text-[var(--study-soft)]">
+        <pre className="max-h-40 overflow-auto border-t border-[var(--study-line)] p-3 font-mono text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
           {verdict.detail}
         </pre>
       )}
@@ -921,7 +921,7 @@ function Block({
     <div className="min-w-0">
       <p
         className={cn(
-          'text-[0.68rem] uppercase tracking-[0.07em]',
+          'text-[0.95rem]',
           tone === 'good' && 'text-[var(--study-good)]',
           tone === 'bad' && 'text-[var(--study-bad)]',
           tone === 'plain' && 'text-[var(--study-faint)]',
@@ -929,7 +929,7 @@ function Block({
       >
         {label}
       </p>
-      <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[0.5rem] bg-[var(--study-card)] px-2.5 py-2 font-mono text-[0.74rem] leading-relaxed">
+      <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[0.5rem] bg-[var(--study-card)] px-2.5 py-2 font-mono text-[0.95rem] leading-relaxed">
         {/* An empty output is a fact worth stating. A blank box reads as a
             rendering bug, where "(nothing)" reads as "it printed nothing",
             which is usually the whole diagnosis. */}

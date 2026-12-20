@@ -1,28 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Coffee, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
+import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 
+import { CovenLoader } from '@/components/mobius/Mobius'
 import type { TimerPhase, useStudyTimer } from '@/features/study/useStudyTimer'
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 
 /**
- * The room's focus timer.
+ * The room's clock. One countdown, the same on every screen.
  *
- * The one part of Study that is genuinely live, and the one place the signal
- * accent belongs: a running countdown is exactly the shared state the palette
- * reserves red for, the same as a playhead or a presence dot.
+ * The server only speaks when something changes (start, pause, skip). Each
+ * screen works out the seconds for itself.
  */
 
-const PHASE_LABEL: Record<TimerPhase, string> = {
-  focus: 'Focus',
-  short: 'Short break',
-  long: 'Long break',
-}
-
-const PRESETS: { label: string; durations: Partial<Record<TimerPhase, number>> }[] = [
-  { label: '25 / 5', durations: { focus: 25 * 60, short: 5 * 60 } },
-  { label: '50 / 10', durations: { focus: 50 * 60, short: 10 * 60 } },
-  { label: '90 / 20', durations: { focus: 90 * 60, short: 20 * 60 } },
+type Timer = ReturnType<typeof useStudyTimer>
+const PHASE: Record<TimerPhase, string> = { focus: 'Focus', short: 'A short break', long: 'A long break' }
+const LENGTHS: { label: string; durations: Partial<Record<TimerPhase, number>> }[] = [
+  { label: '25 on, 5 off', durations: { focus: 25 * 60, short: 5 * 60 } },
+  { label: '50 on, 10 off', durations: { focus: 50 * 60, short: 10 * 60 } },
+  { label: '90 on, 20 off', durations: { focus: 90 * 60, short: 20 * 60 } },
 ]
 
 function clock(seconds: number) {
@@ -31,141 +26,52 @@ function clock(seconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`
 }
 
-export function FocusTimer({ timer }: { timer: ReturnType<typeof useStudyTimer> }) {
-  const { snapshot, remaining, send } = timer
-  const reduced = usePrefersReducedMotion()
-
-  /*
-   * Ticked here rather than driven by the server.
-   *
-   * The server only sends on a change — start, pause, skip — because a message
-   * a second for every room would be traffic for something the client can work
-   * out from a number it already has. This re-renders once a second and asks
-   * the hook where the count actually is.
-   */
+/** Re-renders once a second while the count is running. */
+function useTick(running: boolean) {
   const [, tick] = useState(0)
   useEffect(() => {
-    if (!snapshot?.running) return
+    if (!running) return
     const id = window.setInterval(() => tick((n) => n + 1), 1000)
     return () => window.clearInterval(id)
-  }, [snapshot?.running])
+  }, [running])
+}
 
-  if (!snapshot) {
-    return (
-      <div className="grid h-full place-items-center">
-        <p className="text-[0.82rem] text-[var(--study-faint)]">Syncing the timer…</p>
-      </div>
-    )
-  }
+/** The clock, small, above whatever you're studying. */
+export function TimerChip({ timer, open, onOpen }: { timer: Timer; open: boolean; onOpen: () => void }) {
+  const { snapshot, remaining, send, connected } = timer
+  useTick(!!snapshot?.running)
+  if (!snapshot) return null
+  return (
+    <span className={cn('flex items-center rounded-full border-[1.5px] border-chalk', snapshot.running && snapshot.phase === 'focus' && 'border-vermilion bg-vermilion text-press', !connected && 'opacity-50')}>
+      <button type="button" onClick={onOpen} aria-pressed={open} title={connected ? 'The room’s timer' : 'Reconnecting'} className="min-h-9 rounded-l-full pl-4 pr-1.5 font-semibold tabular-nums"><span className="sr-only">{PHASE[snapshot.phase]}, </span>{clock(remaining())}</button>
+      <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} aria-label={snapshot.running ? 'Pause the timer' : 'Start the timer'} className="grid size-9 place-items-center rounded-full">{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}</button>
+    </span>
+  )
+}
+
+export function FocusTimer({ timer }: { timer: Timer }) {
+  const { snapshot, remaining, send } = timer
+  useTick(!!snapshot?.running)
+  if (!snapshot) return <CovenLoader line="Finding the clock" className="h-full" />
 
   const left = remaining()
   const total = snapshot.durations[snapshot.phase]
-  const done = total > 0 ? 1 - left / total : 0
   const finished = left <= 0
-  const resting = snapshot.phase !== 'focus'
-
   return (
-    <div data-lenis-prevent className="grid h-full place-items-center overflow-y-auto px-4 py-6">
-      <div className="w-full max-w-md text-center">
-        <span
-          className={cn(
-            'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[0.75rem]',
-            resting
-              ? 'border-[var(--study-line)] bg-[var(--study-card)] text-[var(--study-soft)]'
-              : 'border-[var(--study-accent)] bg-[var(--study-bad-soft)] text-[var(--study-bad)]',
-          )}
-        >
-          {resting && <Coffee aria-hidden className="size-3.5" />}
-          {PHASE_LABEL[snapshot.phase]}
-          {snapshot.running && !reduced && (
-            <span className="size-1.5 animate-signal-pulse rounded-full bg-[var(--study-accent)]" />
-          )}
-        </span>
-
-        <p
-          className={cn(
-            'mt-6 font-display text-[4.5rem] font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-[6rem]',
-            finished ? 'text-[var(--study-bad)]' : 'text-[var(--study-text)]',
-          )}
-          /* Announced only when it changes phase or finishes — a live region
-             reading every second would be unusable with a screen reader. */
-          aria-live="off"
-        >
-          {clock(left)}
-        </p>
-
-        <p className="mt-2 text-[0.8rem] text-[var(--study-faint)]">
-          {finished
-            ? `${PHASE_LABEL[snapshot.phase]} done — next up, ${PHASE_LABEL[snapshot.next].toLowerCase()}`
-            : `${snapshot.completed} ${snapshot.completed === 1 ? 'sitting' : 'sittings'} done`}
-        </p>
-
-        <div className="mt-6 h-1 overflow-hidden rounded-full bg-[var(--study-card-strong)]">
-          <div
-            className={cn(
-              'h-full rounded-full transition-[width] duration-1000 ease-linear',
-              resting ? 'bg-[var(--study-line-strong)]' : 'bg-[var(--study-accent)]',
-            )}
-            style={{ width: `${Math.min(100, Math.max(0, done * 100))}%` }}
-          />
-        </div>
-
-        <div className="mt-7 flex items-center justify-center gap-3">
-          <Control
-            label="Reset"
-            onClick={() => send({ action: 'reset' })}
-            icon={<RotateCcw aria-hidden className="size-4" />}
-          />
-
-          <button
-            type="button"
-            onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })}
-            aria-label={snapshot.running ? 'Pause' : 'Start'}
-            className="grid size-16 place-items-center rounded-full bg-[var(--study-accent)] text-[var(--study-on-accent)] outline-none transition-transform duration-200 hover:scale-[1.04]"
-          >
-            {snapshot.running ? (
-              <Pause aria-hidden className="size-6 fill-current" />
-            ) : (
-              <Play aria-hidden className="size-6 translate-x-0.5 fill-current" />
-            )}
-          </button>
-
-          <Control
-            label={`Skip to ${PHASE_LABEL[snapshot.next].toLowerCase()}`}
-            onClick={() => send({ action: 'skip' })}
-            icon={<SkipForward aria-hidden className="size-4" />}
-          />
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-          {PRESETS.map((preset) => {
-            const active = snapshot.durations.focus === preset.durations.focus
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => send({ action: 'configure', durations: preset.durations })}
-                aria-pressed={active}
-                className={cn(
-                  'rounded-full border px-3.5 py-1.5 text-[0.76rem] outline-none transition-colors duration-300',
-                  '',
-                  active
-                    ? 'border-[var(--study-line-strong)] bg-[var(--study-card-strong)] text-[var(--study-text)]'
-                    : 'border-[var(--study-line)] bg-[var(--study-card)] text-[var(--study-soft)] hover:text-[var(--study-text)]',
-                )}
-              >
-                {preset.label}
-              </button>
-            )
-          })}
-        </div>
-
-        {snapshot.by && (
-          <p className="mt-5 text-[0.74rem] text-[var(--study-faint)]">
-            {snapshot.by.name} {verb(snapshot.by.action)}
-          </p>
-        )}
+    <div data-lenis-prevent className="flex h-full flex-col justify-center overflow-y-auto pb-10">
+      <p className="text-[1.3rem] font-medium">{finished ? `${PHASE[snapshot.phase]}, done. Next: ${PHASE[snapshot.next].toLowerCase()}.` : PHASE[snapshot.phase]}</p>
+      {/* Not a live region: reading every second aloud would be unusable. */}
+      <p className="title tabular-nums text-[clamp(6rem,27vw,22rem)] leading-[0.86]" aria-live="off">{clock(left)}</p>
+      <div aria-hidden className="mt-7 h-2 max-w-4xl bg-line"><div className={cn('h-full origin-left transition-transform duration-1000 ease-linear', snapshot.phase === 'focus' ? 'bg-vermilion' : 'bg-sage')} style={{ transform: `scaleX(${total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 0})` }} /></div>
+      <div className="mt-7 flex flex-wrap items-center gap-2.5">
+        <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} className="btn btn-blue min-h-14 px-8 text-[1.1rem]">{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}{snapshot.running ? 'Pause' : 'Start for everyone'}</button>
+        <button type="button" onClick={() => send({ action: 'skip' })} className="btn min-h-14"><SkipForward aria-hidden className="size-5" /> {snapshot.next === 'focus' ? 'Back to it' : 'Take the break'}</button>
+        <button type="button" onClick={() => send({ action: 'reset' })} className="btn btn-quiet min-h-14"><RotateCcw aria-hidden className="size-5" /> Reset</button>
       </div>
+      <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="How long">
+        {LENGTHS.map((length) => <button key={length.label} type="button" onClick={() => send({ action: 'configure', durations: length.durations })} aria-pressed={snapshot.durations.focus === length.durations.focus} className="choice">{length.label}</button>)}
+      </div>
+      <p className="mt-6 text-mist">{[snapshot.completed > 0 && `${snapshot.completed} ${snapshot.completed === 1 ? 'sitting' : 'sittings'} done so far`, snapshot.by && `${snapshot.by.name} ${verb(snapshot.by.action)}`].filter(Boolean).join('. ')}</p>
     </div>
   )
 }
@@ -185,26 +91,4 @@ function verb(action: string) {
     default:
       return 'opened it'
   }
-}
-
-function Control({
-  label,
-  onClick,
-  icon,
-}: {
-  label: string
-  onClick: () => void
-  icon: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="grid size-11 place-items-center rounded-full border border-[var(--study-line)] bg-[var(--study-card)] text-[var(--study-soft)] outline-none transition-colors hover:bg-[var(--study-card-strong)] hover:text-[var(--study-text)]"
-    >
-      {icon}
-    </button>
-  )
 }

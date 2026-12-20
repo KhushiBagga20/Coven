@@ -1,15 +1,15 @@
 import { useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, Matrix4, MeshToonMaterial, RepeatWrapping, SRGBColorSpace, Vector3, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, Matrix4, Vector3, type Group } from 'three'
 
-import { Lamp } from '@/features/avatar/Folk'
-import { pawn } from '@/features/avatar/parts/Clothes'
-import { toon } from '@/features/avatar/parts/materials'
+import { pawn } from '@/features/avatar/figure/figure'
+import { INKS } from '@/features/print/inks'
+import { ink } from '@/features/print/shader'
 import { CHECKS_ALONG, HALF_THICK, HALF_WIDTH, ribbon, section } from './math'
 import type { MobiusColours } from './palette'
 
-const ALONG = 260
-const ROUND = 40
+const ALONG = 300
+const ROUND = 44
 
 /** The ribbon as a closed skin. Both ends are kept, so the checks can meet. */
 function buildStrip() {
@@ -23,14 +23,14 @@ function buildStrip() {
   for (let i = 0; i <= ALONG; i += 1) {
     for (let k = 0; k <= ROUND; k += 1, at += 1) {
       const [u, v] = [i / ALONG, k / ROUND]
-      const p = point(u, v)
-      p.toArray(position, at * 3)
+      point(u, v).toArray(position, at * 3)
       /* Measured off the surface itself, so shading is continuous over the join. */
       const along = point(u + 0.0008, v).sub(point(u - 0.0008, v))
       const around = point(u, v + 0.004).sub(point(u, v - 0.004))
       around.cross(along).normalize().toArray(normal, at * 3)
-      uv[at * 2] = u * CHECKS_ALONG * 0.5
-      uv[at * 2 + 1] = section(v)[0] / HALF_WIDTH / 2 + 0.5
+      uv[at * 2] = u * CHECKS_ALONG
+      /* Half a check out, so the line between the two rows runs down the middle. */
+      uv[at * 2 + 1] = section(v)[0] / HALF_WIDTH + 0.5
       if (i < ALONG && k < ROUND) {
         const [a, b, c, d] = [at, at + 1, at + ROUND + 1, at + ROUND + 2]
         index.push(a, b, c, b, d, c)
@@ -46,43 +46,23 @@ function buildStrip() {
 }
 
 let strip: BufferGeometry | null = null
-
-function boardTexture(colours: MobiusColours) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = colours.a
-  ctx.fillRect(0, 0, 128, 128)
-  ctx.fillStyle = colours.b
-  ctx.fillRect(0, 0, 64, 64)
-  ctx.fillRect(64, 64, 64, 64)
-  const texture = new CanvasTexture(canvas)
-  texture.wrapS = RepeatWrapping
-  texture.wrapT = RepeatWrapping
-  texture.minFilter = LinearFilter
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
-
-const LAP = 15
+const LAP = 18
 
 function Strip({ colours, still }: { colours: MobiusColours; still: boolean }) {
   const turn = useRef<Group>(null)
   const walker = useRef<Group>(null)
-  const texture = useMemo(() => boardTexture(colours), [colours])
-  const material = useMemo(() => new MeshToonMaterial({ map: texture, gradientMap: toon(colours.a).gradientMap }), [texture, colours])
+  const material = useMemo(() => {
+    const own = ink(colours.a, { second: colours.b, shade: colours.aShade, pattern: 'check', contour: 2, line: INKS.ink, edge: 0.02 }).clone()
+    own.uniforms.uShift!.value = [0, 0]
+    return own
+  }, [colours])
   strip ??= buildStrip()
   const frame = useMemo(() => ({ m: new Matrix4(), x: new Vector3(), y: new Vector3(), z: new Vector3(), p: new Vector3() }), [])
 
   useFrame(() => {
     const time = still ? 1.3 : performance.now() / 1000
-    if (turn.current) {
-      turn.current.rotation.y = -time * 0.42
-      turn.current.position.y = still ? 0 : Math.sin(time * 1.3) * 0.03
-    }
-    texture.offset.x = still ? 0 : -time * 0.16
+    if (turn.current) turn.current.rotation.y = -time * 0.36
+    material.uniforms.uShift!.value[0] = still ? 0 : -time * 0.28
 
     /*
      * A pawn walking the strip. It only ever goes forward and never crosses an
@@ -104,10 +84,10 @@ function Strip({ colours, still }: { colours: MobiusColours; still: boolean }) {
 
   return (
     <group rotation={[0.62, 0, 0]}>
-      <group ref={turn}>
-        <mesh geometry={strip} material={material} castShadow receiveShadow dispose={null} />
-        <group ref={walker} dispose={null}>
-          <mesh geometry={pawn} material={toon(colours.pawn)} scale={0.36} castShadow />
+      <group ref={turn} dispose={null}>
+        <mesh geometry={strip} material={material} />
+        <group ref={walker}>
+          <mesh geometry={pawn} material={ink(colours.pawn, { contour: 1.6 })} scale={0.36} />
         </group>
       </group>
     </group>
@@ -116,17 +96,7 @@ function Strip({ colours, still }: { colours: MobiusColours; still: boolean }) {
 
 export default function MobiusScene({ colours, still = false, onReady }: { colours: MobiusColours; still?: boolean; onReady?: () => void }) {
   return (
-    <Canvas
-      flat
-      shadows="basic"
-      dpr={[1, 2]}
-      camera={{ position: [0, 0, 6.3], fov: 27 }}
-      frameloop={still ? 'demand' : 'always'}
-      gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
-      onCreated={() => onReady?.()}
-      style={{ background: 'transparent' }}
-    >
-      <Lamp shadow reach={2} />
+    <Canvas flat dpr={[1, 2]} camera={{ position: [0, 0, 6.3], fov: 27 }} frameloop={still ? 'demand' : 'always'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} onCreated={() => onReady?.()} style={{ background: 'transparent' }}>
       <Strip colours={colours} still={still} />
     </Canvas>
   )

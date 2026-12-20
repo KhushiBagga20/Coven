@@ -234,7 +234,7 @@ export function FilePlayer({
         return
       }
 
-      onErrorRef.current("That video couldn't be played — the stream may still be publishing.")
+      onErrorRef.current("That video couldn't be played. The stream may still be publishing.")
       hls.destroy()
     })
 
@@ -420,7 +420,7 @@ export function FilePlayer({
            two different messages onto the screen. */
         if (isHls(src) && video.current && !playsHlsNatively(video.current)) return
         onErrorRef.current(
-          "That file couldn't be played. It needs to be a direct video URL the browser can fetch — and the host has to allow it.",
+          "That file couldn't be played. It needs to be a direct video URL the browser can fetch, and the host has to allow it.",
         )
       }}
     >

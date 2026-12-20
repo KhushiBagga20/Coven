@@ -16,28 +16,28 @@ function texture(kind: 'wood' | 'floor') {
   const c = canvas.getContext('2d')!
   let seed = 29
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
-  c.fillStyle = kind === 'wood' ? '#956338' : '#b9b6a3'
+  c.fillStyle = kind === 'wood' ? '#d9972f' : '#a3c8dc'
   c.fillRect(0, 0, 512, 512)
   if (kind === 'wood') {
     for (let i = 0; i < 1800; i++) {
       const x = random() * 512, y = random() * 512
-      c.strokeStyle = random() > 0.5 ? `rgba(75,39,14,${random() * 0.12})` : `rgba(255,225,163,${random() * 0.22})`
+      c.strokeStyle = random() > 0.5 ? `rgba(120,72,10,${random() * 0.13})` : `rgba(255,236,190,${random() * 0.2})`
       c.lineWidth = random() * 1.2
       c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + 4, y + 60, x - 3, y + 120, x + 1, y + 220); c.stroke()
     }
-    c.strokeStyle = '#805a3470'; c.lineWidth = 1
+    c.strokeStyle = '#8a5a0670'; c.lineWidth = 1
     for (const x of [128, 340]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 1, 512); c.stroke() }
     c.strokeStyle = '#e4bb7b70'
     for (let i = 0; i < 45; i++) {
       const x = random() * 500, y = random() * 500
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + random() * 16 - 8, y + random() * 30); c.stroke()
     }
-    c.strokeStyle = '#78522a55'; c.lineWidth = 2
+    c.strokeStyle = '#8a5a0655'; c.lineWidth = 2
     c.beginPath(); c.ellipse(370, 120, 19, 22, 0.3, 0, Math.PI * 2); c.stroke()
     c.font = '12px monospace'; c.fillStyle = '#69503865'; c.save(); c.translate(35, 390); c.rotate(-Math.PI / 2); c.fillText('LAST BENCH / COVEN', 0, 0); c.restore()
     c.font = '18px serif'; c.fillStyle = '#e1bb7a70'; c.fillText('A + B', 400, 430)
   } else {
-    c.strokeStyle = '#6b6b5e'; c.lineWidth = 4
+    c.strokeStyle = '#7fabc3'; c.lineWidth = 4
     for (let x = 0; x <= 512; x += 128) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); c.beginPath(); c.moveTo(0, x); c.lineTo(512, x); c.stroke() }
   }
   const map = new CanvasTexture(canvas)
@@ -51,11 +51,11 @@ function Desk({ x = 0, z = 0, main = false }: { x?: number; z?: number; main?: b
   useEffect(() => () => wood.dispose(), [wood])
   return <group position={[x, 0, z]}>
     <mesh position={[0, -0.017, 0]} castShadow receiveShadow><boxGeometry args={[DESK.width, 0.034, DESK.depth]} /><meshStandardMaterial map={wood} roughness={0.87} /></mesh>
-    {[-1, 1].flatMap(a => [-1, 1].map(b => <mesh key={`${a}${b}`} position={[a * 0.19, -0.23, b * 0.29]} rotation={[0, 0, a * 0.07]} castShadow><boxGeometry args={[0.025, 0.43, 0.025]} /><meshStandardMaterial color="#292c28" roughness={0.55} metalness={0.5} /></mesh>))}
-    <mesh position={[0, -0.13, -0.28]}><boxGeometry args={[0.41, 0.045, 0.025]} /><meshStandardMaterial color="#30352c" /></mesh>
+    {[-1, 1].flatMap(a => [-1, 1].map(b => <mesh key={`${a}${b}`} position={[a * 0.19, -0.23, b * 0.29]} rotation={[0, 0, a * 0.07]} castShadow><boxGeometry args={[0.025, 0.43, 0.025]} /><meshStandardMaterial color="#16130f" roughness={0.55} metalness={0.5} /></mesh>))}
+    <mesh position={[0, -0.13, -0.28]}><boxGeometry args={[0.41, 0.045, 0.025]} /><meshStandardMaterial color="#16130f" /></mesh>
     {!main && <group position={[0.12, -0.16, 0.37]} rotation={[0.12, 0.08, -0.08]}>
-      <mesh castShadow><boxGeometry args={[0.14, 0.21, 0.07]} /><meshStandardMaterial color={x > 0 ? '#374359' : '#6d3a30'} roughness={1} /></mesh>
-      <mesh position={[0, -0.025, 0.045]}><boxGeometry args={[0.11, 0.09, 0.025]} /><meshStandardMaterial color={x > 0 ? '#2c3546' : '#562c27'} /></mesh>
+      <mesh castShadow><boxGeometry args={[0.14, 0.21, 0.07]} /><meshStandardMaterial color={x > 0 ? '#2331d6' : '#e4452a'} roughness={1} /></mesh>
+      <mesh position={[0, -0.025, 0.045]}><boxGeometry args={[0.11, 0.09, 0.025]} /><meshStandardMaterial color={x > 0 ? '#161f9a' : '#b8301b'} /></mesh>
     </group>}
   </group>
 }
@@ -151,12 +151,12 @@ function Scene({ snapshot, seat, viewSeat, enabled, dragEnabled = true, aim, onA
   }, [onAim])
   return <>
     <CameraFit seat={viewSeat ?? seat} />
-    <color attach="background" args={['#777d65']} />
-    <hemisphereLight args={['#fff0cf', '#353e31', 1.8]} />
+    <color attach="background" args={['#8fb9d0']} />
+    <hemisphereLight args={['#fffaf0', '#6c8798', 2.1]} />
     <directionalLight position={[-0.8, 1.7, 0.4]} intensity={2} color="#fff0d1" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-1.5} shadow-camera-right={1.5} shadow-camera-top={1.5} shadow-camera-bottom={-1.5} shadow-bias={-0.0003} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.45, 0]} receiveShadow><planeGeometry args={[4, 4]} /><meshStandardMaterial map={floor} roughness={1} /></mesh>
     <Desk main /><Desk x={-0.83} z={-0.35} /><Desk x={0.83} z={-0.35} />
-    <mesh position={[0, -0.31, 0.52]} castShadow><boxGeometry args={[0.33, 0.025, 0.23]} /><meshStandardMaterial color="#805632" /></mesh>
+    <mesh position={[0, -0.31, 0.52]} castShadow><boxGeometry args={[0.33, 0.025, 0.23]} /><meshStandardMaterial color="#16130f" /></mesh>
     {[0, 1].map(i => <PenModel key={i} index={i} positions={positions} style={snapshot.styles[i]!} />)}
     <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.025, 0.027, 48]} /><meshBasicMaterial color="#f9e3a5" transparent opacity={0.8} /></mesh>
     <group ref={arrow}>

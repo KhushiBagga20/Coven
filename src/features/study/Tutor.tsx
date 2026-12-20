@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
 /** What each button means when it is pressed with nothing typed. */
 const OPENING: Record<studyApi.AssistantMode, string> = {
   explain: 'Explain this.',
-  hint: 'Give me a hint — do not tell me the answer.',
+  hint: 'Give me a hint. Do not tell me the answer.',
   coding: "I'm stuck. Help me think about how to approach this.",
   ask: '',
 }
@@ -202,9 +202,9 @@ export default function Tutor({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--study-line)] px-4 py-3">
         <span className="flex min-w-0 items-center gap-2">
-          <Sparkles aria-hidden className="size-3.5 shrink-0 text-[var(--study-soft)]" />
-          <span className="truncate text-[0.82rem] text-[var(--study-text)]">Tutor</span>
-          <span className="truncate text-[0.72rem] text-[var(--study-faint)]">{subjectName}</span>
+          <Sparkles aria-hidden className="size-4.5 shrink-0 text-[var(--study-soft)]" />
+          <span className="truncate text-[0.95rem] text-[var(--study-text)]">Tutor</span>
+          <span className="truncate text-[0.95rem] text-[var(--study-faint)]">{subjectName}</span>
         </span>
 
         <span className="flex shrink-0 items-center gap-1">
@@ -215,7 +215,7 @@ export default function Tutor({
             title="Clear this conversation"
             className="grid size-8 place-items-center rounded-full text-[var(--study-faint)] outline-none transition-colors hover:bg-[var(--study-card-strong)] hover:text-[var(--study-text)]"
           >
-            <Eraser aria-hidden className="size-3.5" />
+            <Eraser aria-hidden className="size-4.5" />
           </button>
           <button
             type="button"
@@ -223,17 +223,17 @@ export default function Tutor({
             aria-label="Close the tutor"
             className="grid size-8 place-items-center rounded-full text-[var(--study-faint)] outline-none transition-colors hover:bg-[var(--study-card-strong)] hover:text-[var(--study-text)]"
           >
-            <X aria-hidden className="size-3.5" />
+            <X aria-hidden className="size-4.5" />
           </button>
         </span>
       </div>
 
       {focus && (
         <div className="shrink-0 border-b border-[var(--study-line)] px-4 py-2.5">
-          <p className="flex items-center gap-2 text-[0.68rem] uppercase tracking-[0.08em] text-[var(--study-faint)]">
+          <p className="flex items-center gap-2 text-[0.95rem] text-[var(--study-faint)]">
             {MODE_LABEL[mode]}
           </p>
-          <p className="mt-1 truncate text-[0.78rem] text-[var(--study-soft)]" title={focus.title}>
+          <p className="mt-1 truncate text-[0.95rem] text-[var(--study-soft)]" title={focus.title}>
             {focus.title}
           </p>
           <button
@@ -242,7 +242,7 @@ export default function Tutor({
               setFocus(null)
               setMode('ask')
             }}
-            className="mt-1 text-[0.7rem] text-[var(--study-faint)] underline-offset-2 outline-none transition-colors hover:text-[var(--study-soft)] hover:underline"
+            className="mt-1 text-[0.95rem] text-[var(--study-faint)] underline-offset-2 outline-none transition-colors hover:text-[var(--study-soft)] hover:underline"
           >
             Ask about something else
           </button>
@@ -256,10 +256,10 @@ export default function Tutor({
       >
         {messages === null ? (
           <div className="grid place-items-center py-10">
-            <Spinner aria-hidden className="size-4 text-[var(--study-soft)]" />
+            <Spinner aria-hidden className="size-5 text-[var(--study-soft)]" />
           </div>
         ) : messages.length === 0 ? (
-          <p className="px-1 py-6 text-[0.8rem] leading-relaxed text-[var(--study-faint)]">
+          <p className="px-1 py-6 text-[0.95rem] leading-relaxed text-[var(--study-faint)]">
             Ask anything about {subjectName}. Or press <span className="text-[var(--study-soft)]">Explain</span> on
             a passage of notes, <span className="text-[var(--study-soft)]">Hint</span> on a question you are stuck
             on, or <span className="text-[var(--study-soft)]">Help</span> on a problem — it will answer about that
@@ -270,7 +270,7 @@ export default function Tutor({
             row.role === 'user' ? (
               <p
                 key={row.id}
-                className="ml-6 rounded-[0.9rem] rounded-br-sm bg-[var(--study-card-strong)] px-3 py-2 text-[0.82rem] leading-relaxed text-[var(--study-text)]"
+                className="ml-6 rounded-[0.9rem] rounded-br-sm bg-[var(--study-card-strong)] px-3 py-2 text-[0.95rem] leading-relaxed text-[var(--study-text)]"
               >
                 {row.content}
               </p>
@@ -285,7 +285,7 @@ export default function Tutor({
                         if (className?.includes('language-mermaid')) {
                           /* Half a diagram does not parse; draw it once the answer is finished. */
                           if (row.id === streaming) {
-                            return <span className="text-[0.76rem] text-[var(--study-faint)]">Drawing a diagram…</span>
+                            return <span className="text-[0.95rem] text-[var(--study-faint)]">Drawing a diagram…</span>
                           }
                           return <Mermaid chart={text} />
                         }
@@ -301,7 +301,7 @@ export default function Tutor({
                   </ReactMarkdown>
                 </div>
                 {row.grounded && row.sources.length > 0 && (
-                  <p className="mt-1.5 text-[0.68rem] text-[var(--study-faint)]">
+                  <p className="mt-1.5 text-[0.95rem] text-[var(--study-faint)]">
                     from {row.sources.join(', ')}
                   </p>
                 )}
@@ -311,14 +311,14 @@ export default function Tutor({
         )}
 
         {sending && !streaming && (
-          <p className="flex items-center gap-2 text-[0.76rem] text-[var(--study-faint)]">
-            <Spinner aria-hidden className="size-3.5" />
+          <p className="flex items-center gap-2 text-[0.95rem] text-[var(--study-faint)]">
+            <Spinner aria-hidden className="size-4.5" />
             Thinking…
           </p>
         )}
 
         {error && (
-          <p role="alert" className="rounded-[0.9rem] bg-[var(--study-bad-soft)] px-3 py-2 text-[0.76rem] text-[var(--study-bad)]">
+          <p role="alert" className="rounded-[0.9rem] bg-[var(--study-bad-soft)] px-3 py-2 text-[0.95rem] text-[var(--study-bad)]">
             {error}
           </p>
         )}
@@ -347,7 +347,7 @@ export default function Tutor({
             rows={1}
             placeholder={focus ? 'Ask a follow-up…' : 'Ask about this subject…'}
             maxLength={4000}
-            className="max-h-32 min-h-9 flex-1 resize-none rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] px-3 py-2 text-[0.82rem] leading-relaxed text-[var(--study-text)] outline-none placeholder:text-[var(--study-faint)] focus-visible:border-[var(--study-accent)]"
+            className="max-h-32 min-h-9 flex-1 resize-none rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] px-3 py-2 text-[0.95rem] leading-relaxed text-[var(--study-text)] outline-none placeholder:text-[var(--study-faint)] focus-visible:border-[var(--study-accent)]"
           />
           <button
             type="submit"
@@ -358,7 +358,7 @@ export default function Tutor({
               'hover:opacity-90 disabled:opacity-40',
             )}
           >
-            <Send aria-hidden className="size-3.5" />
+            <Send aria-hidden className="size-4.5" />
           </button>
         </div>
       </form>

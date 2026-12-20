@@ -14,25 +14,18 @@ const COUNT_FOR_MS = 1_200
 
 /* ── the round intro ──────────────────────────────────────────────────── */
 
-/** "Round 2 of 5", then 3 · 2 · 1, each number punching in. */
+/** "Round 2 of 5", then 3, 2, 1. */
 export function RoundIntro({ round, of, seconds, label }: { round: number; of: number; seconds: number; label: string }) {
   const n = Math.max(1, Math.min(3, seconds))
   return (
     <div className="geo-countin" role="status" aria-live="polite">
-      <motion.div className="geo-countin-card" initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}>
-        <span className="geo-countin-kicker">{label}</span>
-        <h2>
-          Round <b>{round}</b> <span>of {of}</span>
-        </h2>
-        <div className="geo-countin-count" aria-label={`${n}`}>
-          <AnimatePresence mode="popLayout">
-            <motion.strong key={n} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
-              {n}
-            </motion.strong>
-          </AnimatePresence>
-        </div>
-        <p>Take a good look.</p>
-      </motion.div>
+      <p>{label}</p>
+      <h2 className="title title-xl">Round {round} of {of}</h2>
+      <div className="geo-countin-count" aria-label={`${n}`}>
+        <AnimatePresence mode="popLayout">
+          <motion.strong key={n} className="title" initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>{n}</motion.strong>
+        </AnimatePresence>
+      </div>
     </div>
   )
 }

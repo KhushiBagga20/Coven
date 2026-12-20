@@ -301,7 +301,7 @@ export function MusicProvider({
         return
       }
 
-      setError('That upload will not play here — finding another one…')
+      setError('That upload will not play here. Finding another one')
       musicApi
         .findAlternative(roomId, { title: track.title, artist: track.artist, duration: track.duration }, skip)
         .then((found) => {

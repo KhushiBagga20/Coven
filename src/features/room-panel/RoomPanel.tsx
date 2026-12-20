@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
-import { PanelRightClose } from 'lucide-react'
 
 import { CallSection } from '@/features/room-panel/CallSection'
 import { ChatSection } from '@/features/room-panel/ChatSection'
@@ -9,13 +8,13 @@ import type { useChat } from '@/features/room-panel/useChat'
 import type { useMeshCall } from '@/features/room-panel/useMeshCall'
 
 /** Kept in one place — the hub and the watch stage both inset by exactly this. */
-export const PANEL_WIDTH_REM = 21
+export const PANEL_WIDTH_REM = 23
 /** How narrow it can be dragged: call controls and a chat bubble still fit. */
-export const PANEL_MIN_REM = 16
+export const PANEL_MIN_REM = 18
 
 const clampPanel = (rem: number) => Math.min(PANEL_WIDTH_REM, Math.max(PANEL_MIN_REM, rem))
 
-const EASE = [0.16, 1, 0.3, 1] as const
+const EASE = [0.22, 1, 0.36, 1] as const
 
 /**
  * Call and chat, in one column down the right edge.
@@ -32,7 +31,6 @@ export function RoomPanel({
   onPopOut,
   selfId,
   selfName,
-  onClose,
   width = PANEL_WIDTH_REM,
   onWidthChange,
   owner = false,
@@ -43,7 +41,6 @@ export function RoomPanel({
   onPopOut: (who: string | null) => void
   selfId: string | undefined
   selfName: string
-  onClose: () => void
   /** Current width in rem; it can only be made narrower than the default. */
   width?: number
   /** Present where the panel sits beside the room and resizing makes sense. */
@@ -79,11 +76,8 @@ export function RoomPanel({
 
   return createPortal(
     <motion.aside
-      /* Above the watch stage (135) so it stays usable while watching, below
-         the hub's modal drawers (140), which are meant to take over. */
-      /* A phone gets the whole screen: a sliver of the room left showing at the
-         edge only shows half-cut labels, never anything you could use. */
-      className="fixed inset-y-0 right-0 z-[138] flex flex-col bg-ink max-[30rem]:!w-full"
+      /* Under the bar, over whatever the room is doing. Below the sheets, which are meant to take over. */
+      className="fixed bottom-(--tabs) right-0 top-(--bar) z-[138] flex flex-col bg-deep max-[30rem]:!w-full sm:border-l-[1.5px] sm:border-chalk"
       /* Full width where it has to cover the room, its own column where there
          is space to sit beside it. Matches the breakpoint the hub uses to
          decide whether to inset at all, so the two can never disagree. */
@@ -91,7 +85,7 @@ export function RoomPanel({
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
-      transition={{ duration: 0.45, ease: EASE }}
+      transition={{ duration: 0.32, ease: EASE }}
     >
       {onWidthChange && (
         <div
@@ -102,7 +96,7 @@ export function RoomPanel({
           aria-valuemax={PANEL_WIDTH_REM}
           aria-valuenow={Math.round(width)}
           tabIndex={0}
-          title="Drag to make narrower · double-click to reset"
+          title="Drag to make it narrower. Double-click to reset."
           /* Captured, so the drag keeps following the pointer even across the
              video's iframe, which would otherwise swallow the movement. */
           onPointerDown={(event) => {
@@ -141,18 +135,6 @@ export function RoomPanel({
           />
         </div>
       )}
-      <header className="flex items-center justify-between gap-2 px-5 pb-2 pt-4">
-        <h2 className="font-poster text-[1.6rem] text-butter">Talk</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close panel"
-          className="grid size-11 place-items-center rounded-full text-mist outline-none transition-colors hover:bg-white/10 hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-        >
-          <PanelRightClose aria-hidden className="size-4" />
-        </button>
-      </header>
-
       <CallSection
         call={call}
         selfName={selfName}

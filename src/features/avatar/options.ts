@@ -3,72 +3,72 @@
  *
  * One table drives the whole system: the studio's shelves, the code a
  * character is saved as, the randomiser and the 3D figure all read it. To add
- * a hat, add it to the end of `HATS`, then draw it in `parts/Hats.tsx`. Always
+ * a hat, add it to the end of `HATS`, then draw it in `figure/hats.ts`. Always
  * at the end: a saved character stores positions in these lists.
  */
 
 export type Swatch = { name: string; hex: string }
 
 export const SKINS: Swatch[] = [
-  { name: 'Porcelain', hex: '#f8dcc9' },
-  { name: 'Sand', hex: '#f0c5a4' },
-  { name: 'Honey', hex: '#dda37c' },
-  { name: 'Amber', hex: '#bd7f58' },
-  { name: 'Chestnut', hex: '#93603f' },
-  { name: 'Cocoa', hex: '#6a4130' },
-  { name: 'Periwinkle', hex: '#aab6f2' },
-  { name: 'Sea glass', hex: '#9fd5c3' },
+  { name: 'Porcelain', hex: '#f0cdb0' },
+  { name: 'Sand', hex: '#dfa97f' },
+  { name: 'Honey', hex: '#c98557' },
+  { name: 'Amber', hex: '#a5623a' },
+  { name: 'Chestnut', hex: '#74412a' },
+  { name: 'Cocoa', hex: '#4a281c' },
+  { name: 'Ink', hex: '#1d1814' },
+  { name: 'Ultramarine', hex: '#2331d6' },
 ]
 
 export const HAIR_COLOURS: Swatch[] = [
-  { name: 'Ink', hex: '#232755' },
-  { name: 'Walnut', hex: '#58392f' },
-  { name: 'Toffee', hex: '#9a6543' },
-  { name: 'Wheat', hex: '#ecc982' },
-  { name: 'Silver', hex: '#dcdcec' },
-  { name: 'Cobalt', hex: '#4a62cf' },
-  { name: 'Teal', hex: '#3f9a98' },
-  { name: 'Lilac', hex: '#b9a0e6' },
-  { name: 'Rose', hex: '#ee9dbb' },
-  { name: 'Plum', hex: '#693d86' },
+  { name: 'Ink', hex: '#16130f' },
+  { name: 'Walnut', hex: '#4b2b1c' },
+  { name: 'Chestnut', hex: '#8a4526' },
+  { name: 'Straw', hex: '#e0b25a' },
+  { name: 'Silver', hex: '#d9d2c0' },
+  { name: 'Ultramarine', hex: '#2331d6' },
+  { name: 'Bottle', hex: '#1f5247' },
+  { name: 'Lilac', hex: '#b39be0' },
+  { name: 'Pink', hex: '#ec93ad' },
+  { name: 'Vermilion', hex: '#e4452a' },
 ]
 
 export const EYE_COLOURS: Swatch[] = [
-  { name: 'Ink', hex: '#2b3068' },
-  { name: 'Hazel', hex: '#8a6134' },
-  { name: 'Moss', hex: '#4f8a55' },
-  { name: 'Lagoon', hex: '#2f8d93' },
-  { name: 'Cobalt', hex: '#4a62cf' },
-  { name: 'Violet', hex: '#8a5fc4' },
+  { name: 'Ink', hex: '#16130f' },
+  { name: 'Hazel', hex: '#8a5a24' },
+  { name: 'Moss', hex: '#4d7a3f' },
+  { name: 'Sky', hex: '#4b8fb5' },
+  { name: 'Ultramarine', hex: '#2331d6' },
+  { name: 'Violet', hex: '#7a4fb8' },
 ]
 
 /** One cloth palette for everything worn, so any two things go together. */
 export const CLOTH: Swatch[] = [
-  { name: 'Cobalt', hex: '#4a5fc6' },
-  { name: 'Butter', hex: '#f7dc82' },
-  { name: 'Teal', hex: '#5fb3ad' },
-  { name: 'Lilac', hex: '#cdb9ee' },
-  { name: 'Cream', hex: '#f8f0dd' },
-  { name: 'Ink', hex: '#2a3068' },
-  { name: 'Mint', hex: '#b4e3ca' },
-  { name: 'Plum', hex: '#6b4187' },
-  { name: 'Periwinkle', hex: '#97a4ea' },
-  { name: 'Lagoon', hex: '#236570' },
-  { name: 'Rose', hex: '#eea6c1' },
-  { name: 'Pistachio', hex: '#cfe09d' },
+  { name: 'Ultramarine', hex: '#2331d6' },
+  { name: 'Gold', hex: '#eca62c' },
+  { name: 'Sage', hex: '#a9bb8f' },
+  { name: 'Lilac', hex: '#b39be0' },
+  { name: 'Paper', hex: '#f4ead0' },
+  { name: 'Ink', hex: '#16130f' },
+  { name: 'Sky', hex: '#a3c8dc' },
+  { name: 'Oxblood', hex: '#7c1f2b' },
+  { name: 'Slate', hex: '#5a6478' },
+  { name: 'Bottle', hex: '#1f5247' },
+  { name: 'Pink', hex: '#ec93ad' },
+  { name: 'Vermilion', hex: '#e4452a' },
 ]
 
-export const FACES = ['Round', 'Soft square', 'Egg', 'Wide'] as const
-export const HAIRSTYLES = ['Bald', 'Crop', 'Bob', 'Curls', 'Top bun', 'Space buns', 'Long', 'Swoop', 'Cloud', 'Braids', 'Crest'] as const
-export const EXTRAS = ['Nothing', 'Round glasses', 'Freckles', 'Moustache', 'Star cheek', 'Monocle', 'Eyepatch'] as const
-export const TOPS = ['Tee', 'Striped jumper', 'Checker knit', 'Roll neck', 'Spotted shirt', 'Dungarees', 'Hoodie'] as const
-export const BOTTOMS = ['Trousers', 'Shorts', 'Skirt', 'Wide legs', 'Checkers'] as const
-export const SHOES = ['Sneakers', 'Boots', 'Clogs', 'Slippers'] as const
+export const FACES = ['Oval', 'Square', 'Long', 'Round'] as const
+export const HAIRSTYLES = ['Bald', 'Crop', 'Bob', 'Curls', 'Top bun', 'Space buns', 'Long', 'Swoop', 'Halo', 'Braids', 'Mohawk'] as const
+export const EXTRAS = ['Nothing', 'Round glasses', 'Freckles', 'Moustache', 'Beauty spot', 'Monocle', 'Eyepatch'] as const
+export const TOPS = ['Tee', 'Striped jumper', 'Check knit', 'Roll neck', 'Spotted shirt', 'Dungarees', 'Hoodie'] as const
+export const BOTTOMS = ['Trousers', 'Shorts', 'Skirt', 'Wide legs', 'Checks'] as const
+export const SHOES = ['Plimsolls', 'Boots', 'Brogues', 'Slippers'] as const
 export const OUTERWEAR = ['Nothing', 'Cape', 'Long coat', 'Varsity jacket', 'Poncho'] as const
 export const HATS = ['Nothing', 'Witch hat', 'Beret', 'Crown', 'Beanie', 'Rook', 'Jester', 'Bucket hat', 'Mushroom'] as const
 export const ACCESSORIES = ['Nothing', 'Scarf', 'Medal', 'Satchel', 'Headphones', 'Lucky die', 'Pocket pawn'] as const
 export const EXPRESSIONS = ['Happy', 'Smirk', 'Delighted', 'Sleepy', 'Grumpy', 'Surprised'] as const
-export const POSES = ['Easy', 'Hands on hips', 'Thinking', 'Proud', 'Cross-legged'] as const
+export const POSES = ['Easy', 'Hands on hips', 'Thinking', 'Arms folded', 'Leaning'] as const
 export const IDLES = ['Breathe', 'Sway', 'Bounce', 'Look around'] as const
 export const EMOTES = ['Wave', 'Cheer', 'Dance', 'Shrug', 'Bow'] as const
 

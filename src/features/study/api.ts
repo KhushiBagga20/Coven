@@ -324,7 +324,7 @@ export async function uploadResource(
     error?: string
   }
   if (!response.ok) throw new Error(payload.error ?? 'That upload did not work.')
-  if (!payload.resource) throw new Error('The API did not answer that upload — check the server address.')
+  if (!payload.resource) throw new Error('The API did not answer that upload. Check the server address.')
   return payload.resource
 }
 

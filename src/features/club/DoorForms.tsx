@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
-import { SpaceArt, SPACE_KINDS, spaceLook } from '@/components/coven/SpaceArt'
+import { SPACE_KINDS } from '@/components/coven/kinds'
+import { Print } from '@/components/coven/Print'
 import { MobiusMark } from '@/components/mobius/Mobius'
 import type { RoomVisibility } from '@/features/rooms/api'
 import { VISIBILITY_OPTIONS } from '@/features/rooms/visibility'
@@ -30,20 +31,18 @@ export function JoinForm({ onJoin, className }: { onJoin: (code: string) => Prom
   return (
     <form onSubmit={submit} className={className}>
       <label className="block">
-        <span className="mb-2 block font-semibold">Got a code?</span>
+        <span className="mb-2 block font-semibold">Have a code?</span>
         <span className="flex gap-2">
-          <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="lake-house-1taf" spellCheck={false} autoComplete="off" aria-invalid={!!error} className="field min-w-0 flex-1 font-mono" />
-          <button type="submit" disabled={busy || !code.trim()} className="piece piece-ink shrink-0 rounded-[1.1rem] px-5 font-semibold disabled:opacity-50">
-            {busy ? <MobiusMark label="Joining" /> : 'Join'}
-          </button>
+          <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="lake-house-1taf" spellCheck={false} autoComplete="off" aria-invalid={!!error} className="field min-w-0 flex-1" />
+          <button type="submit" disabled={busy || !code.trim()} className="btn btn-ink shrink-0">{busy ? <MobiusMark label="Joining" /> : 'Join'}</button>
         </span>
       </label>
-      {error && <p role="alert" className="mt-2 text-[0.92rem] font-medium text-rose-deep">{error}</p>}
+      {error && <p role="alert" className="mt-2 font-medium text-signal-bright">{error}</p>}
     </form>
   )
 }
 
-/** Start a space. Choosing a kind chooses its picture, which you see change. */
+/** Start a space. Choosing a kind chooses its print, which changes as you do. */
 export function CreateForm({ onCreate }: { onCreate: (input: { name: string; type: string; visibility: RoomVisibility }) => Promise<unknown> }) {
   const [name, setName] = useState('')
   const [type, setType] = useState('friends')
@@ -65,55 +64,38 @@ export function CreateForm({ onCreate }: { onCreate: (input: { name: string; typ
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-7">
-      <label className="block">
-        <span className="mb-2 block font-semibold">What is it called?</span>
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="The Midnight Table" maxLength={48} required autoFocus className="field !text-[1.15rem]" />
-      </label>
-
-      <fieldset>
-        <legend className="mb-2.5 font-semibold">What kind of space?</legend>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {SPACE_KINDS.map((kind) => {
-            const look = spaceLook(kind.value, kind.value)
-            const on = type === kind.value
-            return (
-              <label key={kind.value} className={cn('tile cursor-pointer !rounded-[1.3rem] transition-transform has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-ink', on ? '-translate-y-1 shadow-[0_0.35rem_0_0_var(--color-ink)]' : 'opacity-80 hover:opacity-100')} style={{ background: look.ground, color: look.type }}>
-                <input type="radio" name="kind" value={kind.value} checked={on} onChange={() => setType(kind.value)} className="sr-only" />
-                <span className="block aspect-[1.15]">
-                  <SpaceArt type={kind.value} id={kind.value} className="size-full" />
-                </span>
-                <span className={cn('block px-3 py-2 text-[0.9rem] font-semibold', on ? 'bg-ink text-chalk' : 'bg-paper text-ink')}>{kind.label}</span>
+    <form onSubmit={submit} className="grid gap-x-9 gap-y-7 sm:grid-cols-[14rem_1fr]">
+      <Print name={`space-${type}-0`} className="hidden aspect-[4/5] self-start sm:block" eager />
+      <div className="flex flex-col gap-7">
+        <label className="block">
+          <span className="mb-2 block font-semibold">Name</span>
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="The Midnight Table" maxLength={48} required autoFocus className="field" />
+        </label>
+        <fieldset>
+          <legend className="mb-2.5 font-semibold">What kind of space?</legend>
+          <div className="flex flex-wrap gap-2">
+            {SPACE_KINDS.map((kind) => (
+              <label key={kind.value} className="choice">
+                <input type="radio" name="kind" value={kind.value} checked={type === kind.value} onChange={() => setType(kind.value)} className="sr-only" />
+                {kind.label}
               </label>
-            )
-          })}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2.5 font-semibold">Who can walk in?</legend>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {VISIBILITY_OPTIONS.map((option) => {
-            const on = visibility === option.value
-            return (
-              <label key={option.value} className={cn('flex cursor-pointer items-start gap-3 rounded-[1.3rem] p-4 transition-colors has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-ink', on ? 'bg-ink text-chalk' : 'bg-cream hover:bg-cream-deep')}>
-                <input type="radio" name="visibility" value={option.value} checked={on} onChange={() => setVisibility(option.value)} className="sr-only" />
-                <option.icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-                <span>
-                  <span className="block font-semibold">{option.label}</span>
-                  <span className={cn('mt-0.5 block text-[0.88rem] leading-snug', on ? 'text-mist' : 'text-ink-soft')}>{option.hint}</span>
-                </span>
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
-
-      {error && <p role="alert" className="font-medium text-rose-deep">{error}</p>}
-      <button type="submit" disabled={busy || !name.trim()} className="piece piece-butter flex min-h-14 items-center justify-center gap-3 rounded-[1.4rem] px-8 text-[1.1rem] font-semibold disabled:opacity-50">
-        {busy && <MobiusMark />}
-        {busy ? 'Building it…' : 'Open the door'}
-      </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-1 font-semibold">Who can come in?</legend>
+          {VISIBILITY_OPTIONS.map((option) => (
+            <label key={option.value} className={cn('flex cursor-pointer items-start gap-3 py-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-signal', option.value === 'open' && 'hair')}>
+              <input type="radio" name="visibility" value={option.value} checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-ultra" />
+              <span><span className="block font-semibold">{option.label}</span><span className="block text-mist">{option.hint}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        {error && <p role="alert" className="font-medium text-signal-bright">{error}</p>}
+        <button type="submit" disabled={busy || !name.trim()} className="btn btn-blue min-h-14 text-[1.1rem]">
+          {busy && <MobiusMark />} {busy ? 'Making it' : 'Make this space'}
+        </button>
+      </div>
     </form>
   )
 }

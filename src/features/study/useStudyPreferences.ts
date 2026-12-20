@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-const BASE_KEY = 'syncroom.study.preferences'
+const BASE_KEY = 'coven.study.preferences'
 
 /**
  * How this person likes the Study tab to look.
@@ -26,7 +26,7 @@ export type StudyPreferences = {
   roomy: boolean
 }
 
-const DEFAULTS: StudyPreferences = { theme: 'system', accent: 'crimson', roomy: false }
+const DEFAULTS: StudyPreferences = { theme: 'light', accent: 'crimson', roomy: false }
 
 function read(userId?: string): StudyPreferences {
   try {

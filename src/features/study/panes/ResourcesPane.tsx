@@ -110,12 +110,12 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
           type="button"
           onClick={() => picker.current?.click()}
           disabled={uploading}
-          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--study-accent)] px-4 text-[0.82rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--study-accent)] px-4 text-[0.95rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           {uploading ? (
-            <Loop aria-hidden className="size-4" />
+            <Loop aria-hidden className="size-5" />
           ) : (
-            <Upload aria-hidden className="size-4" />
+            <Upload aria-hidden className="size-5" />
           )}
           {uploading ? 'Uploading…' : 'Add a document'}
         </button>
@@ -166,7 +166,7 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
         ) : rows.length === 0 ? (
           <Blank
             title="Nothing here yet"
-            body="Drop a file in, or use the button above. PDFs, Word, PowerPoint, slides, spreadsheets, EPUB and plain text all get read. A course handout first — everything else is written from what it says the course covers."
+            body="Drop a file in, or use the button above. PDFs, Word, PowerPoint, slides, spreadsheets, EPUB and plain text all get read. A course handout first: everything else is written from what it says the course covers."
           />
         ) : (
           <ul className="divide-y divide-[var(--study-line)]">
@@ -215,11 +215,11 @@ function Row({
 }) {
   return (
     <li className="flex items-start gap-3 px-3 py-3">
-      <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--study-faint)]" />
+      <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--study-faint)]" />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.85rem] text-[var(--study-text)]">{row.title}</p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-[var(--study-faint)]">
+        <p className="truncate text-[1rem] text-[var(--study-text)]">{row.title}</p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] text-[var(--study-faint)]">
           <span>{bytes(row.bytes)}</span>
           <span aria-hidden>·</span>
           <Status row={row} />
@@ -230,7 +230,7 @@ function Row({
             </>
           )}
         </p>
-        {row.error && <p className="mt-1.5 text-[0.74rem] leading-relaxed text-[var(--study-soft)]">{row.error}</p>}
+        {row.error && <p className="mt-1.5 text-[0.95rem] leading-relaxed text-[var(--study-soft)]">{row.error}</p>}
       </div>
 
       <span className="flex shrink-0 items-center gap-1">
@@ -239,21 +239,21 @@ function Row({
             label={isSyllabus ? 'Read it again' : 'Read as syllabus'}
             onClick={onRead}
             busy={reading}
-            icon={<ScrollText aria-hidden className="size-3.5" />}
+            icon={<ScrollText aria-hidden className="size-4.5" />}
           />
         )}
         {row.status === 'failed' && (
           <Action
             label="Try again"
             onClick={onRetry}
-            icon={<RotateCcw aria-hidden className="size-3.5" />}
+            icon={<RotateCcw aria-hidden className="size-4.5" />}
           />
         )}
         <Action
           label="Remove"
           onClick={onDelete}
           danger
-          icon={<Trash2 aria-hidden className="size-3.5" />}
+          icon={<Trash2 aria-hidden className="size-4.5" />}
         />
       </span>
     </li>
@@ -264,7 +264,7 @@ function Status({ row }: { row: studyApi.StudyResource }) {
   if (row.status === 'ready') {
     return (
       <span className="inline-flex items-center gap-1 text-[var(--study-soft)]">
-        <CheckCircle2 aria-hidden className="size-3" />
+        <CheckCircle2 aria-hidden className="size-4.5" />
         searchable · {row.chunkCount} passages
       </span>
     )
@@ -272,14 +272,14 @@ function Status({ row }: { row: studyApi.StudyResource }) {
   if (row.status === 'failed') {
     return (
       <span className="inline-flex items-center gap-1 text-[var(--study-bad)]">
-        <AlertCircle aria-hidden className="size-3" />
+        <AlertCircle aria-hidden className="size-4.5" />
         could not be read
       </span>
     )
   }
   return (
     <span className="inline-flex items-center gap-1 text-[var(--study-soft)]">
-      <Loop aria-hidden className="size-3" />
+      <Loop aria-hidden className="size-4.5" />
       reading…
     </span>
   )
@@ -311,7 +311,7 @@ function Action({
         danger ? 'hover:bg-[var(--study-bad-soft)] hover:text-[var(--study-bad)]' : 'hover:bg-[var(--study-card-strong)] hover:text-[var(--study-text)]',
       )}
     >
-      {busy ? <Loop aria-hidden className="size-3.5" /> : icon}
+      {busy ? <Loop aria-hidden className="size-4.5" /> : icon}
     </button>
   )
 }
@@ -326,25 +326,25 @@ function Action({
 function Outline({ syllabus }: { syllabus: studyApi.Syllabus }) {
   return (
     <div className="mb-4 rounded-[0.9rem] border border-[var(--study-line)] bg-[var(--study-card)] p-4">
-      <p className="font-display text-[0.95rem] font-semibold text-[var(--study-text)]">{syllabus.title}</p>
-      <p className="mt-1 text-[0.76rem] text-[var(--study-faint)]">
-        Read from the handout — every generated question and note is written against this.
+      <p className="title text-[1rem] text-[var(--study-text)]">{syllabus.title}</p>
+      <p className="mt-1 text-[0.95rem] text-[var(--study-faint)]">
+        Read from the handout. Every generated question and note is written against this.
       </p>
 
       <ol className="mt-4 space-y-3">
         {syllabus.units.map((unit, index) => (
           <li key={`${unit.name}-${index}`}>
             <p className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[0.84rem] text-[var(--study-text)]">{unit.name}</span>
+              <span className="text-[0.95rem] text-[var(--study-text)]">{unit.name}</span>
               {unit.weightage != null && (
-                <span className="text-[0.72rem] text-[var(--study-faint)]">{unit.weightage}%</span>
+                <span className="text-[0.95rem] text-[var(--study-faint)]">{unit.weightage}%</span>
               )}
               {unit.lectures != null && (
-                <span className="text-[0.72rem] text-[var(--study-faint)]">{unit.lectures} lectures</span>
+                <span className="text-[0.95rem] text-[var(--study-faint)]">{unit.lectures} lectures</span>
               )}
             </p>
             {unit.topics.length > 0 && (
-              <p className="mt-1 text-[0.76rem] leading-relaxed text-[var(--study-soft)]">
+              <p className="mt-1 text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
                 {unit.topics.join(' · ')}
               </p>
             )}
@@ -354,12 +354,12 @@ function Outline({ syllabus }: { syllabus: studyApi.Syllabus }) {
 
       {syllabus.outcomes.length > 0 && (
         <details className="mt-4">
-          <summary className="cursor-pointer text-[0.76rem] text-[var(--study-faint)] outline-none transition-colors hover:text-[var(--study-soft)]">
+          <summary className="cursor-pointer text-[0.95rem] text-[var(--study-faint)] outline-none transition-colors hover:text-[var(--study-soft)]">
             {syllabus.outcomes.length} stated outcomes
           </summary>
           <ul className="mt-2 space-y-1.5">
             {syllabus.outcomes.map((outcome, index) => (
-              <li key={index} className="text-[0.76rem] leading-relaxed text-[var(--study-soft)]">
+              <li key={index} className="text-[0.95rem] leading-relaxed text-[var(--study-soft)]">
                 {outcome}
               </li>
             ))}

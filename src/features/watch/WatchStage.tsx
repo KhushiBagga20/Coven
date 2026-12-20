@@ -1,14 +1,12 @@
 import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Clapperboard, FolderOpen, ListVideo, MessagesSquare, MonitorPlay, Play, Search, VolumeX, WifiOff, X } from 'lucide-react'
+import { ArrowLeft, VolumeX } from 'lucide-react'
 
 import * as watchApi from '@/features/watch/api'
 import { ExternalBeacon } from '@/features/watch/players/ExternalBeacon'
 import { FilePlayer } from '@/features/watch/players/FilePlayer'
 import { YouTubePlayer } from '@/features/watch/players/YouTubePlayer'
-import { WatchBrowser, type WatchSection } from '@/features/watch/WatchBrowser'
+import { WatchBrowser } from '@/features/watch/WatchBrowser'
 import type { AudioTrackInfo, PlayerHandle, QueueItem, SubtitleTrack } from '@/features/watch/types'
 import { useDriftCorrection } from '@/features/sync/useDriftCorrection'
 import { usePlaybackKeeper } from '@/features/sync/usePlaybackKeeper'
@@ -24,26 +22,14 @@ import { petCue, setPetWatching, useHoldPetScene, type PetCueKind } from '@/feat
 
 import './watch.css'
 
-const SECTIONS = [
-  { id: 'library', label: 'Library', icon: FolderOpen },
-  { id: 'search', label: 'Search', icon: Search },
-  { id: 'streaming', label: 'Streaming', icon: MonitorPlay },
-  { id: 'queue', label: 'Up next', icon: ListVideo },
-] satisfies { id: WatchSection; label: string; icon: typeof Search }[]
-
-const EASE = [0.16, 1, 0.3, 1] as const
-
 /** Last language someone on this device picked, so the next film opens in it. */
 const AUDIO_LANGUAGE_KEY = 'syncroom.audioLanguage'
 
 /**
- * The watch stage.
+ * Watch: a page for choosing, and a dark room for watching.
  *
- * Takes the whole screen rather than sitting in a card: this is the flagship
- * activity, and a synced player in a modal reads as a preview of one.
- *
- * Portalled to the body for the same reason the hub's drawer is — the hub's
- * fade leaves a `will-change` that would trap this under the fixed header.
+ * The film keeps playing behind the choosing, so picking what's next never
+ * stops what's on.
  */
 /** What the pet makes of each reaction over a film. */
 const PET_REACTS: Record<string, PetCueKind> = {
@@ -53,24 +39,12 @@ const PET_REACTS: Record<string, PetCueKind> = {
 export function WatchStage({
   roomId,
   selfId,
-  onClose,
   insetRight = 0,
-  panelOpen = false,
-  onTogglePanel,
-  unread = 0,
-  origin,
 }: {
   roomId: string
   selfId: string | undefined
-  onClose: () => void
   /** Rem the room panel occupies, so the player is never hidden behind it. */
   insetRight?: number
-  panelOpen?: boolean
-  /** The stage covers the hub's rails, so chat needs a door in from here. */
-  onTogglePanel?: () => void
-  unread?: number
-  /** The control this opened from, so the reveal starts there. */
-  origin?: DOMRect | null
 }) {
   const { snapshot, queue, setQueue, connected, clockReady, targetPosition, send } = useWatchSession(
     roomId,
@@ -85,9 +59,7 @@ export function WatchStage({
   snapshotRef.current = snapshot
   const handleRef = useRef(handle)
   handleRef.current = handle
-  const [section, setSection] = useState<WatchSection>('library')
   const [browsing, setBrowsing] = useState(false)
-  const navigation = useRef<HTMLElement>(null)
   const playerTitle = useRef<HTMLHeadingElement>(null)
   const focusPlayer = useRef(false)
   const [canSearch, setCanSearch] = useState(false)
@@ -117,21 +89,11 @@ export function WatchStage({
   const item = snapshot?.item ?? null
   const showPlayer = !!item && !browsing
 
-  function openSection(next: WatchSection) {
+  /* Back to the page of things to watch. Fullscreen would hide it, so leave that first. */
+  const browse = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
     focusPlayer.current = false
-    setSection(next)
     setBrowsing(true)
-  }
-
-  function returnToLibrary() {
-    openSection('library')
-    navigation.current?.querySelector<HTMLButtonElement>('[data-section="library"]')?.focus()
-  }
-
-  function browseFromContent(next: WatchSection) {
-    openSection(next)
-    navigation.current?.querySelector<HTMLButtonElement>(`[data-section="${next}"]`)?.focus()
   }
 
   const showPlayingItem = useCallback(() => {
@@ -559,87 +521,42 @@ export function WatchStage({
     send('watch:ended', { seq: snapshot.seq })
   }, [send, snapshot])
 
-  const revealX = origin ? `${Math.round(origin.left + origin.width / 2)}px` : '50%'
-  const revealY = origin ? `${Math.round(origin.top + origin.height / 2)}px` : '50%'
   const visibleChrome = !isFullscreen || !snapshot?.playing || chromeVisible
-  const currentIndex = queue.findIndex((entry) => entry.id === item?.id)
-  const next = queue[currentIndex + 1]
-  const status = !connected ? 'Reconnecting…' : !snapshot ? 'Syncing…' :
-    snapshot.viewers.length ? `${snapshot.viewers.length} watching` : null
+  const next = queue[queue.findIndex((entry) => entry.id === item?.id) + 1]
 
-  return createPortal(
-    <motion.div
-      className="watch-stage"
-      style={{
-        paddingRight: `${insetRight}rem`,
-        ['--reveal-x' as string]: revealX,
-        ['--reveal-y' as string]: revealY,
-      }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: EASE }}
+  return (
+    <div
+      className="stage"
+      style={{ paddingRight: `${insetRight}rem` }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !showPlayer || isFullscreen ||
           (event.target instanceof Element && event.target.closest('input, [role="dialog"]'))) return
-        returnToLibrary()
+        browse()
       }}
     >
-      <header className="watch-header">
-        <div className="watch-brand"><span><Clapperboard aria-hidden /></span>Watch</div>
-        <nav ref={navigation} className="watch-nav" aria-label="Watch navigation">
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
-            <button key={id} data-section={id} type="button"
-              aria-current={!showPlayer && section === id ? 'page' : undefined}
-              onClick={() => openSection(id)}>
-              <Icon aria-hidden /> <span>{label}</span>
-              {id === 'queue' && queue.length > 0 && <small>{queue.length}</small>}
-            </button>
-          ))}
-        </nav>
-        <div className="watch-header-actions">
-          {status && <p className="watch-room-status" role="status">
-            {!connected ? <WifiOff aria-hidden /> : !snapshot ? <Spinner aria-hidden /> : <span className="watch-status-dot" />}
-            <span className="watch-status-text">{status}</span>
-          </p>}
-          {!showPlayer && item && (
-            <button type="button" className="watch-secondary watch-resume" aria-label="Open player" onClick={showPlayingItem}>
-              <Play aria-hidden /> <span>Player</span>
-            </button>
-          )}
-          {onTogglePanel && (
-            <button type="button" className="watch-icon watch-chat" onClick={onTogglePanel} aria-label="Chat and call" aria-pressed={panelOpen} title="Chat and call">
-              <MessagesSquare aria-hidden />
-              {unread > 0 && !panelOpen && <small>{unread > 9 ? '9+' : unread}</small>}
-            </button>
-          )}
-          <button type="button" className="watch-icon" onClick={onClose} aria-label="Leave Watch" title="Leave Watch">
-            <X aria-hidden />
-          </button>
-        </div>
-      </header>
-
-      <div className="watch-body">
+      {!connected && <p role="status" className="shrink-0 bg-chalk px-4 py-2 text-center font-semibold text-void">Reconnecting</p>}
+      <div className="relative isolate min-h-0 flex-1">
         <WatchBrowser
           key={roomId}
           roomId={roomId}
-          section={section}
           visible={!showPlayer}
           canSearch={canSearch}
           queue={queue}
           current={item}
           playing={!!snapshot?.playing}
           ready={connected && !!snapshot}
-          onSection={browseFromContent}
           onQueued={onQueued}
           onQueueChange={setQueue}
           onPlayQueued={playNow}
           onResume={showPlayingItem}
         />
 
-        {/* The player keeps its DOM and socket subscription while the catalog is open. */}
-        <section className={cn('watch-theater', !showPlayer && 'watch-theater-away')} inert={!showPlayer} data-lenis-prevent>
+        {/* The player keeps its DOM and socket subscription while you choose. */}
+        <section className={cn('night watch-theater', !showPlayer && 'watch-theater-away')} inert={!showPlayer} data-lenis-prevent>
           <div className="watch-theater-inner">
             <div className="watch-theater-top">
-              <button type="button" className="watch-secondary" onClick={returnToLibrary}><ArrowLeft aria-hidden /> Back to library</button>
+              <button type="button" className="btn btn-small" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> Choose something</button>
+              {item && <h1 ref={playerTitle} tabIndex={-1} className="title title-s min-w-0 flex-1 truncate pb-0.5 outline-none max-sm:order-3 max-sm:basis-full sm:text-[1.6rem]">{item.title}</h1>}
             </div>
             <div
               ref={stageRef}
@@ -685,15 +602,15 @@ export function WatchStage({
                   <div className="watch-preparing" role="status">
                     <Spinner aria-hidden />
                     <strong>Getting this ready</strong>
-                    <p>It is being prepared so it plays smoothly for everyone. A short clip takes a minute; a full film can take longer.</p>
-                    <button type="button" className="watch-secondary" onClick={() => send('watch:control', { action: 'release' })}>
-                      Play the original now
+                    <p>So it plays smoothly for everyone. A clip takes a minute, a whole film longer.</p>
+                    <button type="button" className="btn btn-small" onClick={() => send('watch:control', { action: 'release' })}>
+                      Play it as it is
                     </button>
                   </div>
                 )}
                 {embeddable && !error && !item?.preparing && (buffering || snapshot?.playing && !handle) && (
                   <div className="watch-player-message watch-player-center" role="status">
-                    <span><Spinner aria-hidden /> {handle ? 'Buffering…' : 'Loading video…'}</span>
+                    <span><Spinner aria-hidden /> {handle ? 'Catching up' : 'Loading'}</span>
                   </div>
                 )}
                 {keeper.soundHeld && snapshot?.playing && !error && (
@@ -705,7 +622,7 @@ export function WatchStage({
                   <div className="watch-player-message watch-player-center" role="alert"><span>{error}</span></div>
                 )}
                 {isFullscreen && (
-                  <button type="button" className="watch-secondary watch-fullscreen-back" onClick={returnToLibrary}><ArrowLeft aria-hidden /> Back to library</button>
+                  <button type="button" className="btn btn-small watch-fullscreen-back" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> Choose something</button>
                 )}
               </div>
 
@@ -754,30 +671,19 @@ export function WatchStage({
                       id: m.id,
                       position: m.position,
                       emoji: m.emoji,
-                      label: `${m.emoji} ${clock(m.position)}${m.note ? ` — ${m.note}` : ''} (${m.createdBy.name})`,
+                      label: `${m.emoji} ${clock(m.position)}${m.note ? `, ${m.note}` : ''} (${m.createdBy.name})`,
                     }))}
                   />
                 </div>
               )}
             </div>
-            {item && (
-              <div className="watch-theater-details">
-                <div>
-                  <p>
-                    {item.source === 'youtube' ? 'YouTube' : item.source === 'file' ? 'Server video' : 'Synced countdown'}
-                    {' · '}{item.preparing ? 'Getting it ready' : snapshot?.playing ? 'Watching together' : 'Paused in the room'}
-                  </p>
-                  <h1 ref={playerTitle} tabIndex={-1}>{item.title}</h1>
-                </div>
-                {next && <button type="button" className="watch-queue-link" onClick={() => browseFromContent('queue')}>
-                  <ListVideo aria-hidden /> <span>Up next <strong>{next.title}</strong></span>
-                </button>}
-              </div>
-            )}
+            <div className="watch-theater-details">
+              <p>{snapshot?.viewers.length ? `${snapshot.viewers.length} watching` : ''}</p>
+              {next && <p className="min-w-0 truncate">Next: <strong className="font-semibold text-chalk">{next.title}</strong></p>}
+            </div>
           </div>
         </section>
       </div>
-    </motion.div>,
-    document.body,
+    </div>
   )
 }
