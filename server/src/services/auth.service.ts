@@ -44,3 +44,8 @@ export async function getUser(userId: string) {
   if (!user) throw HttpError.unauthorized()
   return userModel.toPublicUser(user)
 }
+
+/** Save the character somebody dresses as, so it follows them between devices. */
+export async function setAvatar(userId: string, avatar: string) {
+  return userModel.toPublicUser(await userModel.setAvatar(userId, avatar))
+}

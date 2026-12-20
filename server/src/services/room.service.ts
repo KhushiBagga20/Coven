@@ -18,6 +18,7 @@ export function serialiseRoom(room: RoomWithMembers) {
     members: room.members.map((member) => ({
       id: member.user.id,
       name: member.user.name,
+      avatar: member.user.avatar,
       role: member.role,
       joinedAt: member.joinedAt,
       lastSeen: member.lastSeen,

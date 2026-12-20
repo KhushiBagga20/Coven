@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -8,7 +9,6 @@ import {
   History,
   Link2,
   ListMusic,
-  Loader2,
   Music4,
   Play,
   Plus,
@@ -412,7 +412,7 @@ export function MusicBrowser({
             >
               {uploadProgress !== null ? (
                 <>
-                  <Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />
+                  <Spinner aria-hidden className="size-4 shrink-0" />
                   <span>{Math.round(uploadProgress * 100)}%</span>
                 </>
               ) : (
@@ -446,7 +446,7 @@ export function MusicBrowser({
                     All playlists
                   </button>
                 )}
-                <h2 className="font-display text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.03em] text-chalk">
+                <h2 className="font-poster text-[clamp(1.5rem,3vw,2rem)] text-chalk">
                   {openPlaylist ? openPlaylist.name : heading.label}
                 </h2>
                 {openPlaylist && (
@@ -507,9 +507,9 @@ export function MusicBrowser({
                       className="h-12 w-full rounded-full border border-white/10 bg-white/[0.04] pl-11 pr-4 text-[0.9rem] text-chalk outline-none transition-colors placeholder:text-dusk focus:border-white/25 focus:bg-white/[0.06]"
                     />
                     {busy && (
-                      <Loader2
+                      <Spinner
                         aria-hidden
-                        className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-mist"
+                        className="absolute right-4 top-1/2 size-4 -translate-y-1/2 text-mist"
                       />
                     )}
                   </div>
@@ -738,7 +738,7 @@ function PlaylistsView({
               className={FIELD}
             />
             <button type="submit" disabled={working || value.trim().length === 0} className={PRIMARY}>
-              {working && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
+              {working && <Spinner aria-hidden className="size-3.5" />}
               {mode === 'import' ? 'Import' : 'Create'}
             </button>
             <button
@@ -796,7 +796,7 @@ function PlaylistsView({
                   <span className="mt-0.5 flex items-center gap-1.5 truncate text-[0.74rem] text-dusk">
                     {importing ? (
                       <>
-                        <Loader2 aria-hidden className="size-3 shrink-0 animate-spin" />
+                        <Spinner aria-hidden className="size-3 shrink-0" />
                         Finding songs · {importing.done} of {importing.total}
                       </>
                     ) : (
@@ -834,7 +834,7 @@ function ImportStatus({ progress }: { progress: NonNullable<Playlist['importing'
     return (
       <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
         <div className="flex items-center gap-2 text-[0.8rem] text-chalk">
-          <Loader2 aria-hidden className="size-3.5 animate-spin text-mist" />
+          <Spinner aria-hidden className="size-3.5 text-mist" />
           Finding songs on YouTube Music · {progress.done} of {progress.total}
         </div>
         <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/10">
@@ -969,9 +969,9 @@ function AddSongs({
             className={cn(FIELD, 'w-full pl-11')}
           />
           {busy && (
-            <Loader2
+            <Spinner
               aria-hidden
-              className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-mist"
+              className="absolute right-4 top-1/2 size-4 -translate-y-1/2 text-mist"
             />
           )}
         </div>
@@ -1025,7 +1025,7 @@ function AddSongs({
                   )}
                 >
                   {pending ? (
-                    <Loader2 aria-hidden className="size-4 animate-spin" />
+                    <Spinner aria-hidden className="size-4" />
                   ) : added ? (
                     <Check aria-hidden className="size-4" />
                   ) : (
@@ -1088,7 +1088,7 @@ function RecentView({ tracks, busy, rowProps, failed, onRetry }: {
   onRetry: () => void
   rowProps: RowProps
 }) {
-  if (!tracks && busy) return <div role="status" aria-label="Loading recent songs" className="grid place-items-center py-14"><Loader2 aria-hidden className="size-5 animate-spin text-mist" /></div>
+  if (!tracks && busy) return <div role="status" aria-label="Loading recent songs" className="grid place-items-center py-14"><Spinner aria-hidden className="size-5 text-mist" /></div>
   return <>
     {failed && <p role="alert" className="music-home-notice">Couldn’t load recent songs. <button onClick={onRetry}>Try again</button></p>}
     {tracks?.length

@@ -1,10 +1,11 @@
+import { FaceOf } from '@/features/avatar/known'
+import { GameGround } from '@/components/coven/GameGround'
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { ArrowRight, Binoculars, Check, ChevronDown, Clapperboard, Disc3, FastForward, Film, Globe2, Hash, Headphones, Loader2, LockKeyhole, LogIn, Music2, Radio, RotateCcw, Sparkles, Timer, Trophy, Volume2, X } from 'lucide-react'
+import { ArrowRight, Binoculars, Check, ChevronDown, Clapperboard, Disc3, FastForward, Film, Globe2, Hash, Headphones, LockKeyhole, LogIn, Music2, Radio, RotateCcw, Sparkles, Timer, Trophy, Volume2, X } from 'lucide-react'
 
-import { BorderBeam } from '@/components/ui/border-beam'
-import { Particles } from '@/components/ui/particles'
 import { ClipPlayer, type ClipMedia, type ClipStatus } from '@/features/party/ClipPlayer'
 import { Segmented } from '@/features/party/Segmented'
 import { remaining, type PartyState } from '@/features/party/useParty'
@@ -100,35 +101,21 @@ const SONG_DIFFICULTIES: { id: SongDifficulty; label: string; hint: string }[] =
   { id: 'ramp', label: 'Ramp up', hint: '15 → 10 → 6 seconds' },
 ]
 
-/* Four answer tiles, each its own lit scene rather than a flat colour. */
+/* Four answer tiles, four flat colours, dark enough for white to sit on. */
 const TILE_ART = [
-  'bg-[radial-gradient(120%_90%_at_20%_10%,rgba(251,146,60,.55),transparent_55%),linear-gradient(160deg,#3b1d0b,#170c07)]',
-  'bg-[radial-gradient(120%_90%_at_80%_10%,rgba(56,189,248,.5),transparent_55%),linear-gradient(160deg,#0a2240,#070f1f)]',
-  'bg-[radial-gradient(120%_90%_at_20%_90%,rgba(167,139,250,.5),transparent_55%),linear-gradient(160deg,#21123d,#0d0819)]',
-  'bg-[radial-gradient(120%_90%_at_80%_90%,rgba(52,211,153,.45),transparent_55%),linear-gradient(160deg,#0b2d26,#06130f)]',
+  'bg-[#6b4187]',
+  'bg-[#2b7473]',
+  'bg-[#1b2050]',
+  'bg-[#a8325f]',
 ]
 
 const REACTIONS = ['🔥', '😂', '😱', '👏', '💀', '🤯', '❤️', '😭'] as const
 
-function hueFor(id: string) {
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360
-  return h
-}
-
 // ── the studio ────────────────────────────────────────────────────────────────
 
-/** The set every trivia screen sits on: a dark studio, stage lights from above, dust in the beams. */
+/** The table every trivia screen sits on. */
 function Studio() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[linear-gradient(180deg,#0a0e1c,#070a14_55%,#0b0a12)]">
-      <div className="absolute inset-x-0 top-0 h-[70%] bg-[conic-gradient(from_180deg_at_50%_-10%,transparent_150deg,rgba(251,191,36,.10)_165deg,transparent_172deg,rgba(251,191,36,.08)_182deg,transparent_190deg,rgba(251,191,36,.10)_198deg,transparent_212deg)]" />
-      <div className="absolute -left-[10%] bottom-[-10%] h-[60%] w-[55%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.20),transparent)]" />
-      <div className="absolute -right-[10%] top-[10%] h-[55%] w-[50%] rounded-full bg-[radial-gradient(closest-side,rgba(59,130,246,.18),transparent)]" />
-      <Particles className="absolute inset-0" quantity={45} ease={80} size={0.45} color="#fcd34d" refresh={false} />
-      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_40%,transparent_55%,rgba(0,0,0,.6))]" />
-    </div>
-  )
+  return <GameGround id="trivia" />
 }
 
 function Marker({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -136,16 +123,8 @@ function Marker({ children, className }: { children: React.ReactNode; className?
 }
 
 function Avatar({ person, size = 'md', ring }: { person: Person; size?: 'sm' | 'md' | 'lg'; ring?: string }) {
-  const hue = hueFor(person.id)
-  const box = size === 'lg' ? 'size-16 text-[1.4rem]' : size === 'md' ? 'size-12 text-[1.05rem]' : 'size-8 text-[0.78rem]'
-  return (
-    <span
-      className={cn('grid shrink-0 place-items-center rounded-full font-display font-semibold text-white ring-2', box, ring ?? 'ring-white/20')}
-      style={{ background: `radial-gradient(circle at 35% 30%, hsl(${hue} 70% 50%), hsl(${hue} 60% 22%))` }}
-    >
-      {person.name.slice(0, 1).toUpperCase()}
-    </span>
-  )
+  const box = size === 'lg' ? 'size-16' : size === 'md' ? 'size-12' : 'size-9'
+  return <FaceOf id={person.id} className={cn(box, ring && `rounded-[34%] ring-3 ${ring}`)} />
 }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -181,20 +160,16 @@ function Lobby({
             onClick={onStart}
             whileHover={ready ? { scale: 1.03 } : undefined}
             whileTap={ready ? { scale: 0.97 } : undefined}
-            className="relative mt-8 hidden items-center gap-3 overflow-hidden rounded-full bg-lime-300 px-9 py-4 text-[1.05rem] font-bold text-[#0d1206] shadow-[0_18px_50px_-14px_rgba(190,242,100,.85)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40 lg:flex"
+            className="relative mt-8 hidden items-center gap-3 overflow-hidden piece piece-butter rounded-[1.4rem] px-9 py-4 text-[1.1rem] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40 lg:flex"
           >
-            {ready && <BorderBeam size={80} duration={5} colorFrom="#ffffff" colorTo="#d9f99d" />}
             {busy ? 'Building the mix…' : 'Play now'}
-            {busy ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <ArrowRight aria-hidden className="size-5" />}
+            {busy ? <Spinner aria-hidden className="size-5" /> : <ArrowRight aria-hidden className="size-5" />}
           </motion.button>
         </div>
 
-        <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md sm:p-6">
+        <div className="rounded-[2rem] bg-ink p-5 sm:p-7">
           <p className="flex items-center gap-2">
             <Marker className="text-[1.9rem] text-white">Your lobby</Marker>
-            <span className="text-[1.3rem]" aria-hidden>
-              👑
-            </span>
             <span className="ml-auto rounded-full bg-white/10 px-2.5 py-0.5 text-[0.72rem] font-semibold text-white/75">{players.length} in the room</span>
           </p>
           <ul className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
@@ -232,10 +207,10 @@ function Lobby({
             onClick={onStart}
             whileHover={ready ? { scale: 1.03, rotate: -1 } : undefined}
             whileTap={ready ? { scale: 0.97 } : undefined}
-            className="relative mx-auto mt-6 flex -rotate-2 items-center gap-3 rounded-[0.6rem_1.6rem_0.8rem_1.4rem] bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-10 py-3.5 text-[#1a1203] shadow-[0_16px_40px_-12px_rgba(251,191,36,.8)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40"
+            className="relative mx-auto mt-6 piece piece-butter flex items-center gap-3 rounded-[1.3rem] px-10 py-3.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40"
           >
             <Marker className="text-[1.45rem]">{label}</Marker>
-            {busy ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <ArrowRight aria-hidden className="size-5" />}
+            {busy ? <Spinner aria-hidden className="size-5" /> : <ArrowRight aria-hidden className="size-5" />}
           </motion.button>
         </div>
       </div>
@@ -309,7 +284,7 @@ export function TriviaSetup({
             initial={{ opacity: 0, y: 14, rotate: -6 }}
             animate={{ opacity: 1, y: 0, rotate: -4 }}
             transition={{ type: 'spring', stiffness: 160, damping: 16 }}
-            className="mt-3 px-2 text-white [text-shadow:0_0_40px_rgba(251,191,36,.35)]"
+            className="mt-3 px-2 text-white [text-shadow:0_0_40px_rgba(246,223,139,.35)]"
           >
             <Marker className="block text-[clamp(2.5rem,11vw,6rem)]">Trivia</Marker>
             <Marker className="block pl-[0.6em] text-[clamp(2.5rem,11vw,6rem)]">Live</Marker>
@@ -398,7 +373,7 @@ export function SongQuizSetup({
       poster={
         <>
           <Disc spinning className="size-40" />
-          <motion.h2 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, rotate: -3 }} className="mt-6 px-2 text-white [text-shadow:0_0_40px_rgba(232,121,249,.35)]">
+          <motion.h2 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, rotate: -3 }} className="mt-6 px-2 text-white [text-shadow:0_0_40px_rgba(178,150,220,.35)]">
             <Marker className="block text-[clamp(2.1rem,8.5vw,4.8rem)]">Guess the song</Marker>
           </motion.h2>
           <p className="mt-4 max-w-sm text-[1rem] leading-relaxed text-white/80">One clip. Four believable answers. Music starts on its own—listen closely and lock it in.</p>
@@ -406,7 +381,7 @@ export function SongQuizSetup({
       }
     >
       <div className="flex items-start gap-3 px-4 py-3.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-lime-300 text-[#101508] shadow-[0_0_22px_-8px_rgba(190,242,100,.8)]">
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-lime-300 text-[#161b39] shadow-[0_0_22px_-8px_rgba(132,210,175,.8)]">
           <LockKeyhole aria-hidden className="size-4" />
         </span>
         <span>
@@ -437,7 +412,7 @@ export function SongQuizSetup({
                   capped && 'cursor-not-allowed opacity-35',
                 )}
               >
-                <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', on ? 'bg-lime-300 text-[#101508]' : 'bg-white/[0.06] text-white/55')}>
+                <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', on ? 'bg-lime-300 text-[#161b39]' : 'bg-white/[0.06] text-white/55')}>
                   <Icon aria-hidden className="size-4" />
                 </span>
                 <span className="min-w-0">
@@ -553,7 +528,7 @@ export function QuizTable({
     if (!revealed || celebrated.current === view.round) return
     celebrated.current = view.round
     if (myGain) {
-      void confetti({ particleCount: 70, spread: 70, startVelocity: 34, origin: { y: 0.55 }, colors: ['#bef264', '#fcd34d', '#f472b6', '#7dd3fc'], disableForReducedMotion: true })
+      void confetti({ particleCount: 70, spread: 70, startVelocity: 34, origin: { y: 0.55 }, colors: ['#84d2af', '#f6df8b', '#f1a7c2', '#98c9e1'], disableForReducedMotion: true })
       petCue('right')
     } else if (answered) petCue('wrong')
   }, [revealed, myGain, view.round, answered])
@@ -665,7 +640,7 @@ export function QuizTable({
             </AnimatePresence>
 
             {!playing && (
-              <button type="button" onClick={onJoin} className="mt-4 rounded-full bg-lime-300 px-6 py-2.5 text-[0.86rem] font-bold text-[#0d1206]">
+              <button type="button" onClick={onJoin} className="mt-4 rounded-full bg-lime-300 px-6 py-2.5 text-[0.86rem] font-bold text-[#07110d]">
                 Join in
               </button>
             )}
@@ -714,13 +689,13 @@ export function QuizTable({
 function Clock({ left, total, active }: { left: number; total: number; active: boolean }) {
   const secs = Math.ceil(left / 1000)
   const share = total > 0 ? Math.min(1, left / total) : 0
-  const tone = share > 0.5 ? '#86efac' : share > 0.25 ? '#fbbf24' : '#f87171'
+  const tone = share > 0.5 ? '#9bdabe' : share > 0.25 ? '#f6df8b' : '#f1a7c2'
   const r = 26
   const c = 2 * Math.PI * r
   return (
     <div className="relative grid size-16 shrink-0 place-items-center" role="timer" aria-label={active ? `${secs} seconds left` : 'Waiting'}>
       <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="32" cy="32" r={r} fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.12)" strokeWidth="5" />
+        <circle cx="32" cy="32" r={r} fill="rgba(10,12,29,.45)" stroke="rgba(255,255,255,.12)" strokeWidth="5" />
         <circle
           cx="32"
           cy="32"
@@ -740,7 +715,7 @@ function Clock({ left, total, active }: { left: number; total: number; active: b
           initial={{ scale: secs <= 3 ? 1.6 : 1.15, opacity: 0.4 }}
           animate={{ scale: 1, opacity: 1 }}
           className="relative font-display text-[1.35rem] font-bold tabular-nums"
-          style={{ color: secs <= 3 ? '#fca5a5' : '#fff' }}
+          style={{ color: secs <= 3 ? '#f2afc8' : '#fcf8ec' }}
         >
           {secs}
         </motion.span>
@@ -766,8 +741,7 @@ function QuestionCard({ view }: { view: QuizView }) {
   const item = view.item!
   return (
     <div className="flex w-full flex-col items-center">
-      <div className="relative w-full overflow-hidden rounded-[1.6rem] border border-white/12 bg-[linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.02))] px-6 py-7 text-center shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] backdrop-blur-md sm:px-10">
-        <BorderBeam size={150} duration={9} colorFrom="#fcd34d" colorTo="#60a5fa" />
+      <div className="relative w-full overflow-hidden rounded-[1.6rem] border border-white/12 bg-[linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.02))] px-6 py-7 text-center shadow-[0_30px_80px_-30px_rgba(10,12,29,.9)] backdrop-blur-md sm:px-10">
         <CategoryChip item={item} />
         <h2 className="mt-4 text-balance font-display text-[clamp(1.35rem,3.2vw,2.1rem)] font-semibold leading-snug tracking-[-0.015em] text-white">{item.prompt}</h2>
       </div>
@@ -779,7 +753,7 @@ function QuestionCard({ view }: { view: QuizView }) {
 function Pedestal() {
   return (
     <div aria-hidden className="relative -mt-3 h-9 w-[min(26rem,80%)]">
-      <div className="absolute inset-0 rounded-[50%] border border-amber-300/40 bg-[radial-gradient(ellipse_at_center,rgba(251,191,36,.35),rgba(251,146,60,.12)_50%,transparent_72%)] shadow-[0_0_40px_-6px_rgba(251,191,36,.7)]" />
+      <div className="absolute inset-0 rounded-[50%] border border-amber-300/40 bg-[radial-gradient(ellipse_at_center,rgba(246,223,139,.35),rgba(246,223,139,.12)_50%,transparent_72%)] shadow-[0_0_40px_-6px_rgba(246,223,139,.7)]" />
       <div className="absolute inset-x-[18%] top-[35%] h-3 rounded-[50%] bg-amber-200/30 blur-sm" />
     </div>
   )
@@ -800,7 +774,7 @@ function NextUp({ view, left }: { view: QuizView; left: number }) {
       className="flex flex-col items-center py-6"
     >
       <Marker className="text-[2.4rem] text-white">Next up…</Marker>
-      <div className="mt-4 rotate-1 rounded-2xl bg-[#f5ecd7] px-8 py-5 text-center text-[#2b2116] shadow-[0_24px_60px_-20px_rgba(0,0,0,.9)]">
+      <div className="mt-4 rotate-1 rounded-2xl bg-[#fcf2d0] px-8 py-5 text-center text-[#202651] shadow-[0_24px_60px_-20px_rgba(10,12,29,.9)]">
         <p className="font-display text-[1.3rem] font-bold">
           Question {view.round + 1}/{view.rounds}
         </p>
@@ -843,17 +817,17 @@ function Tile({ index, text, view, mine, locked, onPick }: { index: number; text
         'relative flex min-h-[5.5rem] items-end overflow-hidden rounded-[1.2rem] border-2 p-4 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default sm:min-h-[7rem]',
         TILE_ART[index],
         right
-          ? 'border-lime-300 shadow-[0_0_40px_-6px_rgba(190,242,100,.85)]'
+          ? 'border-lime-300 shadow-[0_0_40px_-6px_rgba(132,210,175,.85)]'
           : wrong
-            ? 'border-rose-400 shadow-[0_0_30px_-8px_rgba(251,113,133,.8)]'
+            ? 'border-rose-400 shadow-[0_0_30px_-8px_rgba(241,167,194,.8)]'
             : picked
-              ? 'border-lime-300 shadow-[0_0_34px_-8px_rgba(190,242,100,.75)]'
+              ? 'border-lime-300 shadow-[0_0_34px_-8px_rgba(132,210,175,.75)]'
               : 'border-white/12',
       )}
     >
       <span className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-black/40 text-[0.72rem] font-bold text-white/80">{'ABCD'[index]}</span>
       {right && (
-        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-lime-300 text-[#0d1206]">
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-lime-300 text-[#07110d]">
           <Check aria-hidden className="size-5" strokeWidth={3} />
         </motion.span>
       )}
@@ -862,7 +836,7 @@ function Tile({ index, text, view, mine, locked, onPick }: { index: number; text
           <X aria-hidden className="size-5" strokeWidth={3} />
         </span>
       )}
-      <span className={cn('relative pr-6 font-display text-[clamp(1rem,2.4vw,1.3rem)] font-semibold leading-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,.7)]', ruledOut && 'line-through')}>{text}</span>
+      <span className={cn('relative pr-6 font-display text-[clamp(1rem,2.4vw,1.3rem)] font-semibold leading-tight text-white [text-shadow:0_2px_12px_rgba(10,12,29,.7)]', ruledOut && 'line-through')}>{text}</span>
       {pickers.length > 0 && (
         <span className="absolute bottom-3 right-3 flex -space-x-2">
           {pickers.slice(0, 4).map((p) => (
@@ -893,7 +867,7 @@ function Verdict({ view, gain, skipped, answered, streak }: { view: QuizView; ga
       transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
       className="mt-5 flex flex-col items-center px-2 text-center"
     >
-      <Marker className={cn('-rotate-3 px-2 text-[2.6rem]', good ? 'text-lime-300 [text-shadow:0_0_24px_rgba(190,242,100,.6)]' : skipped ? 'text-white/80' : 'text-rose-300')}>{title}</Marker>
+      <Marker className={cn('-rotate-3 px-2 text-[2.6rem]', good ? 'text-lime-300 [text-shadow:0_0_24px_rgba(132,210,175,.6)]' : skipped ? 'text-white/80' : 'text-rose-300')}>{title}</Marker>
       {view.fact && <p className="mt-2 max-w-xl text-[0.95rem] leading-relaxed text-white/85">{view.fact}</p>}
       {good && (
         <span className="relative mt-3 inline-grid place-items-center px-8 py-2">
@@ -1000,7 +974,7 @@ function Side({ view, selfId, playing, act, showPowers = true }: { view: QuizVie
   )
 }
 
-const MEDAL = ['bg-gradient-to-br from-amber-200 to-amber-500 text-[#3b2a05]', 'bg-gradient-to-br from-slate-100 to-slate-400 text-[#1f2430]', 'bg-gradient-to-br from-orange-300 to-orange-700 text-[#2d1404]']
+const MEDAL = ['bg-gradient-to-br from-amber-200 to-amber-500 text-[#2c1d3d]', 'bg-gradient-to-br from-slate-100 to-slate-400 text-[#1f2430]', 'bg-gradient-to-br from-orange-300 to-orange-700 text-[#241833]']
 const BAR = ['from-amber-300 to-yellow-400', 'from-violet-400 to-fuchsia-400', 'from-orange-400 to-rose-400']
 
 function Leaderboard({ view, selfId }: { view: QuizView; selfId: string | undefined }) {
@@ -1113,7 +1087,7 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
       <AnimatePresence mode="wait">
         {reveal ? (
           <motion.div key="reveal" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 text-center">
-            <h2 className="text-balance font-display text-[clamp(1.5rem,3.2vw,2.2rem)] font-semibold leading-tight tracking-[-0.025em] text-white">{reveal.title}</h2>
+            <h2 className="text-balance font-poster text-[clamp(1.5rem,3.2vw,2.2rem)] text-white">{reveal.title}</h2>
             {reveal.artist && <p className="mt-1 text-[0.95rem] text-white/70">{reveal.artist}</p>}
           </motion.div>
         ) : (
@@ -1122,7 +1096,7 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
             {clip === 'blocked' && !view.playbackError ? (
               <div className="mt-3 flex max-w-sm flex-col items-center gap-2 px-3 text-center">
                 <p className="text-[0.8rem] leading-relaxed text-white/65">Your browser needs permission for sound.{view.phase === 'ready' ? ' The round hasn’t started.' : ''}</p>
-                <button type="button" onClick={onUnlock} className="flex items-center gap-2 rounded-full bg-lime-300 px-5 py-2 text-[0.85rem] font-bold text-[#0d1206]">
+                <button type="button" onClick={onUnlock} className="flex items-center gap-2 rounded-full bg-lime-300 px-5 py-2 text-[0.85rem] font-bold text-[#07110d]">
                   <Volume2 className="size-4" aria-hidden /> Enable game sound
                 </button>
               </div>
@@ -1130,7 +1104,7 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
               <div className="mt-3 flex max-w-md flex-col items-center gap-3 px-3 text-center">
                 <p role="alert" className="text-[0.85rem] leading-relaxed text-rose-200">{view.playbackError}</p>
                 {onRetry && (
-                  <button type="button" onClick={onRetry} className="flex items-center gap-2 rounded-full bg-lime-300 px-5 py-2 text-[0.85rem] font-bold text-[#0d1206] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                  <button type="button" onClick={onRetry} className="flex items-center gap-2 rounded-full bg-lime-300 px-5 py-2 text-[0.85rem] font-bold text-[#07110d] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                     <RotateCcw className="size-4" aria-hidden /> Try again
                   </button>
                 )}
@@ -1150,11 +1124,11 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
 /** A record. Spins while there is something to hear; wears the cover once you know what it is. */
 function Disc({ spinning, artwork = null, className }: { spinning: boolean; artwork?: string | null; className?: string }) {
   return (
-    <div className={cn('relative rounded-full shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)]', className)} aria-hidden>
+    <div className={cn('relative rounded-full shadow-[0_30px_80px_-20px_rgba(10,12,29,.9)]', className)} aria-hidden>
       <div
-        className="absolute inset-0 animate-spin rounded-full"
+        className="absolute inset-0 rounded-full"
         style={{
-          background: 'repeating-radial-gradient(circle at center, #111 0 2px, #1b1b1f 2px 4px)',
+          background: 'repeating-radial-gradient(circle at center, #171c3c 0 2px, #1e244c 2px 4px)',
           animationDuration: '2.4s',
           animationPlayState: spinning ? 'running' : 'paused',
         }}
@@ -1193,7 +1167,7 @@ function Podium({ view, selfId, onLeaveTable, onPlayAgain }: { view: QuizView; s
   const [full, setFull] = useState(false)
   const label = (p: Person) => (p.id === selfId ? 'You' : p.name)
   useEffect(() => {
-    void confetti({ particleCount: 140, spread: 100, startVelocity: 42, origin: { y: 0.4 }, colors: ['#fcd34d', '#bef264', '#c4b5fd', '#f9a8d4'], disableForReducedMotion: true })
+    void confetti({ particleCount: 140, spread: 100, startVelocity: 42, origin: { y: 0.4 }, colors: ['#f6df8b', '#84d2af', '#d5c6ec', '#f2afc8'], disableForReducedMotion: true })
     /* The pet takes it personally — but only if you were playing. */
     const winner = ranked[0]
     if (winner && view.players.some((p) => p.id === selfId)) petCue(winner.id === selfId ? 'win' : 'lose', winner.name)
@@ -1209,7 +1183,7 @@ function Podium({ view, selfId, onLeaveTable, onPlayAgain }: { view: QuizView; s
         <span className="text-[1.6rem]" aria-hidden>
           👑
         </span>
-        <Marker className="px-2 text-[clamp(2.2rem,9vw,3.6rem)] text-white [text-shadow:0_0_30px_rgba(251,191,36,.4)]">Game over</Marker>
+        <Marker className="px-2 text-[clamp(2.2rem,9vw,3.6rem)] text-white [text-shadow:0_0_30px_rgba(246,223,139,.4)]">Game over</Marker>
         <div className="mt-8 flex w-full items-end justify-center gap-3">
           {order.map((p, i) => (
             <motion.div
@@ -1268,9 +1242,8 @@ function Podium({ view, selfId, onLeaveTable, onPlayAgain }: { view: QuizView; s
               onClick={onPlayAgain}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
-              className="relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-violet-400 to-purple-500 px-6 py-3.5 text-[0.95rem] font-bold text-white shadow-[0_16px_40px_-12px_rgba(167,139,250,.9)]"
+              className="relative flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-violet-400 to-purple-500 px-6 py-3.5 text-[0.95rem] font-bold text-white shadow-[0_16px_40px_-12px_rgba(188,164,225,.9)]"
             >
-              <BorderBeam size={70} duration={5} colorFrom="#ffffff" colorTo="#e9d5ff" />
               Play again <ArrowRight aria-hidden className="size-4" />
             </motion.button>
           )}

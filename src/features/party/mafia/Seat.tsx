@@ -19,15 +19,11 @@ export function Portrait({ name, character, className }: { name: string; charact
   return (
     <div className={cn('relative grid place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,var(--noir-ink-4),var(--noir-panel-lo))] noir-sepia', className)}>
       {src ? (
-        /* A full-body cutout is cropped to head and shoulders; a rendered still already is one. */
         <img
           src={src}
           alt=""
           draggable={false}
-          className={cn(
-            'max-w-none opacity-95 [filter:grayscale(0.5)_sepia(0.45)_contrast(1.08)]',
-            src === character?.png ? 'absolute left-1/2 top-[3%] h-[340%] w-auto -translate-x-1/2' : 'size-full object-cover',
-          )}
+          className="size-full max-w-none object-cover opacity-95 [filter:grayscale(0.35)_sepia(0.3)_contrast(1.05)]"
         />
       ) : (
         <span className="font-deco text-[2rem] text-[var(--noir-brass)] opacity-80">{initials}</span>

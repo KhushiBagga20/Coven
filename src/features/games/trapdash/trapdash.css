@@ -44,9 +44,7 @@
 }
 .td-intro h1 {
   font:
-    950 clamp(76px, 10vw, 154px)/0.83 Archivo,
-    Inter,
-    sans-serif;
+    950 clamp(76px, 10vw, 154px)/0.83 var(--font-display);
   letter-spacing: -0.075em;
   margin: 30px 0;
 }
@@ -202,8 +200,7 @@
 }
 .td-header h1 {
   font:
-    900 28px Archivo,
-    sans-serif;
+    900 28px var(--font-display);
   letter-spacing: -1.5px;
   margin: 5px 0 0;
 }
@@ -299,7 +296,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font: 950 120px Archivo;
+  font: 950 120px var(--font-display);
   color: #fff0ce;
   text-shadow: 0 8px #173c46;
   pointer-events: none;
@@ -446,7 +443,7 @@
   background: #123a45e8;
 }
 .td-end h2 {
-  font: 850 clamp(28px, 5vw, 60px) Archivo;
+  font: 850 clamp(28px, 5vw, 60px) var(--font-display);
   margin: 15px 0 0;
   max-width: 100%;
   overflow-wrap: anywhere;

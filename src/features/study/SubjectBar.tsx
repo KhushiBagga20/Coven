@@ -1,5 +1,6 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Check, ChevronDown, Loader2, Plus, X } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Plus, X } from 'lucide-react'
 
 import * as studyApi from '@/features/study/api'
 import { cn } from '@/lib/utils'
@@ -74,7 +75,7 @@ export function SubjectBar({
           className="study-btn study-btn-primary size-9 shrink-0 px-0"
         >
           {busy ? (
-            <Loader2 aria-hidden className="size-4 animate-spin" />
+            <Spinner aria-hidden className="size-4" />
           ) : (
             <Check aria-hidden className="size-4" />
           )}

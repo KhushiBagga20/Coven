@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
+import { CovenLoader } from '@/components/mobius/Mobius'
 import { useAuth } from '@/features/auth/AuthContext'
 import { fromOldLink } from '@/lib/routes'
 
@@ -10,7 +11,7 @@ import { fromOldLink } from '@/lib/routes'
  * Used as a layout route: every route nested inside it is protected, and
  * `<Outlet />` is where the matching one is drawn.
  *
- * Renders nothing while the first `/auth/me` check is in flight — redirecting
+ * Shows the loop while the first `/auth/me` check is in flight — redirecting
  * during that window would bounce a signed-in user to the sign-in screen on
  * every refresh.
  */
@@ -19,7 +20,7 @@ export function RequireAuth({ children }: { children?: ReactNode }) {
   const location = useLocation()
 
   if (loading) {
-    return <div className="min-h-svh" aria-busy="true" />
+    return <CovenLoader screen mood="app" />
   }
 
   if (!user) {

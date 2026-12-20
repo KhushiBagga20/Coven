@@ -3,9 +3,11 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Header } from '@/components/layout/Header'
+import { CovenLoader } from '@/components/mobius/Mobius'
 import { LiquidGlassFilter } from '@/components/layout/LiquidGlassFilter'
 import { UploadChip } from '@/features/watch/UploadChip'
 import { SignInPage, SignUpPage } from '@/pages/AuthPages'
+import { InvitePage } from '@/pages/InvitePage'
 import { LandingPage } from '@/pages/LandingPage'
 import { RequireAuth } from '@/pages/RequireAuth'
 import { useLiquidPointer } from '@/hooks/useLiquidPointer'
@@ -21,23 +23,25 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
  */
 const loadDashboard = () => import('@/pages/DashboardPage').then((module) => ({ default: module.DashboardPage }))
 const DashboardPage = lazyChunk(loadDashboard)
+const ClubShell = lazyChunk(() => import('@/features/club/ClubShell').then((module) => ({ default: module.ClubShell })))
+const HomePage = lazyChunk(() => import('@/pages/club/HomePage'))
+const SpacesPage = lazyChunk(() => import('@/pages/club/SpacesPage'))
+const GamesPage = lazyChunk(() => import('@/pages/club/GamesPage'))
+const WardrobePage = lazyChunk(() => import('@/pages/club/WardrobePage'))
+const CommonsPage = lazyChunk(() => import('@/pages/club/CommonsPage'))
+
+/** Pages outside the club: the front door, and signing in. Only these get the header. */
+const OUTSIDE = ['/', '/signin', '/signup']
 
 export default function App() {
   /* One listener for every liquid-glass control on the page. */
   useLiquidPointer()
   const { pathname } = useLocation()
 
-  /*
-   * The hub paints its own full-screen world, so anything behind it would be
-   * an animating surface nobody can see — and it would have to share frames
-   * with the hub's own canvas and particle field.
-   */
-  const onHub = pathname.startsWith('/dashboard')
-
-  /* Smooth scrolling is for the pages that scroll. The hub is a fixed screen,
-     and an animation loop running every frame behind it — for nothing — is
-     battery and dropped frames on a phone. */
-  useSmoothScroll(!onHub)
+  /* Inside a space is one fixed screen with controls at every edge: nothing
+     scrolls, so an animation loop for scrolling would be battery for nothing. */
+  const inSpace = /^\/dashboard\/./.test(pathname)
+  useSmoothScroll(!inSpace)
 
   const signingIn = pathname === '/signin' || pathname === '/signup'
   useEffect(() => {
@@ -46,30 +50,10 @@ export default function App() {
     idle(() => void loadDashboard().catch(() => undefined))
   }, [signingIn])
 
-  /*
-   * Everything that is not the hub is dark now.
-   *
-   * This used to be two skins: cinematic dark for the marketing page, an
-   * off-white neon canvas for auth. That split stopped making sense once the
-   * landing page became the lit room and the black silk behind it — signing up
-   * threw the visitor from that into a bright page belonging to a different
-   * product. Auth is the step immediately after the landing's call to action,
-   * so it now inherits the same material.
-   *
-   * Keyed off "not the hub" rather than off `/` specifically, because the
-   * catch-all route renders the landing page at unknown paths too — testing
-   * for the exact path left those rendering the dark page over the light
-   * backdrop.
-   */
-  const dark = !onHub
-
   return (
-    <div className={dark ? 'relative min-h-svh bg-void' : 'relative min-h-svh'}>
+    <div className="relative min-h-svh">
       <LiquidGlassFilter />
-      {/* Not on the hub: it is a full-screen room with its own controls at
-          every edge, and a bar across the top only covered them. Your account
-          lives in the hub's Settings instead. */}
-      {!onHub && <Header />}
+      {OUTSIDE.includes(pathname) && <Header />}
 
       {/*
         The last line of defence.
@@ -99,19 +83,25 @@ export default function App() {
           </div>
         )}
       >
-      <Suspense fallback={<div className="min-h-svh bg-void" />}>
+      <Suspense fallback={<CovenLoader screen mood={inSpace ? 'room' : 'app'} />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         {/* Protected: everything nested here needs a signed-in user. */}
         <Route element={<RequireAuth />}>
-          {/* Nested and dynamic: the room and the open activity are part of the address.
-              One page draws all three, so moving between them keeps the room connected. */}
-          <Route path="/dashboard" element={<DashboardPage />}>
-            <Route path=":roomId" element={null}>
-              <Route path=":activity" element={null} />
-            </Route>
+          <Route path="/r/:code" element={<InvitePage />} />
+          <Route element={<ClubShell />}>
+            <Route path="/dashboard" element={<HomePage />} />
+            <Route path="/spaces" element={<SpacesPage />} />
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/wardrobe" element={<WardrobePage />} />
+            <Route path="/commons" element={<CommonsPage />} />
+          </Route>
+          {/* Nested and dynamic: the space and the open activity are part of the address.
+              One page draws both, so opening an activity keeps the space connected. */}
+          <Route path="/dashboard/:roomId" element={<DashboardPage />}>
+            <Route path=":activity" element={null} />
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />

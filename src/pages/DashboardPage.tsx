@@ -4,7 +4,7 @@ import { dashboardPath } from '@/lib/routes'
 
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { AnimatePresence, motion } from 'framer-motion'
-import { DoorOpen, House, LogOut, MessagesSquare, Plus, Settings2, Users } from 'lucide-react'
+import { House, LogOut, MessagesSquare, Settings2, Users } from 'lucide-react'
 
 import { useAuth } from '@/features/auth/AuthContext'
 import { ActivityStage } from '@/features/dashboard/hub/ActivityStage'
@@ -14,7 +14,6 @@ import { FunDock } from '@/features/fun/FunDock'
 import { FunLayer } from '@/features/fun/FunLayer'
 import { PetCorner } from '@/features/pet/PetCorner'
 import { useFun } from '@/features/fun/useFun'
-import { Fireflies } from '@/features/dashboard/hub/Fireflies'
 import { HubDrawer } from '@/features/dashboard/hub/HubDrawer'
 import { HubDock } from '@/features/dashboard/hub/HubDock'
 import { HubRail, type RailItem } from '@/features/dashboard/hub/HubRail'
@@ -22,8 +21,9 @@ import { MusicLoaded } from '@/features/dashboard/hub/useMusicLoaded'
 import { HubSettings } from '@/features/dashboard/hub/HubSettings'
 import { RoomSettings } from '@/features/dashboard/components/RoomSettings'
 import { RoomList } from '@/features/dashboard/hub/RoomList'
-import { SceneBackdrop } from '@/features/dashboard/hub/SceneBackdrop'
-import { groundFor, usePreferences } from '@/features/dashboard/hub/usePreferences'
+import { RoomSign } from '@/features/dashboard/hub/RoomSign'
+import { findTheme } from '@/features/dashboard/hub/themes'
+import { usePreferences } from '@/features/dashboard/hub/usePreferences'
 import { VoiceButton } from '@/features/dashboard/hub/VoiceButton'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { StageFailed } from '@/features/dashboard/hub/StageFailed'
@@ -42,14 +42,15 @@ import { WatchInvite } from '@/features/watch/WatchInvite'
 import { GamesStage } from '@/features/games/GamesStage'
 import { StudyStage } from '@/features/study/StudyStage'
 import { WatchStage } from '@/features/watch/WatchStage'
-import { CreateRoomForm } from '@/features/dashboard/components/CreateRoomForm'
+import { CovenLoader } from '@/components/mobius/Mobius'
+import { noteAvatars } from '@/features/avatar/known'
+import { noteVisit } from '@/features/club/visits'
 import { usePresence, type Present } from '@/features/rooms/usePresence'
 import { usePresenceWatch } from '@/features/rooms/usePresenceWatch'
 import { useRooms } from '@/features/rooms/useRooms'
 import { useEntrance } from '@/features/transition/EntranceContext'
 import { usePointerTilt } from '@/hooks/usePointerTilt'
-import { characterFor, hasRoster } from '@/lib/characters'
-import { findScene, hasScenes } from '@/lib/scenes'
+import { characterFor } from '@/lib/characters'
 import { cn } from '@/lib/utils'
 
 const EASE = [0.16, 1, 0.3, 1] as const
@@ -57,7 +58,7 @@ const EASE = [0.16, 1, 0.3, 1] as const
 /** How many people stand in the scene before the rest are only a count. */
 const MAX_ON_STAGE = 5
 
-type Panel = 'rooms' | 'create' | 'settings' | 'room'
+type Panel = 'rooms' | 'settings' | 'room'
 
 /**
  * The hub.
@@ -72,7 +73,7 @@ type Panel = 'rooms' | 'create' | 'settings' | 'room'
 export function DashboardPage() {
   const { user } = useAuth()
   const { phase } = useEntrance()
-  const { rooms, loading, error, create, join, update: updateRoom, setOnline } = useRooms()
+  const { rooms, loading, error, join, update: updateRoom, setOnline } = useRooms()
   const { preferences, update } = usePreferences(user?.id)
   const tilt = usePointerTilt()
 
@@ -168,6 +169,7 @@ export function DashboardPage() {
       return {
         stream: call.localStream,
         name: user?.name ?? 'You',
+        personId: user?.id ?? '',
         muted: call.muted,
         cameraOff: call.cameraOff || !call.hasCamera,
         failed: false,
@@ -179,6 +181,7 @@ export function DashboardPage() {
     return {
       stream: peer.stream,
       name: peer.name,
+      personId: peer.userId,
       muted: peer.muted,
       cameraOff: peer.cameraOff,
       failed: peer.failed,
@@ -192,6 +195,7 @@ export function DashboardPage() {
     call.cameraOff,
     call.hasCamera,
     user?.name,
+    user?.id,
   ])
 
   useEffect(() => {
@@ -272,9 +276,10 @@ export function DashboardPage() {
     [setOnline],
   )
 
-  /* Resolved, not the raw preference — with nothing chosen the hub derives a
-     character from your user id, and that is what others must be told. */
-  const myCharacter = user ? characterFor(user.id, preferences.characterId)?.id : undefined
+  /* Resolved, not the raw setting: with nothing saved you still have a
+     character, derived from your id, and that is what others must be told. */
+  const mine = useMemo(() => (user ? characterFor(user.id, user.avatar) : undefined), [user])
+  const myCharacter = mine?.id
 
   usePresence(presenceRooms, handlePresence, myCharacter)
 
@@ -317,7 +322,12 @@ export function DashboardPage() {
     if (activeRoomId && !loading && !activeRoom) setActiveRoomId(null)
   }, [activeRoomId, activeRoom, loading, setActiveRoomId])
 
-  const scene = findScene(preferences.sceneId)
+  const theme = findTheme(preferences.sceneId)
+
+  const visited = activeRoom?.id
+  useEffect(() => {
+    if (user && visited) noteVisit(user.id, visited)
+  }, [user, visited])
 
   /*
    * Everyone in the room, you included. Only the hub's scene is capped at
@@ -325,7 +335,7 @@ export function DashboardPage() {
    * read this. Capping it here once left a sixth friend out of every game.
    */
   const everyone = useMemo<HubMember[]>(() => {
-    if (!user) return []
+    if (!user || !mine) return []
 
     const you: HubMember = {
       id: user.id,
@@ -333,7 +343,7 @@ export function DashboardPage() {
       status: 'here',
       owner: activeRoom?.ownerId === user.id,
       you: true,
-      character: characterFor(user.id, preferences.characterId),
+      character: mine,
     }
 
     if (!activeRoom) return [you]
@@ -354,7 +364,10 @@ export function DashboardPage() {
       }))
 
     return [you, ...others]
-  }, [user, activeRoom, roster, preferences.characterId])
+  }, [user, mine, activeRoom, roster])
+
+  /* Every table, tile and queue in here can now find a face from an id. */
+  noteAvatars(everyone.map(({ id, character }) => ({ id, avatar: character.avatar })))
 
   /* Who stands in the scene: the first few, with you in the middle of your
      own party rather than at one end. */
@@ -377,43 +390,22 @@ export function DashboardPage() {
     [party],
   )
 
-  const leftItems: RailItem[] = activeRoom
-    ? ACTIVITIES.map((entry) => ({
-        key: entry.id,
-        label: entry.label,
-        hint:
-          entry.id === 'watch' && watch.viewers.length > 0
-            ? `${watch.viewers.length} watching`
-            : entry.hint,
-        icon: entry.icon,
-        active: activity === entry.id,
-        live: entry.id === 'watch' && watch.viewers.length > 0,
-        /* The music and watch pages open out of this control — see
-           `MusicStage` and `WatchStage`. */
-        onClick: (from) => {
-          if (entry.id === 'music') setMusicOrigin(from ?? null)
-          if (entry.id === 'watch') setWatchOrigin(from ?? null)
-          if (entry.id === 'games') setGamesOrigin(from ?? null)
-        if (entry.id === 'study') setStudyOrigin(from ?? null)
-          setActivity(entry.id)
-        },
-      }))
-    : [
-        {
-          key: 'create',
-          label: 'Create Room',
-          hint: 'Start your own space',
-          icon: Plus,
-          onClick: () => setPanel('create'),
-        },
-        {
-          key: 'join',
-          label: 'Join Room',
-          hint: rooms.length > 0 ? `${rooms.length} waiting` : 'Walk into one',
-          icon: DoorOpen,
-          onClick: () => setPanel('rooms'),
-        },
-      ]
+  const leftItems: RailItem[] = ACTIVITIES.map((entry) => ({
+    key: entry.id,
+    label: entry.label,
+    hint: entry.id === 'watch' && watch.viewers.length > 0 ? `${watch.viewers.length} watching` : entry.hint,
+    icon: entry.icon,
+    active: activity === entry.id,
+    live: entry.id === 'watch' && watch.viewers.length > 0,
+    /* Each page opens out of the control that summoned it. */
+    onClick: (from) => {
+      if (entry.id === 'music') setMusicOrigin(from ?? null)
+      if (entry.id === 'watch') setWatchOrigin(from ?? null)
+      if (entry.id === 'games') setGamesOrigin(from ?? null)
+      if (entry.id === 'study') setStudyOrigin(from ?? null)
+      setActivity(entry.id)
+    },
+  }))
 
   const rightItems: RailItem[] = [
     ...(activeRoom
@@ -440,8 +432,8 @@ export function DashboardPage() {
       ? [
           {
             key: 'room',
-            label: 'Room settings',
-            short: 'Room',
+            label: 'This space',
+            short: 'Space',
             hint: activeRoom.ownerId === user?.id ? 'Name, privacy, code' : 'Who’s here, the code',
             icon: House,
             onClick: () => setPanel('room'),
@@ -450,7 +442,7 @@ export function DashboardPage() {
       : []),
     {
       key: 'rooms',
-      label: activeRoom ? 'Switch room' : 'Your rooms',
+      label: activeRoom ? 'Switch space' : 'Your spaces',
       short: activeRoom ? 'Switch' : 'Rooms',
       hint: activeRoom ? 'Somewhere else' : 'Everywhere you belong',
       icon: Users,
@@ -459,7 +451,7 @@ export function DashboardPage() {
     {
       key: 'settings',
       label: 'Settings',
-      hint: 'You, your backdrop and character',
+      hint: 'You, and the light',
       icon: Settings2,
       onClick: () => setPanel('settings'),
     },
@@ -468,7 +460,7 @@ export function DashboardPage() {
           {
             key: 'leave',
             label: 'Leave',
-            hint: 'Back to the hub',
+            hint: 'Back home',
             icon: LogOut,
             danger: true,
             /* Leaving clears the activity too — see `setActiveRoomId`. */
@@ -478,42 +470,13 @@ export function DashboardPage() {
       : []),
   ]
 
-  /*
-   * In a room, only talking to it deserves a big button on the right. Switching
-   * room, settings and leaving are things you do once a visit at most, so they
-   * share one row of small round buttons underneath — the hub stops reading as
-   * eight equally loud choices. Outside a room nothing is crowded, so the
-   * rooms and settings keep their full-size buttons.
-   */
-  /*
-   * Below laptop width the rails fold to icons by default — two columns of
-   * full tiles cover whoever is standing between them. The fold is a choice
-   * people can undo, and it is remembered.
-   */
+  /* How much of each side the controls take, so the table is framed between them. */
   const wide = useMediaQuery('(min-width: 1024px)')
-  const [railsOpen, setRailsOpen] = useState(() => {
-    try {
-      return localStorage.getItem('huddle.rails') === 'open'
-    } catch {
-      return false
-    }
-  })
-  const toggleRails = () =>
-    setRailsOpen((open) => {
-      try {
-        localStorage.setItem('huddle.rails', open ? 'folded' : 'open')
-      } catch {
-        /* Private mode — the choice just isn't remembered. */
-      }
-      return !open
-    })
-  const railsFolded = !wide && !railsOpen
-
+  const clear = wide ? 232 : phone ? 12 : 90
 
   /* While the corridor plays the hub stays mounted but invisible, so the room
      fetch is already in flight by the time it hands off. */
   const revealed = phase !== 'tunnel'
-  const needsAssets = !hasScenes || !hasRoster
 
   return (
     <MusicProvider
@@ -533,24 +496,27 @@ export function DashboardPage() {
       animate={{ opacity: revealed ? 1 : 0 }}
       transition={{ duration: 0.7, ease: EASE }}
     >
-      <SceneBackdrop scene={scene} tilt={tilt} />
-      <Fireflies className="pointer-events-none absolute inset-0 size-full" paused={activity !== null} />
+      {!activeRoom && <CovenLoader mood="room" className="absolute inset-0" />}
 
-      {revealed && (
+      {revealed && activeRoom && (
         <>
           <CharacterParty
             members={party}
             tilt={tilt}
-            ground={groundFor(preferences, scene?.id)}
+            theme={theme}
+            clear={clear}
             insetRight={inset}
             /* Every activity opens a stage that covers the hub completely, so
                the party behind it has nothing to draw for. */
             covered={activity !== null}
           />
 
-          {activity === null && activeRoom && <FunLayer events={fun.events} youId={user?.id ?? null} />}
-          <HubRail side="left" items={leftItems} collapsed={railsFolded} onToggleCollapsed={wide ? undefined : toggleRails} />
-          {activeRoom ? (
+          {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
+          <div className="pointer-events-none absolute left-4 right-20 top-4 z-30 sm:left-7 sm:top-6">
+            <RoomSign room={activeRoom} ink={theme.ink} />
+          </div>
+          <HubRail items={leftItems} className="absolute left-2.5 top-[54%] z-20 -translate-y-1/2 sm:left-5 sm:top-[52%] lg:left-7" />
+          {(
             /*
              * The right-hand column: the room's dock, centred in whatever room
              * is left, with the pet standing underneath at the bottom. One
@@ -583,8 +549,6 @@ export function DashboardPage() {
                 onSuggest={(action) => (action === 'call' ? setSideOpen(true) : setActivity(action))}
               />
             </div>
-          ) : (
-            <HubRail side="right" items={rightItems} collapsed={railsFolded} insetRight={inset} />
           )}
 
           {/*
@@ -619,25 +583,10 @@ export function DashboardPage() {
             /* …and, from small tablets up, never under the right-hand column where the pet stands. */
             style={{ ['--hub-bar-right' as string]: `calc(${inset}rem + max(min(23rem, 34%), 13.5rem))` }}
           >
-            {(error || needsAssets) && (
-              <div className="hidden max-w-xs md:block">
-                {error ? (
-                  <p
-                    role="alert"
-                    className="glass-pill-ink rounded-card px-4 py-3 text-[0.78rem] leading-relaxed text-signal-bright"
-                  >
-                    {error}
-                  </p>
-                ) : (
-                  <p className="glass-pill-ink rounded-card px-4 py-3 text-[0.78rem] leading-relaxed text-mist">
-                    {!hasScenes && !hasRoster
-                      ? 'No backdrops or characters yet — Settings shows where to drop them.'
-                      : !hasScenes
-                        ? 'No backdrops yet — Settings shows where to drop them.'
-                        : 'No characters yet — Settings shows where to drop them.'}
-                  </p>
-                )}
-              </div>
+            {error && (
+              <p role="alert" className="max-w-xs rounded-card bg-rose px-4 py-3 text-[0.92rem] font-medium text-ink">
+                {error}
+              </p>
             )}
 
             {activeRoom && (
@@ -857,6 +806,7 @@ export function DashboardPage() {
           watchRoomId={activity === 'watch' ? activeRoomId : null}
           stream={floating.stream}
           name={floating.name}
+          personId={floating.personId}
           muted={floating.muted}
           cameraOff={floating.cameraOff}
           failed={floating.failed}
@@ -869,12 +819,12 @@ export function DashboardPage() {
         {panel === 'rooms' && (
           <HubDrawer
             key="rooms"
-            title="Your rooms"
-            subtitle="Walk into one and everyone who's there stands with you."
+            title="Your spaces"
+            subtitle="Walk into one and you’ll be at its table."
             onClose={() => setPanel(null)}
           >
             {loading ? (
-              <div className="h-40 animate-pulse rounded-card bg-white/[0.04]" />
+              <CovenLoader tone="lamp" line="Fetching your spaces…" />
             ) : (
               <RoomList
                 rooms={rooms}
@@ -896,50 +846,28 @@ export function DashboardPage() {
           </HubDrawer>
         )}
 
-        {panel === 'create' && (
-          <HubDrawer
-            key="create"
-            title="Start something new"
-            subtitle="It stays open after you close the tab."
-            onClose={() => setPanel(null)}
-          >
-            <CreateRoomForm
-              onCreate={async (input) => {
-                const room = await create(input)
-                /* Straight into it — creating a room and then having to find it
-                   in a list is a step nobody wants. */
-                setActiveRoomId(room.id)
-                setPanel(null)
-                return room
-              }}
-            />
-          </HubDrawer>
-        )}
-
         {panel === 'room' && activeRoom && (
           <HubDrawer
             key="room"
-            title="Room settings"
-            subtitle={activeRoom.ownerId === user?.id ? 'Everyone in the room sees the change.' : 'What this room is, and who’s in it.'}
+            title="This space"
+            subtitle={activeRoom.ownerId === user?.id ? 'Everyone in it sees what you change.' : 'What it is, and who’s in it.'}
             onClose={() => setPanel(null)}
           >
             <RoomSettings room={activeRoom} selfId={user?.id} onSave={(changes) => updateRoom(activeRoom.id, changes)} />
           </HubDrawer>
         )}
 
-        {panel === 'settings' && (
+        {panel === 'settings' && mine && (
           <HubDrawer
             key="settings"
             title="Settings"
-            subtitle="Yours, not the room's — everyone dresses their own hub."
+            subtitle="Yours, not the space’s."
             onClose={() => setPanel(null)}
           >
             <HubSettings
               preferences={preferences}
               onChange={update}
-              activeCharacterId={
-                user ? characterFor(user.id, preferences.characterId)?.id : undefined
-              }
+              character={mine}
             />
           </HubDrawer>
         )}

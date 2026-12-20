@@ -1,3 +1,4 @@
+import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useState } from 'react'
 import { ChevronDown, Heart, MessagesSquare, Mic, Quote, VolumeX } from 'lucide-react'
 
@@ -123,11 +124,11 @@ export function NowPlaying({
                   key={one.id}
                   title={one.singing ? `${one.name} — singing along` : one.name}
                   className={cn(
-                    'grid size-7 place-items-center rounded-full bg-gradient-to-br from-signal to-signal-deep text-[0.62rem] font-semibold text-white ring-2 ring-void',
+                    'grid size-8 place-items-center rounded-[34%] ring-2 ring-void',
                     one.singing && 'ring-signal/60',
                   )}
                 >
-                  {one.name.slice(0, 1).toUpperCase()}
+                  <FaceOf id={one.id} className="size-8" />
                 </span>
               ))}
               {others.length > 4 && (

@@ -3,6 +3,7 @@ import { api } from '@/lib/api'
 export type RoomMember = {
   id: string
   name: string
+  avatar?: string | null
   role: string
   joinedAt: string
   lastSeen: string

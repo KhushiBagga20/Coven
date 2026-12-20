@@ -7,6 +7,8 @@ export type User = {
   email: string
   name: string
   createdAt: string
+  /** The character they dress as (`c1.…`), or null until they save one. */
+  avatar?: string | null
 }
 
 /* `token` is only present cross-origin; same-origin the cookie carries it. */
@@ -36,4 +38,8 @@ export function logout() {
 
 export function fetchMe() {
   return api.get<UserResponse>('/auth/me').then((r) => r.user)
+}
+
+export function saveAvatar(avatar: string) {
+  return api.patch<UserResponse>('/auth/me', { avatar }).then((r) => r.user)
 }

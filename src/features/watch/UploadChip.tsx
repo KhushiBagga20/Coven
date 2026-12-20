@@ -1,4 +1,5 @@
-import { CheckCircle2, Loader2, TriangleAlert, X } from 'lucide-react'
+import { Spinner } from '@/components/mobius/Spinner'
+import { CheckCircle2, TriangleAlert, X } from 'lucide-react'
 
 import { dismissUpload, useUpload } from '@/features/watch/uploadJobs'
 
@@ -20,7 +21,7 @@ export function UploadChip() {
       aria-live="polite"
       className="fixed left-[max(1rem,env(safe-area-inset-left,0px))] bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-[90] flex w-[min(22rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-white/10 bg-abyss/95 px-4 py-3 text-chalk shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)]"
     >
-      {job.status === 'sending' && <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-signal-bright" />}
+      {job.status === 'sending' && <Spinner aria-hidden className="size-4 shrink-0 text-signal-bright" />}
       {job.status === 'done' && <CheckCircle2 aria-hidden className="size-4 shrink-0 text-emerald-400" />}
       {job.status === 'failed' && <TriangleAlert aria-hidden className="size-4 shrink-0 text-signal-bright" />}
 

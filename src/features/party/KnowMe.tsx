@@ -1,3 +1,4 @@
+import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -38,11 +39,7 @@ const HUES = ['from-rose-400 to-pink-600', 'from-amber-300 to-orange-500', 'from
 const hue = (id: string) => HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]!
 
 function Face({ person, className }: { person: Person; className?: string }) {
-  return (
-    <span className={cn('grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold text-white', hue(person.id), className)} aria-hidden>
-      {person.name.slice(0, 1).toUpperCase()}
-    </span>
-  )
+  return <FaceOf id={person.id} className={className} />
 }
 
 export function KnowMeSetup({
@@ -59,7 +56,7 @@ export function KnowMeSetup({
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center px-5 pb-10 pt-4 text-center">
       <p className="text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-signal-bright">How well do you know me?</p>
-      <h2 className="mt-2 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-semibold tracking-[-0.03em] text-balance text-chalk">
+      <h2 className="mt-2 font-poster text-[clamp(1.8rem,4vw,2.6rem)] text-balance text-chalk">
         Find out who really knows you.
       </h2>
       <p className="mt-2 max-w-md text-[0.9rem] leading-relaxed text-mist">
@@ -144,7 +141,7 @@ export function KnowMeTable({
                     transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.15 }}
                     className={cn('relative', k && '-ml-3')}
                   >
-                    <Face person={p} className="size-16 font-display text-[1.5rem] ring-4 ring-[#120e15]" />
+                    <Face person={p} className="size-16 font-display text-[1.5rem] ring-4 ring-[#181d3d]" />
                   </motion.span>
                 ) : null
               })}
@@ -157,7 +154,7 @@ export function KnowMeTable({
                 💞
               </motion.span>
             </motion.div>
-            <h2 className="mt-4 text-balance font-display text-[clamp(1.6rem,5vw,2rem)] font-semibold leading-tight tracking-[-0.03em] text-chalk">
+            <h2 className="mt-4 text-balance font-poster text-[clamp(1.6rem,5vw,2rem)] text-chalk">
               {who(best.g)} {best.g === selfId ? 'know' : 'knows'} {best.s === selfId ? 'you' : who(best.s)} best
               <span className="mt-1 block text-[1rem] font-normal text-mist">
                 {best.right} of {best.asked} right
@@ -165,7 +162,7 @@ export function KnowMeTable({
             </h2>
           </>
         ) : (
-          <h2 className="mt-2 font-display text-[2rem] font-semibold tracking-[-0.03em] text-chalk">Game over</h2>
+          <h2 className="mt-2 font-poster text-[2rem] text-chalk">Game over</h2>
         )}
         <ol className="mt-6 w-full space-y-2">
           {ranked.map((p, i) => (
@@ -176,7 +173,7 @@ export function KnowMeTable({
               transition={{ delay: 0.3 + i * 0.07, type: 'spring', stiffness: 300, damping: 26 }}
               className={cn(
                 'flex items-center justify-between rounded-2xl border px-4 py-3',
-                i === 0 ? 'border-amber-200/30 bg-amber-300/[0.08] shadow-[0_0_40px_-14px_rgba(252,211,77,.5)]' : 'border-white/10 bg-white/[0.04]',
+                i === 0 ? 'border-amber-200/30 bg-amber-300/[0.08] shadow-[0_0_40px_-14px_rgba(246,223,139,.5)]' : 'border-white/10 bg-white/[0.04]',
               )}
             >
               <span className="flex min-w-0 items-center gap-3 text-[0.92rem] text-chalk">
@@ -220,7 +217,7 @@ export function KnowMeTable({
         <div
           className={cn(
             'h-full rounded-full transition-[width] duration-300 ease-linear',
-            urgent ? 'animate-pulse bg-signal-bright shadow-[0_0_14px_rgba(255,90,90,.85)]' : 'bg-gradient-to-r from-pink-300/70 to-violet-300',
+            urgent ? 'animate-pulse bg-signal-bright shadow-[0_0_14px_rgba(241,167,194,.85)]' : 'bg-gradient-to-r from-pink-300/70 to-violet-300',
           )}
           style={{
             width: view.phase === 'answer' ? `${Math.min(100, (left / (view.answerSeconds * 1000)) * 100)}%` : '0%',
@@ -235,17 +232,17 @@ export function KnowMeTable({
             <span aria-hidden className="absolute -inset-4 rounded-full bg-gradient-to-br from-orange-500/30 to-pink-500/30 blur-2xl" />
             <span
               aria-hidden
-              className="absolute inset-0 animate-spin-slow rounded-full bg-[conic-gradient(from_0deg,#fb923c,#ec4899,#a78bfa,#fb923c)]"
+              className="absolute inset-0 animate-spin-slow rounded-full bg-[conic-gradient(from_0deg,#f6df8b,#f1a7c2,#bca4e1,#f6df8b)]"
               style={{ animationDuration: hotSeat && !revealed ? '3s' : '8s' }}
             />
-            <span className="relative grid size-[4.9rem] place-items-center rounded-full bg-[#140f17]">
+            <span className="relative grid size-[4.9rem] place-items-center rounded-full bg-[#181d3f]">
               <Face person={subject} className="size-[4.4rem] font-display text-[1.7rem]" />
             </span>
             <motion.span
               initial={{ y: 6, scale: 0.7, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 480, damping: 20, delay: 0.15 }}
-              className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white shadow-[0_6px_16px_-6px_rgba(236,72,153,.8)]"
+              className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white shadow-[0_6px_16px_-6px_rgba(241,167,194,.8)]"
             >
               🔥 Hot seat
             </motion.span>
@@ -267,7 +264,7 @@ export function KnowMeTable({
               </p>
             )}
           </div>
-          <h2 className="mt-2 max-w-xl font-display text-[clamp(1.5rem,3.4vw,2.2rem)] font-semibold leading-tight tracking-[-0.025em] text-chalk">
+          <h2 className="mt-2 max-w-xl font-poster text-[clamp(1.5rem,3.4vw,2.2rem)] text-chalk">
             {view.question.q}
           </h2>
         </motion.div>
@@ -290,9 +287,9 @@ export function KnowMeTable({
                 transition={{ delay: revealed ? 0 : i * 0.05, type: 'spring', stiffness: 400, damping: 24, scale: truth ? { duration: 0.5 } : undefined }}
                 className={cn(
                   'group relative flex min-h-20 items-center gap-3 overflow-hidden rounded-[1.2rem] border p-4 text-left outline-none transition-[border-color,background-color,opacity] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
-                  'shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_4px_0_rgba(0,0,0,.35)]',
+                  'shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_4px_0_rgba(10,12,29,.35)]',
                   truth
-                    ? 'border-emerald-400/70 bg-emerald-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_4px_0_rgba(0,0,0,.35),0_0_44px_-10px_rgba(52,211,153,.7)]'
+                    ? 'border-emerald-400/70 bg-emerald-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_4px_0_rgba(10,12,29,.35),0_0_44px_-10px_rgba(128,208,172,.7)]'
                     : revealed
                       ? 'border-white/5 bg-white/[0.02] opacity-55'
                       : picked
@@ -338,7 +335,7 @@ export function KnowMeTable({
                         initial={{ scale: 0, y: 8 }}
                         animate={{ scale: 1, y: 0 }}
                         transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.35 + k * 0.08 }}
-                        className={cn('relative rounded-full ring-2', truth ? 'ring-emerald-300' : 'ring-[#140f17]')}
+                        className={cn('relative rounded-full ring-2', truth ? 'ring-emerald-300' : 'ring-[#181d3f]')}
                       >
                         <Face person={g} className="size-7 text-[0.7rem]" />
                       </motion.span>

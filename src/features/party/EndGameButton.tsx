@@ -1,6 +1,7 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useState } from 'react'
 import { AlertDialog } from 'radix-ui'
-import { Loader2, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
 
 /** Shared across every table, with keyboard/focus handling from Radix. */
 export function EndGameButton({ label, allowed, connected, onEnd }: {
@@ -42,7 +43,7 @@ export function EndGameButton({ label, allowed, connected, onEnd }: {
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-[200] bg-black/75" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/15 bg-[#101014] p-6 text-chalk shadow-2xl outline-none">
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/15 bg-[#181d3d] p-6 text-chalk shadow-2xl outline-none">
           <AlertDialog.Title className="font-display text-xl font-semibold">End {label}?</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-mist">
             This ends the game for everyone in the room.
@@ -52,8 +53,8 @@ export function EndGameButton({ label, allowed, connected, onEnd }: {
             <AlertDialog.Cancel asChild>
               <button type="button" disabled={ending} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-medium outline-none hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50">Keep playing</button>
             </AlertDialog.Cancel>
-            <button type="button" disabled={ending || !allowed || !connected} onClick={() => void finish()} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-rose-400 px-5 text-sm font-semibold text-[#21090d] outline-none hover:bg-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 disabled:opacity-50">
-              {ending && <Loader2 aria-hidden className="size-4 animate-spin" />}
+            <button type="button" disabled={ending || !allowed || !connected} onClick={() => void finish()} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-rose-400 px-5 text-sm font-semibold text-[#23142f] outline-none hover:bg-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 disabled:opacity-50">
+              {ending && <Spinner aria-hidden className="size-4" />}
               {ending ? 'Ending…' : 'End game'}
             </button>
           </div>

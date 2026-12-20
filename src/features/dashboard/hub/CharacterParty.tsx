@@ -1,16 +1,20 @@
-import {Suspense} from 'react'
+import { Suspense } from 'react'
 
 import { ModelBoundary } from '@/components/background/ModelBoundary'
-import { FlatCharacter } from '@/features/dashboard/hub/FlatCharacter'
+import { Grain, Piece } from '@/components/coven/Pieces'
+import { CovenLoader } from '@/components/mobius/Mobius'
+import { Standing } from '@/features/avatar/Portrait'
 import { Nameplate, type PlateStatus } from '@/features/dashboard/hub/Nameplate'
-import type { PartyMember } from '@/features/dashboard/hub/CharacterCanvas'
+import type { RoomTheme } from '@/features/dashboard/hub/themes'
 import type { PointerTilt } from '@/hooks/usePointerTilt'
 import { usePageVisible } from '@/hooks/usePageVisible'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { hasRiggedCharacters, type Character } from '@/lib/characters'
+import type { Character } from '@/lib/characters'
 import { lazyChunk } from '@/lib/lazyChunk'
+import { canRender3D } from '@/lib/webgl'
+import { plates } from './plates'
 
-const CharacterCanvas = lazyChunk(() => import('@/features/dashboard/hub/CharacterCanvas'))
+const Clubhouse = lazyChunk(() => import('@/features/dashboard/hub/Clubhouse'))
 
 export type HubMember = {
   id: string
@@ -18,168 +22,101 @@ export type HubMember = {
   status: PlateStatus
   owner: boolean
   you: boolean
-  character?: Character
+  character: Character
 }
 
-/**
- * Stand-in for a member with no artwork yet — a lit glass figure rather than a
- * gap. The hub has to be a finished screen before the roster exists, the same
- * way the hero's plinth stands on its own without a model.
- */
-function GlassFigure({ dim = false }: { dim?: boolean }) {
+/** The wall: one flat colour and an enormous, faint game painted on it. */
+function Wall({ theme }: { theme: RoomTheme }) {
   return (
-    <div className="relative flex h-full w-full items-end justify-center">
-      <div
-        aria-hidden
-        className="absolute bottom-[3%] h-5 w-[46%] rounded-[50%] bg-[radial-gradient(ellipse,rgb(0_0_0/0.55),transparent_72%)] blur-[6px]"
-      />
-      <div
-        className={[
-          'relative flex h-[76%] w-[34%] flex-col items-center gap-[3%]',
-          dim ? 'opacity-45' : 'opacity-80',
-        ].join(' ')}
-      >
-        <div className="glass aspect-square w-[38%] shrink-0 animate-float-slow rounded-full ring-1 ring-inset ring-white/25" />
-        <div className="glass w-full flex-1 rounded-[42%_42%_28%_28%/22%_22%_10%_10%] ring-1 ring-inset ring-white/20" />
-      </div>
+    <div aria-hidden className="absolute inset-0 overflow-hidden" style={{ background: theme.wall }}>
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="size-full" fill={theme.mural}>
+        <circle cx="720" cy="330" r="330" />
+        <path d="M0 0H180V180H0zM180 180H360V360H180zM0 360H180V540H0zM1260 0H1440V180H1260zM1080 180H1260V360H1080zM1260 360H1440V540H1260z" />
+      </svg>
+      <Grain />
     </div>
   )
 }
 
 /**
- * Everyone standing in the hub.
+ * Everyone in the space, round its table.
  *
- * One 3D canvas holds the whole party rather than one canvas each — a WebGL
- * context per person would be four contexts for four friends, and browsers cap
- * how many a tab may hold. Members whose character has no rigged model are
- * drawn flat in the same row instead.
+ * One canvas holds the whole party, because browsers cap how many a page may
+ * have. Without WebGL the same people stand in the same room as pictures, and
+ * everything that depends on finding them still works.
  */
 export function CharacterParty({
   members,
   tilt,
-  ground,
+  theme,
   insetRight = 0,
   covered = false,
+  clear = 0,
 }: {
   members: HubMember[]
   tilt: PointerTilt
-  /** The scene's ground line, as a fraction of viewport height. */
-  ground: number
+  theme: RoomTheme
   /** Rem of space the side panel is occupying, so the party stays centred. */
   insetRight?: number
   /**
-   * Whether a full-screen activity is sitting on top of the hub.
-   *
-   * The party stays mounted underneath — leaving Watch should put you back in
-   * the room you left, not rebuild it — but there is nothing to be gained by
-   * animating a scene the stage is completely covering.
+   * Whether a full-screen activity is on top. The party stays mounted, so
+   * leaving Watch puts you back in the room you left, but it stops drawing.
    */
   covered?: boolean
+  /** Pixels the controls take from each side. */
+  clear?: number
 }) {
   const reduced = usePrefersReducedMotion()
   const visible = usePageVisible()
-
-  /*
-   * Frozen whenever nobody can see it: behind a stage, in a backgrounded tab,
-   * or for someone who asked for less motion. The canvas drops to R3F's
-   * `demand` loop, so it holds its last frame instead of rendering new ones —
-   * which is the whole cost of the scene, and it comes back the instant the
-   * hub is on top again.
-   */
   const still = reduced || covered || !visible
-
-  const rigged: PartyMember[] = members
-    .filter((member) => member.character?.glb)
-    .map((member) => ({ id: member.id, name: member.name, url: member.character!.glb! }))
-
-  /* The 3D layer covers the whole stage, so flats can only be laid out beside
-     it when nobody is rigged. Mixing the two in one row would need the DOM to
-     track projected 3D positions — not worth it while a roster is either all
-     rigged or all flat in practice. */
-  const useCanvas = hasRiggedCharacters && rigged.length > 0
-  const showFlats = !useCanvas
+  const flat = (
+    <div className="absolute inset-x-0 bottom-[16%] flex h-[58%] items-end justify-center gap-2 px-4 md:gap-8">
+      {members.map((member) => (
+        <div key={member.id} className="flex h-full min-w-0 max-w-64 flex-1 flex-col items-center justify-end gap-3">
+          <div data-hub-member={member.id} data-hub-name={member.name}><Nameplate name={member.name} status={member.status} owner={member.owner} you={member.you} /></div>
+          <Standing avatar={member.character.avatar} name={member.name} className="min-h-0 flex-1" />
+        </div>
+      ))}
+    </div>
+  )
 
   return (
-    <div
-      className="pointer-events-none absolute inset-y-0 left-0 transition-[right] duration-500 ease-glass"
-      style={{ right: `${insetRight}rem` }}
-    >
-      {/* The stage's floor is pinned to the scene's ground line, not to the
-          bottom of the viewport — that is what stops the party hovering over
-          water in one backdrop and sinking into a path in another. */}
-      <div
-        className="absolute inset-x-0 mx-auto flex max-w-[90rem] flex-col items-center px-6 lg:px-[19rem]"
-        style={{
-          bottom: `${(1 - ground) * 100}%`,
-          height: `min(74svh, calc(${ground * 100}% - 2rem))`,
-        }}
-      >
-        <div data-hub-stage className="relative h-full w-full">
-          {useCanvas ? (
-            <ModelBoundary fallback={<GlassFigure />}>
-              <Suspense fallback={<GlassFigure />}>
-                <div className="pointer-events-auto absolute inset-0">
-                  <CharacterCanvas members={rigged} tilt={tilt} still={still} />
-                </div>
-              </Suspense>
-            </ModelBoundary>
-          ) : null}
-
-          {showFlats && (
-            <div className="flex h-full items-end justify-center gap-4 md:gap-8">
-              {members.map((member, index) => (
+    <div data-hub-stage className="absolute inset-y-0 left-0 transition-[right] duration-500 ease-glass" style={{ right: `${insetRight}rem` }}>
+      <Wall theme={theme} />
+      {canRender3D() ? (
+        <ModelBoundary fallback={flat}>
+          <Suspense fallback={<CovenLoader mood="room" className="absolute inset-0 bg-transparent" />}>
+            <Clubhouse sitters={members.map((member) => ({ id: member.id, avatar: member.character.avatar }))} theme={theme} tilt={tilt} still={still} clear={clear} />
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {members.map((member) => (
                 <div
                   key={member.id}
-                  className="flex h-full min-w-0 flex-1 items-end justify-center"
-                  style={{ maxWidth: '18rem' }}
+                  ref={(node) => {
+                    if (node) plates.set(member.id, node)
+                    else plates.delete(member.id)
+                  }}
+                  className="absolute left-0 top-0 will-change-transform"
+                  /* Off screen until the scene has said where this person is. */
+                  style={{ transform: 'translate(-999px, 0)' }}
                 >
-                  {member.character?.png ? (
-                    <div
-                      className={member.status === 'away' ? 'h-full opacity-45' : 'h-full'}
-                      style={{ height: '100%' }}
-                    >
-                      <FlatCharacter
-                        src={member.character.png}
-                        alt={member.name}
-                        tilt={tilt}
-                        delay={index * 0.7}
-                      />
-                    </div>
-                  ) : (
-                    <GlassFigure dim={member.status === 'away'} />
-                  )}
+                  <div data-hub-member={member.id} data-hub-name={member.name}>
+                    <Nameplate name={member.name} status={member.status} owner={member.owner} you={member.you} />
+                  </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Plates sit just below the ground line, so they read as labels on the
-          floor by each person's feet rather than as floating chrome. */}
-      <div
-        className="absolute inset-x-0 mx-auto flex max-w-[90rem] items-start justify-center gap-4 px-6 md:gap-8 lg:px-[19rem]"
-        /* Clamped off the bottom edge: a high ground line would otherwise push
-           the plates into the room chip and voice control down there. */
-        style={{ top: `min(calc(${ground * 100}% + 0.85rem), calc(100% - 9rem))` }}
-      >
-        {members.map((member) => (
-          <div
-            key={member.id}
-            data-hub-member={member.id}
-            data-hub-name={member.name}
-            className="flex min-w-0 flex-1 justify-center"
-            style={{ maxWidth: '18rem' }}
-          >
-            <Nameplate
-              name={member.name}
-              status={member.status}
-              owner={member.owner}
-              you={member.you}
-            />
-          </div>
-        ))}
-      </div>
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        <>
+          <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden className="absolute inset-0 size-full">
+            <path d="M0 690H1440V900H0z" fill={theme.floor[1]} />
+            <Piece kind="rook" x={150} y={760} scale={2} />
+            <Piece kind="queen" x={1300} y={760} scale={1.9} tone="ink" />
+          </svg>
+          {flat}
+        </>
+      )}
     </div>
   )
 }

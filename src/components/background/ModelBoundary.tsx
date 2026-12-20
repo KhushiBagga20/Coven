@@ -4,9 +4,9 @@ type Props = { fallback: ReactNode; children: ReactNode }
 type State = { failed: boolean }
 
 /**
- * A corrupt or unreadable `.glb` throws during render. Without this, one bad
- * file would take the whole page down; instead that object quietly returns to
- * its CSS version.
+ * A lost WebGL context or a failed scene throws during render. Without this it
+ * would take the whole page down; instead that object quietly becomes its flat
+ * version.
  */
 export class ModelBoundary extends Component<Props, State> {
   state: State = { failed: false }
@@ -16,7 +16,7 @@ export class ModelBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error) {
-    console.warn('[Huddle] Model failed to load, using the CSS object instead.', error)
+    console.warn('[COVEN] 3D failed, using the flat version instead.', error)
   }
 
   render() {

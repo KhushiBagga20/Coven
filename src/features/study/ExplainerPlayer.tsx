@@ -1,9 +1,9 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
   Pause,
   Play,
   RotateCcw,
@@ -263,7 +263,7 @@ export function ExplainerPlayer({
             className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--study-accent)] text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90"
           >
             {!ready && playing ? (
-              <Loader2 aria-hidden className="size-5 animate-spin" />
+              <Spinner aria-hidden className="size-5" />
             ) : playing ? (
               <Pause aria-hidden className="size-5" />
             ) : (
@@ -406,7 +406,7 @@ function Stage({
     case 'title':
       return (
         <div className="text-center">
-          <h2 className="font-display text-[2rem] font-semibold leading-tight tracking-[-0.03em] md:text-[2.6rem]">
+          <h2 className="font-poster text-[2rem] md:text-[2.6rem]">
             {visual.text}
           </h2>
           {visual.subtitle && (

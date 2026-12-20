@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-
 const EASE = [0.16, 1, 0.3, 1] as const
 
 /**
@@ -48,7 +46,7 @@ export function HubDrawer({
         type="button"
         aria-label="Close panel"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-void/55 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-ink/55"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -58,22 +56,22 @@ export function HubDrawer({
       <motion.aside
         role="dialog"
         aria-label={title}
-        className="glass-panel relative flex h-full w-full max-w-[27rem] flex-col rounded-l-panel"
+        className="day relative flex h-full w-full max-w-[29rem] flex-col bg-paper sm:rounded-l-panel"
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ duration: 0.5, ease: EASE }}
       >
-        <header className="flex items-start gap-4 border-b border-white/[0.08] px-6 py-5">
+        <header className="flex items-start gap-4 px-6 pb-3 pt-6">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-chalk">
+            <h2 className="font-poster text-[2.1rem]">
               {title}
             </h2>
-            {subtitle && <p className="mt-1 text-[0.82rem] leading-relaxed text-mist">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-[0.95rem] text-ink-soft">{subtitle}</p>}
           </div>
-          <Button variant="outline" size="icon" onClick={onClose} aria-label="Close" plain>
-            <X aria-hidden />
-          </Button>
+          <button type="button" onClick={onClose} aria-label="Close" className="piece piece-cream grid size-12 shrink-0 place-items-center rounded-full">
+            <X aria-hidden className="size-5" />
+          </button>
         </header>
 
         {/* Lenis owns the wheel for the whole document, so a nested scroller

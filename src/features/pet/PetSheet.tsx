@@ -118,7 +118,7 @@ function Adopt({ pets }: { pets: Pets }) {
     <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center sm:px-10">
       <Egg className="h-20 w-16" />
       <p className="mt-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-signal-bright">A room pet</p>
-      <h2 className="mt-2 text-balance font-display text-[clamp(1.7rem,3.6vw,2.4rem)] font-semibold leading-tight tracking-[-0.03em] text-chalk">Someone to look after, together.</h2>
+      <h2 className="mt-2 text-balance font-poster text-[clamp(1.7rem,3.6vw,2.4rem)] text-chalk">Someone to look after, together.</h2>
       <p className="mt-2 max-w-md text-pretty text-[0.9rem] leading-relaxed text-mist">
         They get hungry, they get lonely, and they grow up if you’re good to them. Talk to them and they’ll say it right back.
       </p>
@@ -282,7 +282,7 @@ function Care({ pets, selfId, mimic, level, speaker }: { pets: Pets; selfId: str
               title={`Rename ${pet.name}`}
               className="group -mx-1.5 flex items-center gap-2 rounded-xl px-1.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-signal"
             >
-              <h2 className="font-display text-[2rem] font-semibold leading-none tracking-[-0.03em] text-chalk">{pet.name}</h2>
+              <h2 className="font-poster text-[2rem] leading-none text-chalk">{pet.name}</h2>
               {/* Faintly there on touch screens, where there is no hover to find it. */}
               <Pencil className="size-3.5 text-dusk opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:opacity-0" aria-label="Rename" />
             </button>

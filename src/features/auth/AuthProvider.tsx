@@ -4,6 +4,21 @@ import { AuthContext, type AuthState } from '@/features/auth/AuthContext'
 import * as authApi from '@/features/auth/api'
 import type { User } from '@/features/auth/api'
 
+const DEVICE_KEY = 'coven.avatar.'
+
+/**
+ * A character saved here before, for a server that has none to give back —
+ * one that was offline when it was saved, or is older than characters.
+ */
+function withDeviceAvatar(user: User): User {
+  if (user.avatar) return user
+  try {
+    return { ...user, avatar: localStorage.getItem(DEVICE_KEY + user.id) }
+  } catch {
+    return user
+  }
+}
+
 /**
  * Holds the signed-in user for the app.
  *
@@ -21,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi
       .fetchMe()
       .then((me) => {
-        if (!cancelled) setUser(me)
+        if (!cancelled) setUser(withDeviceAvatar(me))
       })
       .catch(() => {
         if (!cancelled) setUser(null)
@@ -36,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = useCallback(async (input: { email: string; password: string }) => {
-    setUser(await authApi.login(input))
+    setUser(withDeviceAvatar(await authApi.login(input)))
   }, [])
 
   const signUp = useCallback(
@@ -51,9 +66,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const userId = user?.id
+  const saveAvatar = useCallback(
+    async (code: string) => {
+      setUser((current) => current && { ...current, avatar: code })
+      try {
+        if (userId) localStorage.setItem(DEVICE_KEY + userId, code)
+      } catch {
+        /* Private mode. The account is the copy that matters. */
+      }
+      try {
+        await authApi.saveAvatar(code)
+        return 'account' as const
+      } catch {
+        return 'device' as const
+      }
+    },
+    [userId],
+  )
+
   const value = useMemo<AuthState>(
-    () => ({ user, loading, signIn, signUp, signOut }),
-    [user, loading, signIn, signUp, signOut],
+    () => ({ user, loading, signIn, signUp, signOut, saveAvatar }),
+    [user, loading, signIn, signUp, signOut, saveAvatar],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

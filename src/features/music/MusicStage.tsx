@@ -1,10 +1,10 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronUp,
   ListMusic,
-  Loader2,
   MessagesSquare,
   Music4,
   Pause,
@@ -149,7 +149,7 @@ export function MusicStage({
       transition={{ duration: 0.3, ease: EASE }}
     >
       {/* A quiet backdrop keeps album art readable while browsing. */}
-      <div className="absolute inset-0 bg-[#121214]" />
+      <div className="absolute inset-0 bg-void" />
 
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -174,7 +174,7 @@ export function MusicStage({
               )}
               {connected && !snapshot && (
                 <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5">
-                  <Loader2 aria-hidden className="size-3.5 animate-spin text-mist" />
+                  <Spinner aria-hidden className="size-3.5 text-mist" />
                   <span className="text-[0.72rem] text-mist">Syncing…</span>
                 </span>
               )}

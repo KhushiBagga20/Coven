@@ -11,8 +11,8 @@ type AuthFormProps = {
 
 const COPY = {
   signin: {
-    title: 'Walk back in.',
-    lead: 'Your rooms are exactly where you left them.',
+    title: 'You’re back!',
+    lead: 'Your spaces are exactly as you left them.',
     action: 'Sign in',
     busy: 'Signing in…',
     altText: 'No account yet?',
@@ -20,8 +20,8 @@ const COPY = {
     altHref: '/signup',
   },
   signup: {
-    title: 'Open your first room.',
-    lead: 'Free, and ready in seconds.',
+    title: 'Take a seat',
+    lead: 'A name, an email, a password. Then we’ll find you a hat.',
     action: 'Create account',
     busy: 'Creating…',
     altText: 'Already have an account?',
@@ -30,14 +30,11 @@ const COPY = {
   },
 } as const
 
-const field =
-  'w-full rounded-2xl border border-white/[0.1] bg-white/[0.04] px-5 py-3.5 text-[0.95rem] text-chalk outline-none transition-colors placeholder:text-dusk focus:border-signal/50 aria-[invalid=true]:border-signal-bright'
-
 /** The line under a box that says what's wrong with it. */
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <span id={id} role="alert" className="mt-1.5 block px-2 text-[0.8rem] text-signal-bright">
+    <span id={id} role="alert" className="mt-1.5 block px-2 text-[0.9rem] font-medium text-rose-deep">
       {message}
     </span>
   )
@@ -77,16 +74,14 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   }
 
   return (
-    /* Floats on the moving glass rather than sitting in a hole cut out of it
-       — see `float-panel`. */
-    <div className="float-panel w-full max-w-md rounded-panel p-8 md:p-10">
-      <h1 className="font-display text-[clamp(2rem,5vw,2.9rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-chalk">
+    <div className="day w-full max-w-md rounded-panel bg-paper p-7 shadow-[0.9rem_0.9rem_0_0_rgb(27_32_80/0.24)] md:p-10">
+      <h1 className="font-poster text-[clamp(2.3rem,6vw,3.3rem)]">
         {copy.title}
       </h1>
-      <p className="mt-3 text-base text-mist">{copy.lead}</p>
+      <p className="mt-2 text-[1.05rem] text-ink-soft">{copy.lead}</p>
 
       {/* `noValidate`: our own messages, under each box, instead of the browser's pop-ups. */}
-      <form onSubmit={handleSubmit} noValidate className="mt-9 flex flex-col gap-3">
+      <form onSubmit={handleSubmit} noValidate className="mt-7 flex flex-col gap-3">
         {mode === 'signup' && (
           <label>
             <span className="sr-only">Your name</span>
@@ -99,7 +94,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
               maxLength={40}
               aria-invalid={!!problems.name}
               aria-describedby={problems.name ? 'name-error' : undefined}
-              className={field}
+              className="field min-h-14"
             />
             <FieldError id="name-error" message={problems.name} />
           </label>
@@ -116,7 +111,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
             required
             aria-invalid={!!problems.email}
             aria-describedby={problems.email ? 'email-error' : undefined}
-            className={field}
+            className="field min-h-14"
           />
           <FieldError id="email-error" message={problems.email} />
         </label>
@@ -133,13 +128,13 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
             minLength={8}
             aria-invalid={!!problems.password}
             aria-describedby={problems.password ? 'password-error' : undefined}
-            className={field}
+            className="field min-h-14"
           />
           <FieldError id="password-error" message={problems.password} />
         </label>
 
         {error && (
-          <p role="alert" className="text-[0.85rem] text-signal-bright">
+          <p role="alert" className="text-[0.95rem] font-medium text-rose-deep">
             {error}
           </p>
         )}
@@ -149,9 +144,9 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
         </Button>
       </form>
 
-      <p className="mt-7 text-[0.88rem] text-mist">
+      <p className="mt-7 text-ink-soft">
         {copy.altText}{' '}
-        <Link to={copy.altHref} className="text-chalk underline underline-offset-4 hover:text-signal-bright">
+        <Link to={copy.altHref} className="font-semibold text-ink underline decoration-2 underline-offset-4">
           {copy.altLabel}
         </Link>
       </p>

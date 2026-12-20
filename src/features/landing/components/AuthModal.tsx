@@ -83,7 +83,7 @@ export function AuthModal({
     >
       {/* Darkened, but not opaque: the surface keeps moving behind it, which
           is the whole reason for doing this here rather than on its own page. */}
-      <div aria-hidden className="fixed inset-0 -z-10 bg-void/72 backdrop-blur-sm" />
+      <div aria-hidden className="fixed inset-0 -z-10 bg-ink/65" />
 
       <div
         ref={panel}
@@ -96,7 +96,7 @@ export function AuthModal({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute -top-3 right-0 z-10 grid size-9 -translate-y-full place-items-center rounded-full border border-white/12 bg-void/70 text-mist outline-none backdrop-blur-md transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          className="absolute -top-3 right-0 z-10 piece piece-cream grid size-11 -translate-y-full place-items-center rounded-full"
         >
           <X aria-hidden className="size-4" />
         </button>

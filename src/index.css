@@ -1,85 +1,214 @@
 @import 'tailwindcss';
+@import './styles/coven.css';
 
 /* ═══════════════════════════════════════════════════════════════
-   SyncRoom design tokens
-   Defined once here so the whole app (landing page today, room
-   shell later) pulls from the same palette, type scale and motion.
+   COVEN design tokens
+   The names are the ones this app has always used (void, chalk,
+   signal…), so every screen built before the redesign inherits the
+   palette without being touched. COVEN's own colours follow them.
+   The rules for using them are in docs/COVEN.md.
    ═══════════════════════════════════════════════════════════════ */
-@theme {
+@theme static {
   /* ── Type ─────────────────────────────────────────────────── */
-  --font-display: 'Archivo', 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-poster: 'Bagel Fat One', 'Rubik', ui-rounded, system-ui, sans-serif;
+  --font-display: 'Rubik', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'Rubik', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
 
-  /* ── The two anchors ──────────────────────────────────────────
-     Used raw where they earn it: navy carries the dark, red is the
-     signal. Everything below is derived from these two.           */
-  --color-navy: #000080;
-  --color-red: #ff0000;
+  /* ── The COVEN palette ────────────────────────────────────────
+     Cool colours with the edge taken off. Each has a deeper partner:
+     the side of the piece that faces away from the light.          */
+  --color-peri: #98a5ea;
+  --color-peri-deep: #6f7ed0;
+  --color-cobalt: #4257b8;
+  --color-cobalt-deep: #2f3f92;
+  --color-teal: #68b9b3;
+  --color-teal-deep: #35807f;
+  --color-lagoon: #1d5560;
+  --color-lagoon-deep: #123c46;
+  --color-lavender: #c6b9f0;
+  --color-lavender-deep: #9a89d3;
+  --color-lilac: #e0d2f2;
+  --color-lilac-deep: #bba6da;
+  --color-butter: #f8df8b;
+  --color-butter-deep: #dcb954;
+  --color-mint: #bfe8d2;
+  --color-mint-deep: #86c3a5;
+  --color-powder: #c4e0f3;
+  --color-powder-deep: #92bcd9;
+  --color-pistachio: #dae8b2;
+  --color-pistachio-deep: #aec37b;
+  --color-cream: #f6efdc;
+  --color-cream-deep: #dfd3b6;
+  --color-paper: #fcf8ec;
+  --color-plum: #46295f;
+  --color-plum-deep: #2f1a43;
+  --color-rose: #f2a9c4;
+  --color-rose-deep: #a8325f;
 
-  /* ── Surfaces: pure neutral dark, no colour cast ──────────────
-     Colour comes from the two ambient gradients and the red accent,
-     never from the surfaces themselves.                           */
-  --color-void: #000000;
-  --color-abyss: #070707;
-  --color-deep: #0d0d0f;
-  --color-surface: #141416;
-  --color-elevated: #1c1c1f;
-  --color-line: #2a2a2e;
+  --color-navy: #171c44;
+  --color-red: #a8325f;
 
-  /* ── Text: neutral greys ──────────────────────────────────── */
-  --color-chalk: #fafafa;
-  --color-mist: #a4a4ab;
-  --color-dusk: #6e6e77;
+  /* ── Night surfaces: ink blue, never black ────────────────── */
+  --color-void: #14183c;
+  --color-abyss: #181d46;
+  --color-deep: #1d2350;
+  --color-surface: #252c60;
+  --color-elevated: #2f3872;
+  --color-line: #414b8a;
+
+  /* ── Text on night ────────────────────────────────────────── */
+  --color-chalk: #fbf5e4;
+  --color-mist: #bfc5e8;
+  --color-dusk: #959dcd;
 
   /* ── Signal ───────────────────────────────────────────────────
-     Red, reserved for live / synced state: presence dots, the
-     shared playhead, live cursors, hover + focus glow. Pure
-     #ff0000 only for lights and dots — `bright` for any text,
-     since pure red on navy fails contrast at small sizes.        */
-  --color-signal: #ff0000;
-  --color-signal-bright: #ff5a5a;
-  --color-signal-deep: #8f0000;
+     Selected, focused, live. Carries white text at 4.6:1. `bright`
+     is the text version, and the colour of an error on night.     */
+  --color-signal: #5a6bd6;
+  --color-signal-bright: #f7b0ca;
+  --color-signal-deep: #3d4ba8;
 
-  /* ── Canvas ───────────────────────────────────────────────────
-     The page sits on warm off-white now, with neon linework drifting
-     across it. Every panel, card and the navbar stay dark glass —
-     dark UI floating in bright space.                             */
-  --color-canvas: #f2efe9;
-  --color-canvas-deep: #e6e1d8;
+  /* ── Day surfaces and the text on them ────────────────────── */
+  --color-canvas: #f6efdc;
+  --color-canvas-deep: #e9dfc5;
+  --color-ink: #1b2050;
+  --color-ink-soft: #454b7d;
+  --color-ink-faint: #666c9a;
 
-  /* Type that sits *on* the canvas rather than inside a dark panel. The
-     chalk/mist/dusk scale is for light-on-dark and is unreadable out here. */
-  --color-ink: #14141a;
-  --color-ink-soft: #4c4c58;
-  --color-ink-faint: #83838f;
+  --color-neon-red: #f2a9c4;
+  --color-neon-blue: #98a5ea;
+  --color-neon-violet: #c6b9f0;
+  --color-neon-teal: #68b9b3;
 
-  /* Neon inks for the flow lines. Saturated, because glow only
-     reads as glow against dark — on off-white it has to be pigment. */
-  --color-neon-red: #ff1f3d;
-  --color-neon-blue: #2b3bff;
-  --color-neon-violet: #a01aff;
-  --color-neon-teal: #00c2b8;
+  --color-glow-warm: #f8df8b;
+  --color-glow-cool: #4257b8;
+  --color-glow-violet: #9a89d3;
 
-  /* ── Ambient light: red and navy only ─────────────────────────
-     A violet third light drags the whole page purple, so the third
-     blob is a deep crimson instead — red and navy stay dominant.  */
-  --color-glow-warm: #ff0000;
-  --color-glow-cool: #1b1bd6;
-  --color-glow-violet: #b00020;
+  --color-grade-blue: #2f3f92;
+  --color-grade-red: #46295f;
+  --color-grade-green: #1d5560;
+  --color-grade-amber: #6b5a2c;
+  --color-grade-violet: #46295f;
+  --color-grade-teal: #123c46;
 
-  /* ── Poster colour grades (CSS fallback only) ─────────────── */
-  --color-grade-blue: #060a34;
-  --color-grade-red: #35030a;
-  --color-grade-green: #08281b;
-  --color-grade-amber: #3a2408;
-  --color-grade-violet: #1c0838;
-  --color-grade-teal: #06222a;
+  /* Tailwind's own names, where older screens reach for them directly. */
+  --color-emerald-200: #d3f1e1;
+  --color-emerald-300: #bfe8d2;
+  --color-emerald-400: #86d3b0;
+  --color-emerald-500: #4fae8c;
+  --color-rose-200: #fbd5e2;
+  --color-rose-300: #f7b0ca;
+  --color-rose-400: #e985aa;
+  --color-rose-500: #c9517f;
+  --color-amber-200: #fcecb8;
+  --color-amber-300: #f8df8b;
+  --color-amber-400: #f0cd62;
+  --color-amber-500: #dcb954;
+  --color-rose-600: #a8325f;
+  --color-lime-100: #e9f6dc;
+  --color-lime-200: #d3f1e1;
+  --color-lime-300: #bfe8d2;
+  --color-lime-400: #86d3b0;
+  --color-lime-500: #4fae8c;
+  --color-lime-600: #35807f;
+  --color-lime-700: #1d5560;
+  --color-green-100: #e2f5ec;
+  --color-green-200: #d3f1e1;
+  --color-green-300: #bfe8d2;
+  --color-green-400: #86d3b0;
+  --color-green-500: #4fae8c;
+  --color-green-600: #35807f;
+  --color-green-700: #1d5560;
+  --color-teal-100: #d8eeec;
+  --color-teal-200: #b9e0dc;
+  --color-teal-300: #94cfca;
+  --color-teal-400: #68b9b3;
+  --color-teal-500: #4a9d98;
+  --color-teal-600: #35807f;
+  --color-teal-700: #1d5560;
+  --color-cyan-100: #e3f1fa;
+  --color-cyan-200: #d3e8f6;
+  --color-cyan-300: #c4e0f3;
+  --color-cyan-400: #9fcbe8;
+  --color-cyan-500: #6ba9d0;
+  --color-cyan-600: #3f7ba6;
+  --color-cyan-700: #28587f;
+  --color-sky-100: #e3f1fa;
+  --color-sky-200: #d3e8f6;
+  --color-sky-300: #c4e0f3;
+  --color-sky-400: #9fcbe8;
+  --color-sky-500: #6ba9d0;
+  --color-sky-600: #4257b8;
+  --color-sky-700: #2f3f92;
+  --color-blue-100: #dfe4fb;
+  --color-blue-200: #c9d0f7;
+  --color-blue-300: #b1bbf1;
+  --color-blue-400: #98a5ea;
+  --color-blue-500: #6f7ed0;
+  --color-blue-600: #4257b8;
+  --color-blue-700: #2f3f92;
+  --color-indigo-100: #dfe4fb;
+  --color-indigo-200: #c9d0f7;
+  --color-indigo-300: #b1bbf1;
+  --color-indigo-400: #98a5ea;
+  --color-indigo-500: #5a6bd6;
+  --color-indigo-600: #4257b8;
+  --color-indigo-700: #2f3f92;
+  --color-violet-100: #efe9fb;
+  --color-violet-200: #e0d7f8;
+  --color-violet-300: #d2c6f4;
+  --color-violet-400: #c6b9f0;
+  --color-violet-500: #9a89d3;
+  --color-violet-600: #6b4187;
+  --color-violet-700: #46295f;
+  --color-purple-100: #efe9fb;
+  --color-purple-200: #e0d7f8;
+  --color-purple-300: #d2c6f4;
+  --color-purple-400: #c6b9f0;
+  --color-purple-500: #9a89d3;
+  --color-purple-600: #6b4187;
+  --color-purple-700: #46295f;
+  --color-fuchsia-100: #f5ecfa;
+  --color-fuchsia-200: #e9daf5;
+  --color-fuchsia-300: #dcc7ef;
+  --color-fuchsia-400: #cdb1e6;
+  --color-fuchsia-500: #a884c9;
+  --color-fuchsia-600: #6b4187;
+  --color-fuchsia-700: #46295f;
+  --color-pink-100: #fde8ef;
+  --color-pink-200: #fbd5e2;
+  --color-pink-300: #f7c3d6;
+  --color-pink-400: #f2a9c4;
+  --color-pink-500: #d67ba0;
+  --color-pink-600: #a8325f;
+  --color-pink-700: #7a2245;
+  --color-orange-100: #fdf3d0;
+  --color-orange-200: #fcecb8;
+  --color-orange-300: #fae4a0;
+  --color-orange-400: #f8df8b;
+  --color-orange-500: #eccb66;
+  --color-orange-600: #dcb954;
+  --color-orange-700: #a8873a;
+  --color-yellow-100: #fdf3d0;
+  --color-yellow-200: #fcecb8;
+  --color-yellow-300: #fae4a0;
+  --color-yellow-400: #f8df8b;
+  --color-yellow-500: #f0cd62;
+  --color-yellow-600: #dcb954;
+  --color-yellow-700: #a8873a;
+  --color-red-100: #fde8ef;
+  --color-red-200: #fbd5e2;
+  --color-red-300: #f7b0ca;
+  --color-red-400: #e985aa;
+  --color-red-500: #c9517f;
+  --color-red-600: #a8325f;
+  --color-red-700: #7a2245;
 
   /* ── Radii ────────────────────────────────────────────────── */
-  --radius-poster: 0.625rem;
-  --radius-card: 1.25rem;
-  --radius-panel: 1.75rem;
+  --radius-poster: 1rem;
+  --radius-card: 1.35rem;
+  --radius-panel: 2.25rem;
 
   /* ── Easing ───────────────────────────────────────────────── */
   --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
@@ -207,53 +336,23 @@
 
 /* Frosted. The default: soft, milky, light-catching. */
 @utility glass {
-  --glass-tint: white;
-  --glass-fill: 11%;
-  --glass-edge: 14%;
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklab, var(--glass-tint) var(--glass-fill), transparent),
-    color-mix(in oklab, var(--glass-tint) calc(var(--glass-fill) / 3.5), transparent) 45%,
-    color-mix(in oklab, var(--glass-tint) calc(var(--glass-fill) / 1.8), transparent)
-  );
-  backdrop-filter: blur(14px) saturate(130%);
-  border: 1px solid color-mix(in oklab, var(--glass-tint) var(--glass-edge), transparent);
-  box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, white 26%, transparent),
-    inset 0 -14px 28px -18px color-mix(in oklab, white 22%, transparent),
-    0 24px 60px -24px rgb(0 0 0 / 0.85);
+  background: var(--color-elevated);
+  border: 0;
+  box-shadow: inset 0 -0.35rem 0 0 rgb(13 16 44 / 0.28);
 }
 
 /* Obsidian. Dark polished lacquer — for the vinyl, which should read
    as a black record, not a white frosted disc. */
 @utility glass-obsidian {
-  background: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 0.12),
-    rgb(6 8 14 / 0.74) 38%,
-    rgb(2 3 6 / 0.88)
-  );
-  backdrop-filter: blur(8px) saturate(120%);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.24),
-    0 22px 55px -22px rgb(0 0 0 / 0.95);
+  background: var(--color-abyss);
+  border: 0;
+  box-shadow: inset 0 -0.35rem 0 0 rgb(13 16 44 / 0.4);
 }
 
 /* Clear. Thin, sharp, barely there — a shard rather than a solid. */
 @utility glass-clear {
-  --glass-tint: white;
-  background: linear-gradient(
-    160deg,
-    color-mix(in oklab, var(--glass-tint) 8%, transparent),
-    transparent 55%,
-    color-mix(in oklab, var(--glass-tint) 5%, transparent)
-  );
-  backdrop-filter: blur(20px) saturate(145%);
-  border: 1px solid color-mix(in oklab, var(--glass-tint) 18%, transparent);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3),
-    0 16px 40px -18px rgb(0 0 0 / 0.7);
+  background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+  border: 0;
 }
 
 /* Procedural film grain. Keeps the poster placeholders from reading as flat CSS. */
@@ -393,13 +492,9 @@
 /* Capsule chrome for the floating navbar. Heavy blur, hairline edge,
    light caught along the top like a real cylinder. */
 @utility glass-pill {
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.16),
-    inset 0 -1px 0 0 rgb(0 0 0 / 0.3),
-    0 12px 40px -12px rgb(0 0 0 / 0.8);
+  background: var(--color-surface);
+  border: 0;
+  box-shadow: 0 0.25rem 0 0 rgb(13 16 44 / 0.5);
 }
 
 /*
@@ -410,13 +505,9 @@
  * on four stacked full-size elements is what makes the scroll chug.
  */
 @utility screen-panel {
-  background:
-    linear-gradient(200deg, rgb(255 255 255 / 0.06), transparent 38%),
-    linear-gradient(170deg, #17171c, #09090c);
-  border: 1px solid rgb(255 255 255 / 0.11);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
-    0 40px 90px -30px rgb(0 0 0 / 0.9);
+  background: var(--color-abyss);
+  border: 0;
+  box-shadow: 0.9rem 0.9rem 0 0 rgb(13 16 44 / 0.22);
 }
 
 /* Liquid glass: blurred, tinted, and actually refracting what's behind it.
@@ -424,61 +515,29 @@
    reference in backdrop-filter; everywhere else the first one stands, so the
    bar degrades to plain frosted glass instead of losing its background. */
 @utility glass-liquid {
-  /* Driven from the header: 0 over the hero, 1 once you're into the page, so
-     the bar materialises with scroll instead of switching on at a threshold. */
   --glass-alpha: 1;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / calc(0.14 * var(--glass-alpha))),
-    rgb(255 255 255 / calc(0.04 * var(--glass-alpha)))
-  );
-  border: 1px solid rgb(255 255 255 / calc(0.18 * var(--glass-alpha)));
-  /* Brightness and saturation lift are what make it read as *glass* rather
-     than a grey scrim — real glass concentrates the light it passes. */
-  backdrop-filter: blur(calc(7px * var(--glass-alpha))) saturate(185%) brightness(1.12);
-  backdrop-filter: blur(calc(7px * var(--glass-alpha))) saturate(185%) brightness(1.12)
-    url(#liquid-bar);
-  box-shadow:
-    /* Bright top edge, dark bottom edge — the classic lit-from-above read. */
-    inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.55 * var(--glass-alpha))),
-    inset 0 -1px 0.5px 0 rgb(0 0 0 / calc(0.4 * var(--glass-alpha))),
-    inset 1px 0 0.5px 0 rgb(255 255 255 / calc(0.14 * var(--glass-alpha))),
-    inset -1px 0 0.5px 0 rgb(255 255 255 / calc(0.14 * var(--glass-alpha))),
-    0 18px 50px -18px rgb(0 0 0 / calc(0.75 * var(--glass-alpha)));
+  background: rgb(37 44 96 / var(--glass-alpha));
+  border: 0;
 }
 
 /* Same capsule, inverted for the off-white app canvas. The light-tinted
    version above disappears out here — white glass on a white page. */
 @utility glass-pill-ink {
-  background: linear-gradient(to bottom, rgb(24 24 29 / 0.94), rgb(11 11 15 / 0.94));
-  backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgb(255 255 255 / 0.09);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.13),
-    0 20px 55px -20px rgb(0 0 0 / 0.55);
+  background: var(--color-deep);
+  border: 0;
+  box-shadow: 0 0.25rem 0 0 #0d102c;
 }
 
 /* The big frosted surfaces — device screens and anything over live colour. */
 @utility glass-panel {
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
-  backdrop-filter: blur(28px) saturate(150%);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
-    0 50px 110px -40px rgb(0 0 0 / 0.95);
+  background: var(--color-deep);
+  border: 0;
 }
 
 /* Hairline border that catches light at the top edge, like real glass. */
 @utility panel {
-  background: linear-gradient(
-    170deg,
-    color-mix(in oklab, var(--color-elevated) 70%, transparent),
-    color-mix(in oklab, var(--color-deep) 88%, transparent)
-  );
-  border: 1px solid color-mix(in oklab, white 8%, transparent);
-  box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, white 12%, transparent),
-    0 40px 90px -50px rgb(0 0 0 / 0.95);
+  background: var(--color-deep);
+  border: 0;
 }
 
 @utility scrollbar-none {
@@ -559,7 +618,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-signal);
+    outline: 3px solid var(--focus, var(--color-butter));
     outline-offset: 3px;
   }
 
@@ -589,7 +648,6 @@
   /* Rides alongside Tailwind's generated `.font-display` (which sets the
      family) and adds the width-axis setting that gives headlines presence. */
   .font-display {
-    font-variation-settings: 'wdth' 112;
     font-optical-sizing: auto;
   }
 }
@@ -710,323 +768,53 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Liquid glass controls
-   ───────────────────────────────────────────────────────────────
-   Every on-screen button (not the navbar, which has its own WebGL
-   lens) is a slab of glass sitting over live artwork.
-
-   Two things make it read as glass rather than as a frosted panel:
-   the backdrop is *bent* through `#liquid-pill`, not merely blurred,
-   and the rim picks up an iridescent sheen that follows the pointer
-   — light catching an edge, which is the whole tell of a thick
-   transparent object.
-
-   `--lg-*` are written by `useLiquidPointer`, one delegated listener
-   for the whole document.
+   Pieces
+   Every control is a playing piece: a flat colour with a thickness in
+   a darker shade of itself. Hovering lifts it, pressing puts it down.
+   `--piece` and `--piece-side` are all a variant has to set.
+   (`.liquid-btn` is the older name, kept for the screens that use it.)
    ═══════════════════════════════════════════════════════════════ */
 @layer components {
+  .piece,
   .liquid-btn {
-    --lg-angle: 90deg;
-    --lg-edge: 0;
-    --lg-x: 50%;
-    --lg-y: 50%;
-
+    --piece: var(--color-elevated);
+    --piece-side: #0d102c;
+    --rise: 0.25rem;
     position: relative;
     isolation: isolate;
-    border: 1px solid rgb(255 255 255 / 0.16);
-    background:
-      linear-gradient(
-        152deg,
-        rgb(255 255 255 / 0.15),
-        rgb(255 255 255 / 0.045) 46%,
-        rgb(255 255 255 / 0.1)
-      );
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.34),
-      inset 0 -12px 26px -18px rgb(255 255 255 / 0.28),
-      0 14px 34px -18px rgb(0 0 0 / 0.85);
-    backdrop-filter: blur(11px) saturate(165%) brightness(1.05);
+    border: 0;
+    background: var(--piece);
+    box-shadow: 0 var(--rise) 0 0 var(--piece-side);
     transition:
-      transform 460ms var(--ease-glass),
-      border-color 460ms var(--ease-glass),
-      box-shadow 460ms var(--ease-glass);
+      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 200ms;
   }
 
-  /* The real thing where it's supported; the blur above is the floor. */
-  @supports (backdrop-filter: url("#liquid-pill")) {
-    .liquid-btn {
-      backdrop-filter: url("#liquid-pill") blur(7px) saturate(170%) brightness(1.05);
-    }
+  .piece:hover:not(:disabled),
+  .liquid-btn:hover:not(:disabled) {
+    transform: translateY(-0.125rem);
+    box-shadow: 0 calc(var(--rise) + 0.125rem) 0 0 var(--piece-side);
   }
 
-  .liquid-btn:hover,
-  .liquid-btn:focus-visible {
-    transform: scale(1.035);
-    border-color: rgb(255 255 255 / 0.3);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.45),
-      inset 0 -12px 26px -16px rgb(255 255 255 / 0.35),
-      0 20px 46px -20px rgb(0 0 0 / 0.9);
+  .piece:active:not(:disabled),
+  .liquid-btn:active:not(:disabled) {
+    transform: translateY(calc(var(--rise) - 0.0625rem));
+    box-shadow: 0 0.0625rem 0 0 var(--piece-side);
+    transition-duration: 60ms;
   }
 
-  .liquid-btn:active {
-    transform: scale(0.985);
-  }
+  .liquid-btn.is-accent,
+  .piece-butter { --piece: var(--color-butter); --piece-side: var(--color-butter-deep); color: var(--color-ink); }
+  .liquid-btn.is-scrim { --piece: var(--color-deep); }
+  .piece-ink { --piece: var(--color-ink); --piece-side: #0d102c; color: var(--color-chalk); }
+  .piece-cream { --piece: var(--color-cream); --piece-side: var(--color-cream-deep); color: var(--color-ink); }
+  .piece-cobalt { --piece: var(--color-cobalt); --piece-side: var(--color-cobalt-deep); color: var(--color-chalk); }
+  .piece-mint { --piece: var(--color-mint); --piece-side: var(--color-mint-deep); color: var(--color-ink); }
 
-  /* The rim. A conic sweep rotated to the pointer, masked to the border
-     only — so it lights the edge nearest your cursor and fades around. */
-  .liquid-btn::before {
-    content: "";
-    position: absolute;
-    /* Inside the box, not straddling it: the button clips its own overflow to
-       contain the wash, and a rim at -1px would be sliced off. */
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    background: conic-gradient(
-      from var(--lg-angle) at 50% 50%,
-      #ff2d6f 0deg,
-      #ff8a3d 52deg,
-      #ffe86b 108deg,
-      #52ffb8 164deg,
-      #3fd0ff 220deg,
-      #8a6bff 276deg,
-      #ff2d6f 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 2;
-    transition: opacity 420ms var(--ease-glass);
-  }
-
-  /* Brighter the closer the pointer is to an edge — the bloom belongs to
-     the rim, so pointing at the middle should barely light it. */
-  .liquid-btn:hover::before,
-  .liquid-btn:focus-visible::before {
-    opacity: calc(0.4 + 0.6 * var(--lg-edge));
-  }
-
-  /* Interior bloom: colour spilling in from where the light hits, plus the
-     project's grain so it stays filmic instead of looking like plastic.
-     Negative z-index keeps it above the fill and behind the label. */
-  .liquid-btn::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background:
-      radial-gradient(
-        130% 150% at var(--lg-x) var(--lg-y),
-        rgb(255 130 195 / 0.3),
-        transparent 58%
-      ),
-      conic-gradient(
-        from var(--lg-angle) at var(--lg-x) var(--lg-y),
-        rgb(255 90 140 / 0.22),
-        rgb(255 205 90 / 0.18),
-        rgb(90 255 200 / 0.18),
-        rgb(90 190 255 / 0.22),
-        rgb(170 120 255 / 0.22),
-        rgb(255 90 140 / 0.22)
-      );
-    filter: blur(7px);
-    mix-blend-mode: screen;
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-    transition: opacity 420ms var(--ease-glass);
-  }
-
-  .liquid-btn:hover::after,
-  .liquid-btn:focus-visible::after {
-    opacity: calc(0.5 + 0.5 * var(--lg-edge));
-  }
-
-  /* Reduced motion keeps the glass and the sheen, drops the movement. */
   @media (prefers-reduced-motion: reduce) {
-    .liquid-btn:hover,
-    .liquid-btn:focus-visible,
-    .liquid-btn:active {
-      transform: none;
-    }
-  }
-}
-
-@layer components {
-  /* The primary action. Same glass, tinted — hierarchy without breaking the
-     material. */
-  .liquid-btn.is-accent {
-    border-color: color-mix(in oklab, var(--color-signal) 48%, transparent);
-    background: linear-gradient(
-      152deg,
-      color-mix(in oklab, var(--color-signal) 46%, transparent),
-      color-mix(in oklab, var(--color-signal) 18%, transparent) 46%,
-      color-mix(in oklab, var(--color-signal) 36%, transparent)
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.4),
-      0 16px 40px -18px color-mix(in oklab, var(--color-signal) 70%, transparent);
-  }
-
-  .liquid-btn.is-accent:hover,
-  .liquid-btn.is-accent:focus-visible {
-    border-color: color-mix(in oklab, var(--color-signal) 70%, transparent);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.5),
-      0 22px 52px -20px color-mix(in oklab, var(--color-signal) 85%, transparent);
-  }
-}
-
-@layer components {
-  /*
-   * Glass over photographs.
-   *
-   * The hub's rails sit on backdrops that hold bright sky and dark water in one
-   * frame, and clear glass simply vanishes against half of that. This keeps the
-   * dark scrim that guarantees white text is legible anywhere, while still
-   * bending the backdrop and catching the rim light — the readable compromise
-   * between a solid chip and a pane you can't read through.
-   */
-  .liquid-btn.is-scrim {
-    border-color: rgb(255 255 255 / 0.2);
-    background: linear-gradient(
-      152deg,
-      rgb(0 0 0 / 0.36),
-      rgb(0 0 0 / 0.26) 46%,
-      rgb(0 0 0 / 0.33)
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.22),
-      0 14px 40px -18px rgb(0 0 0 / 0.85);
-  }
-
-  .liquid-btn.is-scrim:hover,
-  .liquid-btn.is-scrim:focus-visible {
-    border-color: rgb(255 255 255 / 0.36);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.3),
-      0 22px 52px -22px rgb(0 0 0 / 0.92);
-  }
-}
-
-/* ---- Scroll reveals on the landing page ----
-   See `features/landing/components/Reveal.tsx` for why these fire once on
-   entry rather than tracking the scrollbar. */
-
-/*
- * Text that arrives on a moving band of light.
- *
- * The type is transparent and filled by a gradient clipped to the glyphs, and
- * the gradient is written so that the three states of a letter are three
- * places along it:
- *
- *   [ settled chalk ......… | red → amber → blue glow | nothing at all ]
- *
- * Sliding that from right to left drags the lit edge across the line, so each
- * letter goes from *absent*, to lit as the band crosses it, to plain chalk
- * behind it. The word is not sitting there glowing — it is being written.
- *
- * The colours are the ones the app already uses to mean "somebody is here":
- * the signal red of a live dot, the amber of a second person, the blue of a
- * third. The line lights up in the colours of the room filling up.
- */
-.sweep-text {
-  background-image: linear-gradient(
-    92deg,
-    var(--color-chalk) 0%,
-    var(--color-chalk) 26%,
-    /* the lit edge — narrow, and hottest at its front */
-    #ffd9a0 31%,
-    var(--color-signal-bright) 35%,
-    #ff4d8d 38%,
-    #a06bff 41%,
-    #6fb4ff 44%,
-    /* and then nothing, which is the part that has not arrived yet */
-    transparent 49%,
-    transparent 100%
-  );
-  background-size: 320% 100%;
-  /* Parked on the empty end of the gradient: the line is genuinely not there
-     yet, rather than there and faint. */
-  background-position: 100% 50%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  transition: background-position 1.5s cubic-bezier(0.28, 0.9, 0.3, 1);
-}
-
-/* Only promoted while it still has somewhere to go — a compositor layer per
-   heading, held for the life of the page, is memory spent on a finished
-   animation. */
-.sweep-text[data-swept='false'] {
-  will-change: background-position;
-}
-
-.sweep-text[data-swept='true'] {
-  background-position: 0% 50%;
-}
-
-/*
- * A block arriving behind the same edge.
- *
- * Not a fade and not only a rise: the content is wiped in left to right by a
- * `clip-path`, travelling the same direction as the light above it, with a
- * short lift and a little blur burning off as it lands. One gesture repeated
- * at two scales reads as a page with a direction; a fade reads as a page
- * loading slowly.
- */
-.reveal-mask {
-  /* Room for descenders, focus rings and shadows a tight clip would shave. */
-  margin: -0.4em;
-  padding: 0.4em;
-}
-
-.reveal-mask__inner {
-  clip-path: inset(0 100% 0 0);
-  transform: translateY(0.5em);
-  opacity: 0;
-  filter: blur(6px);
-  transition:
-    clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.7s ease,
-    opacity 0.5s ease;
-}
-
-.reveal-mask[data-shown='true'] .reveal-mask__inner {
-  clip-path: inset(0 0 0 0);
-  transform: none;
-  opacity: 1;
-  filter: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Arrive finished. The sweep and the wipe are both decoration, and the
-     words underneath them are the part that matters. */
-  .sweep-text,
-  .reveal-mask__inner {
-    transition: none;
-  }
-
-  .sweep-text {
-    background-position: 0% 50%;
-  }
-
-  .reveal-mask__inner {
-    clip-path: none;
-    transform: none;
-    opacity: 1;
-    filter: none;
+    .piece:hover:not(:disabled),
+    .liquid-btn:hover:not(:disabled) { transform: none; }
   }
 }
 
@@ -1068,55 +856,13 @@ body::-webkit-scrollbar {
  * border anybody notices.
  */
 @utility float-panel {
-  /*
-   * A polished slab set against a rough wall.
-   *
-   * The backdrop is stone now, and the pleasure of the pairing is the contrast
-   * of materials: something smooth, cool and man-made resting on something
-   * coarse and not. So this is no longer tuned to let colour through — there
-   * is no colour behind it to save — it is tuned to be visibly a different
-   * substance from the surface it sits on.
-   *
-   * The blur is the load-bearing part. Grain read through it goes soft while
-   * the panel's own edge stays sharp, and that difference alone is what tells
-   * the eye one thing is in front of the other. Saturation is left near
-   * neutral, because pushing it on a grey wall only makes the frost look dirty.
-   */
-  background:
-    linear-gradient(198deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.012) 52%),
-    rgb(9 9 12 / 0.66);
-  backdrop-filter: blur(22px) saturate(105%);
-  -webkit-backdrop-filter: blur(22px) saturate(105%);
-  border: 1px solid rgb(255 255 255 / 0.11);
-  box-shadow:
-    /* The lit near edge of the slab, and a fainter far one. */
-    inset 0 1px 0 0 rgb(255 255 255 / 0.16),
-    inset 0 -1px 0 0 rgb(255 255 255 / 0.04),
-    /*
-     * A tight contact shadow, then a wide one. The tight shadow is what makes
-     * it look placed against the wall rather than hovering in front of it —
-     * without it a panel on a textured ground reads as a cut-out.
-     */
-    0 1px 2px 0 rgb(0 0 0 / 0.6),
-    0 10px 24px -8px rgb(0 0 0 / 0.7),
-    0 44px 90px -40px rgb(0 0 0 / 0.85);
+  background: var(--color-deep);
+  border: 0;
+  box-shadow: 1rem 1rem 0 0 rgb(13 16 44 / 0.2);
 }
 
 @utility stone-type {
-  /*
-   * Type set on a rough wall.
-   *
-   * A pale fleck landing under a letter costs it its edge, and at body size
-   * that is the difference between reading and squinting. A short, dark shadow
-   * gives every glyph its own ground without announcing itself as a shadow —
-   * the wide second one lifts the whole block a little off the grain.
-   *
-   * Inherited deliberately, so a section gets it once rather than every
-   * heading and paragraph opting in and one of them being forgotten.
-   */
-  text-shadow:
-    0 1px 2px rgb(0 0 0 / 0.7),
-    0 2px 18px rgb(0 0 0 / 0.55);
+  text-shadow: none;
 }
 
 /*
@@ -1292,15 +1038,15 @@ body::-webkit-scrollbar {
    readable on white, and neither of those wants to be.
    ═══════════════════════════════════════════════════════════════ */
 .study-scope {
-  --study-bg: #0a0a0b;
-  --study-bg-soft: #101012;
+  --study-bg: #14183c;
+  --study-bg-soft: #1b2049;
   --study-card: rgb(255 255 255 / 0.035);
   --study-card-strong: rgb(255 255 255 / 0.065);
   --study-line: rgb(255 255 255 / 0.09);
   --study-line-strong: rgb(255 255 255 / 0.16);
-  --study-text: #f4f4f5;
-  --study-soft: #a1a1aa;
-  --study-faint: #71717a;
+  --study-text: #fbf5e4;
+  --study-soft: #bfc5e8;
+  --study-faint: #959dcd;
   --study-on-accent: #ffffff;
   --study-good: #34d399;
   --study-good-soft: rgb(52 211 153 / 0.12);
@@ -1309,7 +1055,7 @@ body::-webkit-scrollbar {
   --study-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   /* The lesson canvas: a shade below the page, so it reads as a screen being
      watched rather than a panel sitting on one. */
-  --study-stage: #08080a;
+  --study-stage: #101334;
   --study-caption: rgb(10 10 12 / 0.82);
 
   background: var(--study-bg);
@@ -1321,21 +1067,21 @@ body::-webkit-scrollbar {
   /* Not pure white. A page of body text on #fff is the classic way to
      make a screen tiring to read for an hour, and warming it very
      slightly is what stops the borders below reading as grey smears. */
-  --study-bg: #fbfaf9;
-  --study-bg-soft: #f4f2f0;
+  --study-bg: #fcf8ec;
+  --study-bg-soft: #f6efdc;
   --study-card: rgb(17 17 20 / 0.028);
   --study-card-strong: rgb(17 17 20 / 0.06);
   --study-line: rgb(17 17 20 / 0.1);
   --study-line-strong: rgb(17 17 20 / 0.2);
-  --study-text: #17171b;
-  --study-soft: #55555f;
-  --study-faint: #8a8a94;
+  --study-text: #1b2050;
+  --study-soft: #454b7d;
+  --study-faint: #666c9a;
   --study-good: #0f9a6a;
   --study-good-soft: rgb(15 154 106 / 0.1);
   --study-bad: #d13d4e;
   --study-bad-soft: rgb(209 61 78 / 0.09);
   --study-shadow: 0 1px 2px rgb(17 17 20 / 0.07);
-  --study-stage: #f2f0ee;
+  --study-stage: #efe6cf;
   --study-caption: rgb(255 255 255 / 0.86);
   color-scheme: light;
 }
@@ -1345,13 +1091,13 @@ body::-webkit-scrollbar {
    edge of their vision for two hours a lot. Each carries a light-mode
    value too, because a hue that reads well on black is usually too pale
    on paper. */
-.study-scope { --study-accent: #ff3b30; --study-accent-soft: rgb(255 59 48 / 0.14); }
+.study-scope { --study-accent: #5a6bd6; --study-accent-soft: rgb(152 165 234 / 0.2); }
 .study-scope[data-study-accent='amber'] { --study-accent: #f5a524; --study-accent-soft: rgb(245 165 36 / 0.16); }
 .study-scope[data-study-accent='emerald'] { --study-accent: #10b981; --study-accent-soft: rgb(16 185 129 / 0.15); }
 .study-scope[data-study-accent='violet'] { --study-accent: #a78bfa; --study-accent-soft: rgb(167 139 250 / 0.16); }
 .study-scope[data-study-accent='blue'] { --study-accent: #60a5fa; --study-accent-soft: rgb(96 165 250 / 0.16); }
 
-.study-scope[data-study-theme='light'] { --study-accent: #d92d20; --study-accent-soft: rgb(217 45 32 / 0.09); }
+.study-scope[data-study-theme='light'] { --study-accent: #4257b8; --study-accent-soft: rgb(66 87 184 / 0.1); }
 .study-scope[data-study-theme='light'][data-study-accent='amber'] { --study-accent: #b45309; --study-accent-soft: rgb(180 83 9 / 0.09); }
 .study-scope[data-study-theme='light'][data-study-accent='emerald'] { --study-accent: #047857; --study-accent-soft: rgb(4 120 87 / 0.09); }
 .study-scope[data-study-theme='light'][data-study-accent='violet'] { --study-accent: #6d28d9; --study-accent-soft: rgb(109 40 217 / 0.09); }
@@ -1471,8 +1217,9 @@ body::-webkit-scrollbar {
 
 /* Hand-lettered headings for the party games — "Trivia live", "Correct!". */
 .font-marker {
-  font-family: 'Permanent Marker', 'Marker Felt', 'Comic Sans MS', cursive;
-  letter-spacing: 0.01em;
+  font-family: var(--font-poster);
+  font-synthesis: none;
+  letter-spacing: 0;
 }
 
 /* A fresh run result arrives visibly, even when it reads the same as the last. */

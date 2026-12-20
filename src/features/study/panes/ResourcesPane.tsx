@@ -1,9 +1,9 @@
+import { Spinner as Loop } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
   FileText,
-  Loader2,
   RotateCcw,
   ScrollText,
   Trash2,
@@ -113,7 +113,7 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
           className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--study-accent)] px-4 text-[0.82rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           {uploading ? (
-            <Loader2 aria-hidden className="size-4 animate-spin" />
+            <Loop aria-hidden className="size-4" />
           ) : (
             <Upload aria-hidden className="size-4" />
           )}
@@ -279,7 +279,7 @@ function Status({ row }: { row: studyApi.StudyResource }) {
   }
   return (
     <span className="inline-flex items-center gap-1 text-[var(--study-soft)]">
-      <Loader2 aria-hidden className="size-3 animate-spin" />
+      <Loop aria-hidden className="size-3" />
       reading…
     </span>
   )
@@ -311,7 +311,7 @@ function Action({
         danger ? 'hover:bg-[var(--study-bad-soft)] hover:text-[var(--study-bad)]' : 'hover:bg-[var(--study-card-strong)] hover:text-[var(--study-text)]',
       )}
     >
-      {busy ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : icon}
+      {busy ? <Loop aria-hidden className="size-3.5" /> : icon}
     </button>
   )
 }

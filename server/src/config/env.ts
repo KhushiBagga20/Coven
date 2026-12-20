@@ -237,7 +237,7 @@ export const SESSION_COOKIE = 'syncroom_session'
 export const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30
 export const SESSION_TTL = '30d'
 
-export const ROOM_TYPES = ['friends', 'couple', 'study', 'family', 'team'] as const
+export const ROOM_TYPES = ['friends', 'couple', 'study', 'family', 'team', 'gaming', 'creator'] as const
 export type RoomType = (typeof ROOM_TYPES)[number]
 
 /**

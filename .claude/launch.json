@@ -36,6 +36,24 @@
         "VITE_API_TARGET=http://localhost:4100 npx vite --port 5180 --strictPort"
       ],
       "port": 5180
+    },
+    {
+      "name": "coven-api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd server && PORT=4000 npx tsx watch src/server.ts"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "coven-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "npx vite --port 5173 --strictPort"
+      ],
+      "port": 5173
     }
   ]
 }

@@ -11,12 +11,12 @@ const STYLES: { id: PenStyle; name: string; note: string }[] = [
   { id: 'gel', name: 'Gel Writer', note: 'Colour barrel · soft grip' },
   { id: 'fine', name: 'Fine Point', note: 'Dark barrel · steel clip' },
 ]
-function PenPreview({ style, color = '#2855a3' }: { style: PenStyle; color?: string }) {
+function PenPreview({ style, color = '#2e579d' }: { style: PenStyle; color?: string }) {
   return <svg viewBox="0 0 220 44" aria-hidden="true" className="pf-pen-preview">
-    <defs><linearGradient id={`barrel-${style}`} x2="0" y2="1"><stop stopColor={style === 'classic' ? '#fffdf2' : style === 'fine' ? '#52606d' : color} /><stop offset=".5" stopColor={style === 'classic' ? '#d9d6cc' : '#202e45'} /><stop offset="1" stopColor={style === 'classic' ? '#f5f1e9' : color} /></linearGradient></defs>
-    <ellipse cx="110" cy="33" rx="89" ry="3" fill="#292115" opacity=".15" />
-    <path d="M14 22 28 17V27Z" fill="#7e8587" /><rect x="27" y="17" width="132" height="10" rx="3" fill={`url(#barrel-${style})`} stroke="#777" strokeWidth=".4" />
-    <rect x="154" y="15" width="47" height="14" rx="5" fill={color} /><path d="M162 15h33v3h-33Z" fill="#fff" opacity=".45" /><rect x="154" y="26" width="38" height="3" rx="1" fill={style === 'fine' ? '#a6b0b8' : color} />
+    <defs><linearGradient id={`barrel-${style}`} x2="0" y2="1"><stop stopColor={style === 'classic' ? '#fefcf3' : style === 'fine' ? '#414fa7' : color} /><stop offset=".5" stopColor={style === 'classic' ? '#c0c5e5' : '#202e45'} /><stop offset="1" stopColor={style === 'classic' ? '#fdf7e1' : color} /></linearGradient></defs>
+    <ellipse cx="110" cy="33" rx="89" ry="3" fill="#1f254f" opacity=".15" />
+    <path d="M14 22 28 17V27Z" fill="#4e5eb7" /><rect x="27" y="17" width="132" height="10" rx="3" fill={`url(#barrel-${style})`} stroke="#5765be" strokeWidth=".4" />
+    <rect x="154" y="15" width="47" height="14" rx="5" fill={color} /><path d="M162 15h33v3h-33Z" fill="#fcf8ec" opacity=".45" /><rect x="154" y="26" width="38" height="3" rx="1" fill={style === 'fine' ? '#8d97d1' : color} />
     {[142, 146].map(x => <rect key={x} x={x} y="17" width="2" height="10" fill="#243040" />)}
   </svg>
 }
@@ -134,7 +134,7 @@ export default function PenFightGame({ snapshot, selfId, opponents, connected, e
   return <section className="pf-world" aria-label="Pen Fight classroom">
     <div className="pf-scene"><PenFightTable snapshot={game ?? { ...PREVIEW, pens: openingPens(), styles: [style, 'gel'] }} seat={displaySeat} viewSeat={isLocal && mode === 'local' ? 0 : displaySeat} enabled={canAim} dragEnabled={!precise} aim={shownAim} onAim={game ? setAim : noop} onFlick={shot => void flick(shot)} /></div>
     <header className="pf-chalkboard">
-      <div className="pf-board-title"><span>HUDDLE HIGH · LAST BENCH</span><h1>PEN FIGHT</h1><span>{game ? `ROUND ${game.round} · FIRST TO 3` : 'CLASS IS OVERRATED.'}</span></div>
+      <div className="pf-board-title"><span>COVEN HIGH · LAST BENCH</span><h1>PEN FIGHT</h1><span>{game ? `ROUND ${game.round} · FIRST TO 3` : 'CLASS IS OVERRATED.'}</span></div>
       {game && <div className="pf-scoreboard" aria-label="Match score">{game.players.map((p, i) => <div key={p.id} className={game.turn === i && game.phase === 'aim' ? 'is-turn' : ''}>
         <span className={`pf-ink pf-ink-${i}`} /><span className="pf-player-name" title={p.name}>{p.name}{i === seat && !isLocal ? ' (you)' : ''}</span><strong>{game.scores[i]}</strong><span className="pf-score-dots" aria-hidden>{[0, 1, 2].map(n => <i key={n} className={n < game.scores[i]! ? 'won' : ''} />)}</span>
       </div>)}</div>}

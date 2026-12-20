@@ -6,6 +6,7 @@ export type UserRecord = {
   name: string
   passwordHash: string
   createdAt: Date
+  avatar: string | null
 }
 
 /** A user as the client is allowed to see them — never includes the hash. */
@@ -26,4 +27,8 @@ export function findById(id: string) {
 
 export function createUser(data: { email: string; name: string; passwordHash: string }) {
   return prisma.user.create({ data })
+}
+
+export function setAvatar(id: string, avatar: string) {
+  return prisma.user.update({ where: { id }, data: { avatar } })
 }

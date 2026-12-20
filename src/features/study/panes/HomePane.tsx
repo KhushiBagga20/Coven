@@ -71,7 +71,7 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: EASE }}
         >
-          <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.03em]">
+          <h1 className="font-poster text-[1.75rem]">
             {subject.name}
           </h1>
           <p className="mt-1.5 text-[0.86rem] text-[var(--study-soft)]">

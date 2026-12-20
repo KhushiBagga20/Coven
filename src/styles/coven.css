@@ -1,0 +1,102 @@
+/*
+ * COVEN's own pieces of layout. Colours and type live in `@theme`
+ * (src/index.css); buttons are the `.piece` family in the same file.
+ */
+
+/* Posters and headings. One weight only, so never let a browser fake another. */
+.font-poster {
+  font-synthesis: none;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+/* Its g, p and y hang low. Keep whatever follows out of their way. */
+:is(h1, h2).font-poster { padding-bottom: 0.14em; }
+
+/* Screens on a light ground: dark text, dark focus ring, light form controls. */
+.day {
+  --focus: var(--color-ink);
+  color: var(--color-ink);
+  color-scheme: light;
+}
+
+/* The collage: tiles of every size, butted together with a thin gutter. */
+.collage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1vw, 0.9rem);
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  isolation: isolate;
+}
+
+/* A tile you can press leans toward you, and its picture leans further. */
+.tile-link {
+  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.tile-link .tile-art {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tile-link:hover { transform: translateY(-0.3rem) rotate(var(--tip, -0.5deg)); }
+.tile-link:hover .tile-art { transform: scale(1.05) translateY(-1%); }
+.tile-link:active { transform: translateY(0) scale(0.99); transition-duration: 90ms; }
+.tile-link:focus-visible { outline: 4px solid var(--focus, var(--color-ink)); outline-offset: 3px; }
+
+/* An organic edge between two flat grounds. Sits on top of the lower one. */
+.edge {
+  display: block;
+  width: 100%;
+  height: clamp(2rem, 6vw, 5.5rem);
+}
+
+/* Boards are allowed corners. */
+.board {
+  --square: 2.5rem;
+  background: conic-gradient(var(--board-b) 25%, var(--board-a) 0 50%, var(--board-b) 0 75%, var(--board-a) 0) 0 0 / calc(var(--square) * 2) calc(var(--square) * 2);
+}
+
+/* Fields on a light ground. */
+.field {
+  width: 100%;
+  border-radius: 1.1rem;
+  border: 2px solid color-mix(in oklab, var(--color-ink) 22%, transparent);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 0.8rem 1.1rem;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 160ms;
+}
+.field::placeholder { color: var(--color-ink-faint); }
+.field:focus { border-color: var(--color-cobalt); }
+.field[aria-invalid='true'] { border-color: var(--color-rose-deep); }
+
+/* The loop, at the size of a letter. */
+.mobius-mark path:last-child { animation: mobius-run 1.5s linear infinite; }
+@keyframes mobius-run { to { stroke-dashoffset: -100; } }
+
+/* Pieces drifting over a ground. Slow, small, and only ever two or three. */
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(var(--from, -2deg)); }
+  50% { transform: translateY(-0.7rem) rotate(var(--to, 3deg)); }
+}
+.bob { animation: bob var(--bob, 7s) ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* Things arriving: dealt onto the table rather than faded in. */
+@keyframes deal {
+  from { opacity: 0; transform: translateY(2.2rem) rotate(var(--deal, 2deg)) scale(0.97); }
+}
+.deal { animation: deal 620ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-link:hover,
+  .tile-link:hover .tile-art { transform: none; }
+  .bob, .deal, .mobius-mark path:last-child { animation: none !important; }
+  .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
+}

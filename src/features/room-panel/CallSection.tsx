@@ -52,11 +52,13 @@ function ControlButton({
 export function CallSection({
   call,
   selfName,
+  selfId,
   poppedOut,
   onPopOut,
 }: {
   call: Call
   selfName: string
+  selfId: string | undefined
   /** Socket id of the face in the floating window, or 'self'. */
   poppedOut: string | null
   onPopOut: (who: string | null) => void
@@ -114,6 +116,7 @@ export function CallSection({
         <CallTile
           stream={call.localStream}
           name={selfName}
+          personId={selfId ?? ''}
           muted={call.muted}
           cameraOff={call.cameraOff || !call.hasCamera}
           isSelf
@@ -125,6 +128,7 @@ export function CallSection({
             key={peer.socketId}
             stream={peer.stream}
             name={peer.name}
+            personId={peer.userId}
             muted={peer.muted}
             cameraOff={peer.cameraOff}
             failed={peer.failed}

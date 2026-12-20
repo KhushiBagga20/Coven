@@ -32,8 +32,6 @@ const extensionVersion = JSON.parse(
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { __EXTENSION_VERSION__: JSON.stringify(extensionVersion) },
-  // Hero models in src/assets/models/ are emitted as hashed asset URLs.
-  assetsInclude: ['**/*.glb'],
   server: {
     /*
      * Reachable from other machines, not just this one.

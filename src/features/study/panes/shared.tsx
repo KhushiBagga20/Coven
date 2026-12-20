@@ -1,4 +1,5 @@
-import { Loader2, Sparkles } from 'lucide-react'
+import { Spinner as Loop } from '@/components/mobius/Spinner'
+import { Sparkles } from 'lucide-react'
 
 import type * as studyApi from '@/features/study/api'
 import { cn } from '@/lib/utils'
@@ -57,7 +58,7 @@ export function Spinner({ label }: { label?: string }) {
   return (
     <div className="grid place-items-center py-16">
       <span className="flex items-center gap-2.5 text-[var(--study-soft)]">
-        <Loader2 aria-hidden className="size-4 animate-spin" />
+        <Loop aria-hidden className="size-4" />
         {label && <span className="text-[0.82rem]">{label}</span>}
       </span>
     </div>
@@ -151,7 +152,7 @@ export function GenerateButton({
       className="study-btn study-btn-primary h-10 px-4"
     >
       {busy ? (
-        <Loader2 aria-hidden className="size-4 animate-spin" />
+        <Loop aria-hidden className="size-4" />
       ) : (
         <Sparkles aria-hidden className="size-4" />
       )}

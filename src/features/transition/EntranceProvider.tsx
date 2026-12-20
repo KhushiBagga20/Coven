@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'framer-motion'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import {
@@ -5,13 +6,13 @@ import {
   type EntrancePhase,
   type EntranceState,
 } from '@/features/transition/EntranceContext'
-import { TunnelTransition } from '@/features/transition/TunnelTransition'
+import { MobiusEntrance } from '@/features/transition/MobiusEntrance'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 /**
  * Owns the login entrance.
  *
- * The corridor plays over the top of the destination, which is already mounted
+ * The loop plays over the top of the destination, which is already mounted
  * and fetching underneath — so the animation is spending time the app needed
  * anyway rather than adding a loading screen on top of a load.
  */
@@ -29,7 +30,7 @@ export function EntranceProvider({ children }: { children: ReactNode }) {
   return (
     <EntranceContext.Provider value={value}>
       {children}
-      {phase === 'tunnel' && <TunnelTransition onDone={() => setPhase('reveal')} />}
+      <AnimatePresence>{phase === 'tunnel' && <MobiusEntrance onDone={() => setPhase('reveal')} />}</AnimatePresence>
     </EntranceContext.Provider>
   )
 }

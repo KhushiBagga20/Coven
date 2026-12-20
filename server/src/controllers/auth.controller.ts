@@ -82,3 +82,14 @@ export async function me(req: Request, res: Response) {
     throw error
   }
 }
+
+/* The client's own code for a character. Opaque here on purpose: the server
+   keeps it and hands it back, and only checks that it is one and is short. */
+const profileChanges = z
+  .object({ avatar: z.string().regex(/^c1\.[0-9a-z]{4,60}$/, 'That is not a character') })
+  .strict()
+
+export async function updateMe(req: Request, res: Response) {
+  const { avatar } = parse(profileChanges, req.body)
+  res.json({ user: await authService.setAvatar(req.userId!, avatar) })
+}

@@ -29,3 +29,15 @@ export function fromOldLink(search: string) {
   const rest = params.toString()
   return rest ? `${path}?${rest}` : path
 }
+
+/** The club's own pages, around the spaces. */
+export const CLUB = {
+  home: '/dashboard',
+  spaces: '/spaces',
+  games: '/games',
+  wardrobe: '/wardrobe',
+  commons: '/commons',
+} as const
+
+/** The link people send each other. Opening it, signed in, puts you in the space. */
+export const inviteLink = (code: string) => `${window.location.origin}/r/${encodeURIComponent(code)}`

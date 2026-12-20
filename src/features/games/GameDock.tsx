@@ -76,7 +76,7 @@ export function GameDock({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             role="status"
-            className="pointer-events-none absolute left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-signal/30 bg-[#1a0b0d]/85 px-3 py-1.5 text-signal-bright"
+            className="pointer-events-none absolute left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-signal/30 bg-[#181d3e]/85 px-3 py-1.5 text-signal-bright"
           >
             <WifiOff aria-hidden className="size-3.5" />
             <span className="text-[0.75rem]">Reconnecting…</span>
@@ -96,7 +96,7 @@ export function GameDock({
             {(!!unread || !connected) && <span className="absolute -right-1 top-1 size-2.5 rounded-full border border-black/40 bg-signal" />}
           </button>
         ) : (
-        <div className="flex flex-col gap-1 rounded-r-2xl border border-l-0 border-white/12 bg-black/35 p-1 shadow-[0_10px_30px_-12px_rgba(0,0,0,.8)] backdrop-blur-md transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 sm:p-1.5 [&:not(:hover)]:opacity-80">
+        <div className="flex flex-col gap-1 rounded-r-2xl border border-l-0 border-white/12 bg-black/35 p-1 shadow-[0_10px_30px_-12px_rgba(10,12,29,.8)] backdrop-blur-md transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 sm:p-1.5 [&:not(:hover)]:opacity-80">
           <DockButton label={open ? 'Close game settings' : 'Game settings'} pressed={open} onClick={() => setOpen((o) => !o)}>
             <motion.span animate={{ rotate: open ? 90 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="grid">
               <Settings2 aria-hidden className="size-[1.05rem]" />
@@ -124,7 +124,7 @@ export function GameDock({
               exit={{ opacity: 0, x: -10, scale: 0.97 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               style={{ transformOrigin: 'left center' }}
-              className="absolute left-[calc(100%+0.5rem)] top-1/2 w-56 -translate-y-1/2 rounded-2xl border border-white/12 bg-[#0e0e12]/92 p-2 text-chalk shadow-[0_18px_50px_-14px_rgba(0,0,0,.9)] backdrop-blur-xl"
+              className="absolute left-[calc(100%+0.5rem)] top-1/2 w-56 -translate-y-1/2 rounded-2xl border border-white/12 bg-[#171c3b]/92 p-2 text-chalk shadow-[0_18px_50px_-14px_rgba(10,12,29,.9)] backdrop-blur-xl"
               role="menu"
               aria-label="Game settings"
             >

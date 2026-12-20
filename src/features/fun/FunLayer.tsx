@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
 import { emoteById, throwById, type ThrowDef } from '@/features/fun/catalog'
+import { EMOTES as AVATAR_EMOTES } from '@/features/avatar/options'
 import { anchorFor, requestWave, type Anchor } from '@/features/fun/anchors'
 import { ThrowArt } from '@/features/fun/ThrowArt'
 import type { EmoteEvent, FunEvent, ThrowEvent, ToyEvent } from '@/features/fun/useFun'
@@ -46,6 +47,11 @@ export function FunLayer({ events, youId }: { events: FunEvent[]; youId: string 
 
 // ── emotes ────────────────────────────────────────────────────────────────────
 
+/** What the body does while the emote rises. Anything not here, they sit still for. */
+const MOVES: Record<string, number | undefined> = Object.fromEntries(
+  Object.entries({ wave: 'Wave', party: 'Dance', fire: 'Dance', clap: 'Cheer', lovestruck: 'Cheer', shock: 'Shrug', mindblown: 'Shrug', thinking: 'Shrug', kiss: 'Bow' } as const).map(([id, move]) => [id, AVATAR_EMOTES.indexOf(move)]),
+)
+
 function useAnchor(id: string): Anchor {
   /* Measured once, at the moment the effect begins. */
   return useState(() => anchorFor(id) ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.3, h: 400 })[0]
@@ -56,8 +62,9 @@ function Emote({ event, reduced }: { event: EmoteEvent; reduced: boolean }) {
   const at = useAnchor(event.from.id)
 
   useEffect(() => {
-    if (def?.clip === 'wave') requestWave(event.from.id)
-  }, [def?.clip, event.from.id])
+    const move = MOVES[event.emote]
+    if (move !== undefined) requestWave(event.from.id, move)
+  }, [event.emote, event.from.id])
 
   if (!def) return null
   const size = Math.max(40, Math.min(64, at.h * 0.12))

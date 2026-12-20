@@ -136,7 +136,7 @@ export function openStreamingTitle(request: ViewingRequest) {
       const result = (event as CustomEvent<{ id: string; ok: boolean; error?: string }>).detail
       if (result?.id === id) complete(result.ok ? undefined : result.error || 'The extension could not open this title.')
     }
-    const timeout = window.setTimeout(() => complete('The extension did not respond. Refresh Huddle and try again.'), 9000)
+    const timeout = window.setTimeout(() => complete('The extension did not respond. Refresh COVEN and try again.'), 9000)
     document.addEventListener('huddle:movie-hub-result', reply)
     document.dispatchEvent(new CustomEvent('huddle:movie-hub-launch', { detail: { ...request, id } }))
   })

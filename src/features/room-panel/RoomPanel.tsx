@@ -158,6 +158,7 @@ export function RoomPanel({
       <CallSection
         call={call}
         selfName={selfName}
+        selfId={selfId}
         poppedOut={poppedOut}
         onPopOut={onPopOut}
       />

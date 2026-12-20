@@ -1,7 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+
+import { isGameId } from '@/components/coven/games'
+import { CovenLoader } from '@/components/mobius/Mobius'
 
 import { CoverAmbience } from '@/features/music/CoverAmbience'
 import { useGameSession } from '@/features/games/useGameSession'
@@ -74,7 +76,7 @@ export function GamesStage({
 }) {
   const { snapshot, connected, error: penError, send } = useGameSession(roomId, true)
   const party = useParty(roomId)
-  const [screen, setScreen] = useState<GameId | 'picker'>(initialGame === 'fightkaro' ? 'fightkaro' : 'picker')
+  const [screen, setScreen] = useState<GameId | 'picker'>(isGameId(initialGame) ? initialGame : 'picker')
   useEffect(() => { onFightActive?.(screen === 'fightkaro'); return () => onFightActive?.(false) }, [screen, onFightActive])
   const [songQuizStarting, setSongQuizStarting] = useState(false)
   const [geoStarting, setGeoStarting] = useState(false)
@@ -197,7 +199,7 @@ export function GamesStage({
 
         {screen === 'fightkaro' && <FightKaroStage roomId={roomId} onClose={() => setScreen('picker')} />}
 
-        {screen === 'geo' && <Suspense fallback={<div className="grid h-full place-items-center text-mist"><Loader2 className="size-6 animate-spin" /></div>}>
+        {screen === 'geo' && <Suspense fallback={<CovenLoader mood="game" />}>
           {party.party?.game === 'geo' ? <GeoTable
             key={party.party.session}
             party={party.party as PartyState<GeoView>}
@@ -382,7 +384,7 @@ export function GamesStage({
             />
           ))}
 
-        {screen === 'penfight' && <Suspense fallback={<div className="grid h-full place-items-center text-mist"><Loader2 className="size-6 animate-spin" /></div>}>
+        {screen === 'penfight' && <Suspense fallback={<CovenLoader mood="game" />}>
           <PenFightGame snapshot={snapshot} selfId={selfId} opponents={opponents} connected={connected} error={penError} send={send} onBack={() => setScreen('picker')} />
         </Suspense>}
       </div>
@@ -395,12 +397,12 @@ export function GamesStage({
 function Busy({ label, onOpen }: { label: string; onOpen: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <p className="font-display text-[1.4rem] font-semibold text-chalk">{label} is on right now</p>
-      <p className="max-w-sm text-[0.88rem] text-mist">One game at a time in a room. Join that one, or end it first.</p>
+      <p className="font-poster text-[2.4rem] text-butter">{label} is on right now</p>
+      <p className="max-w-sm text-mist">One game at a time in a space. Join that one, or end it first.</p>
       <button
         type="button"
         onClick={onOpen}
-        className="mt-2 rounded-full bg-chalk px-6 py-2.5 text-[0.85rem] font-semibold text-void outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+        className="piece piece-butter mt-3 min-h-12 rounded-[1.2rem] px-7 font-semibold"
       >
         Go to {label}
       </button>

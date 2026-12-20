@@ -1,5 +1,6 @@
+import { Spinner as Loop } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Clock, Loader2, RotateCw, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, Clock, RotateCw, Sparkles, Trash2 } from 'lucide-react'
 
 import { ExplainerPlayer } from '@/features/study/ExplainerPlayer'
 import * as studyApi from '@/features/study/api'
@@ -246,7 +247,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
             className="study-btn study-btn-primary ml-auto h-10 px-4"
           >
             {busy ? (
-              <Loader2 aria-hidden className="size-4 animate-spin" />
+              <Loop aria-hidden className="size-4" />
             ) : (
               <Sparkles aria-hidden className="size-4" />
             )}
@@ -292,7 +293,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                     <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.74rem] text-[var(--study-faint)]">
                       {working ? (
                         <span className="flex items-center gap-1.5 text-[var(--study-soft)]">
-                          <Loader2 aria-hidden className="size-3 animate-spin" />
+                          <Loop aria-hidden className="size-3" />
                           {PROGRESS[row.status]}
                         </span>
                       ) : row.status === 'failed' ? (
@@ -326,7 +327,7 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
                       className="study-btn h-8 shrink-0 px-3 text-[0.76rem]"
                     >
                       {retrying === row.id ? (
-                        <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                        <Loop aria-hidden className="size-3.5" />
                       ) : (
                         <RotateCw aria-hidden className="size-3.5" />
                       )}

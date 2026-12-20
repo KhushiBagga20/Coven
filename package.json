@@ -8,7 +8,6 @@
     "build": "node scripts/pack-extension.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "posters": "node scripts/fetch-posters.mjs",
     "dev:client": "vite",
     "dev:server": "npm --prefix server run dev",
     "dev:all": "concurrently -n client,server -c cyan,magenta \"npm:dev:client\" \"npm:dev:server\"",
@@ -16,9 +15,9 @@
     "sync": "bash scripts/sync.sh",
     "db:push": "npm --prefix server run db:push",
     "db:studio": "npm --prefix server run db:studio",
+    "seed": "node scripts/seed-dev.mjs",
     "live": "node scripts/live.mjs",
     "pack:extension": "node scripts/pack-extension.mjs",
-    "character": "node scripts/add-character.mjs",
     "size": "node scripts/check-size.mjs",
     "test": "jest"
   },

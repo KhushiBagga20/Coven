@@ -9,6 +9,11 @@ export type AuthState = {
   signIn: (input: { email: string; password: string }) => Promise<void>
   signUp: (input: { name: string; email: string; password: string }) => Promise<void>
   signOut: () => Promise<void>
+  /**
+   * Wear a new character. Says where it ended up: on the `account`, or only on
+   * this `device` when the server could not take it.
+   */
+  saveAvatar: (code: string) => Promise<'account' | 'device'>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

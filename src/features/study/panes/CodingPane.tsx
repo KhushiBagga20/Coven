@@ -1,9 +1,9 @@
+import { Spinner as Loop } from '@/components/mobius/Spinner'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
   LifeBuoy,
-  Loader2,
   Lock,
   Maximize2,
   Minimize2,
@@ -452,7 +452,7 @@ function Workspace({
       <Suspense
         fallback={
           <div className="grid h-full place-items-center">
-            <Loader2 aria-hidden className="size-4 animate-spin text-[var(--study-soft)]" />
+            <Loop aria-hidden className="size-4 text-[var(--study-soft)]" />
           </div>
         }
       >
@@ -538,7 +538,7 @@ function Workspace({
               className="study-btn mt-2.5 w-full"
             >
               {rechecking ? (
-                <Loader2 aria-hidden className="size-4 animate-spin" />
+                <Loop aria-hidden className="size-4" />
               ) : (
                 <ShieldQuestion aria-hidden className="size-4" />
               )}
@@ -583,7 +583,7 @@ function Workspace({
             className="study-btn w-full"
           >
             {reviewing ? (
-              <Loader2 aria-hidden className="size-4 animate-spin" />
+              <Loop aria-hidden className="size-4" />
             ) : (
               <Sparkles aria-hidden className="size-4" />
             )}
@@ -668,7 +668,7 @@ function Workspace({
             className="flex h-9 items-center gap-2 rounded-full border border-[var(--study-line)] bg-[var(--study-card)] px-3.5 text-[0.78rem] text-[var(--study-text)] outline-none transition-colors hover:bg-[var(--study-card-strong)] disabled:opacity-40"
           >
             {running === 'samples' ? (
-              <Loader2 aria-hidden className="size-3.5 animate-spin" />
+              <Loop aria-hidden className="size-3.5" />
             ) : (
               <Play aria-hidden className="size-3.5" />
             )}

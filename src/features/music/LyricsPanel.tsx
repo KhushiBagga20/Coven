@@ -1,5 +1,5 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 
 import { useMusic } from '@/features/music/MusicContext'
 import type { Lyrics } from '@/features/music/types'
@@ -137,7 +137,7 @@ export function LyricsPanel({
   if (loading) {
     return (
       <div className="grid flex-1 place-items-center">
-        <Loader2 aria-hidden className="size-5 animate-spin text-mist" />
+        <Spinner aria-hidden className="size-5 text-mist" />
       </div>
     )
   }

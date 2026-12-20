@@ -1,3 +1,4 @@
+import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
@@ -211,9 +212,7 @@ export function FunDock({
                         }}
                         className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-3 py-2.5 text-left text-[0.9rem] font-semibold text-chalk outline-none transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-signal"
                       >
-                        <span className="grid size-8 place-items-center rounded-full bg-white/10 text-[0.8rem]">
-                          {person.name.slice(0, 1).toUpperCase()}
-                        </span>
+                        <FaceOf id={person.id} className="size-9" />
                         {person.name}
                       </button>
                     ))}

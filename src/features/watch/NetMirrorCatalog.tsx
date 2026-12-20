@@ -1,5 +1,6 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Film, Loader2 } from 'lucide-react'
+import { ArrowUpRight, Film, } from 'lucide-react'
 
 import { netMirrorCatalog, PROVIDERS, type NetMirrorTitle } from './streaming'
 
@@ -48,7 +49,7 @@ export function NetMirrorCatalog({ roomId, query, kind, installed, active, busy,
         </a>
       </div>
       {!installed ? <p className="stream-notice">Update the Huddle extension to see NetMirror titles here.</p>
-        : !result ? <p className="stream-notice" role="status"><Loader2 className="stream-spin" aria-hidden /> Checking NetMirror…</p>
+        : !result ? <p className="stream-notice" role="status"><Spinner aria-hidden /> Checking NetMirror…</p>
         : needsTab ? <p className="stream-notice" role="status">
           {result.status === 'closed' ? 'Open NetMirror in this browser, then come back to see its catalog.' : 'Finish opening NetMirror in its tab, then check again.'}
           {' '}<button type="button" onClick={retry}>Check again</button>

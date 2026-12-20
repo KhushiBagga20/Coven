@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import {Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -5,7 +6,6 @@ import {
   FileQuestion,
   FolderOpen,
   Home,
-  Loader2,
   MessagesSquare,
   NotebookPen,
   PlayCircle,
@@ -445,7 +445,7 @@ export function StudyStage({
                   className="study-btn h-8 shrink-0 px-3 text-[0.76rem]"
                 >
                   {capsChecking ? (
-                    <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                    <Spinner aria-hidden className="size-3.5" />
                   ) : (
                     <RotateCw aria-hidden className="size-3.5" />
                   )}
@@ -523,7 +523,7 @@ export function StudyStage({
 function Waiting() {
   return (
     <div className="grid h-full place-items-center">
-      <Loader2 aria-hidden className="size-5 animate-spin text-[var(--study-soft)]" />
+      <Spinner aria-hidden className="size-5 text-[var(--study-soft)]" />
     </div>
   )
 }

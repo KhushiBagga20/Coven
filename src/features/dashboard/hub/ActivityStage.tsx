@@ -58,7 +58,7 @@ export function ActivityStage({ id, onClose }: { id: ActivityId; onClose: () => 
             <p className="text-[0.7rem] uppercase tracking-[0.2em] text-dusk">
               {activity.hint}
             </p>
-            <h2 className="mt-2 font-display text-[clamp(1.7rem,4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-chalk">
+            <h2 className="mt-2 font-poster text-[clamp(1.7rem,4vw,2.5rem)] text-chalk">
               {activity.label}
             </h2>
           </div>

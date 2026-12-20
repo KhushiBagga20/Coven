@@ -1,7 +1,8 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clapperboard, FolderOpen, ListVideo, Loader2, MessagesSquare, MonitorPlay, Play, Search, VolumeX, WifiOff, X } from 'lucide-react'
+import { ArrowLeft, Clapperboard, FolderOpen, ListVideo, MessagesSquare, MonitorPlay, Play, Search, VolumeX, WifiOff, X } from 'lucide-react'
 
 import * as watchApi from '@/features/watch/api'
 import { ExternalBeacon } from '@/features/watch/players/ExternalBeacon'
@@ -596,7 +597,7 @@ export function WatchStage({
         </nav>
         <div className="watch-header-actions">
           {status && <p className="watch-room-status" role="status">
-            {!connected ? <WifiOff aria-hidden /> : !snapshot ? <Loader2 aria-hidden className="animate-spin" /> : <span className="watch-status-dot" />}
+            {!connected ? <WifiOff aria-hidden /> : !snapshot ? <Spinner aria-hidden /> : <span className="watch-status-dot" />}
             <span className="watch-status-text">{status}</span>
           </p>}
           {!showPlayer && item && (
@@ -682,7 +683,7 @@ export function WatchStage({
 
                 {item?.source === 'file' && item.preparing && (
                   <div className="watch-preparing" role="status">
-                    <Loader2 aria-hidden className="animate-spin" />
+                    <Spinner aria-hidden />
                     <strong>Getting this ready</strong>
                     <p>It is being prepared so it plays smoothly for everyone. A short clip takes a minute; a full film can take longer.</p>
                     <button type="button" className="watch-secondary" onClick={() => send('watch:control', { action: 'release' })}>
@@ -692,7 +693,7 @@ export function WatchStage({
                 )}
                 {embeddable && !error && !item?.preparing && (buffering || snapshot?.playing && !handle) && (
                   <div className="watch-player-message watch-player-center" role="status">
-                    <span><Loader2 aria-hidden className="animate-spin" /> {handle ? 'Buffering…' : 'Loading video…'}</span>
+                    <span><Spinner aria-hidden /> {handle ? 'Buffering…' : 'Loading video…'}</span>
                   </div>
                 )}
                 {keeper.soundHeld && snapshot?.playing && !error && (

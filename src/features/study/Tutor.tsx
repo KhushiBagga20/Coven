@@ -1,5 +1,6 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Eraser, Loader2, Send, Sparkles, X } from 'lucide-react'
+import { Eraser, Send, Sparkles, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -255,7 +256,7 @@ export default function Tutor({
       >
         {messages === null ? (
           <div className="grid place-items-center py-10">
-            <Loader2 aria-hidden className="size-4 animate-spin text-[var(--study-soft)]" />
+            <Spinner aria-hidden className="size-4 text-[var(--study-soft)]" />
           </div>
         ) : messages.length === 0 ? (
           <p className="px-1 py-6 text-[0.8rem] leading-relaxed text-[var(--study-faint)]">
@@ -311,7 +312,7 @@ export default function Tutor({
 
         {sending && !streaming && (
           <p className="flex items-center gap-2 text-[0.76rem] text-[var(--study-faint)]">
-            <Loader2 aria-hidden className="size-3.5 animate-spin" />
+            <Spinner aria-hidden className="size-3.5" />
             Thinking…
           </p>
         )}

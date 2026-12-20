@@ -1,5 +1,7 @@
+import { Piece } from '@/components/coven/Pieces'
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Film, FolderOpen, Link2, ListVideo, Loader2, Play, Search, Upload } from 'lucide-react'
+import { ArrowUpRight, Film, FolderOpen, Link2, ListVideo, Play, Search, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import * as watchApi from '@/features/watch/api'
@@ -193,8 +195,16 @@ export function WatchBrowser({
         onChange={(event) => { upload(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
 
       {section === 'library' && (
-        <section className="watch-feature" aria-label={current ? 'Now playing' : 'Watch'}>
+        <section className={featured ? 'watch-feature' : 'watch-feature is-bare'} aria-label={current ? 'Now playing' : 'Watch'}>
           {featured?.thumbnail && <img className="watch-feature-art" src={apiUrl(featured.thumbnail)} alt="" />}
+          {!featured && (
+            <svg className="watch-feature-scene" viewBox="0 0 520 330" aria-hidden>
+              <rect x="60" y="24" width="400" height="240" rx="30" fill="var(--color-plum)" />
+              <rect x="82" y="46" width="356" height="196" rx="18" fill="var(--color-butter)" />
+              <path d="M226 106L306 146L226 186Z" fill="var(--color-plum)" strokeLinejoin="round" stroke="var(--color-plum)" strokeWidth="14" />
+              {(['cobalt', 'cream', 'teal', 'rose'] as const).map((tone, i) => <Piece key={tone} kind="pawn" x={96 + i * 106} y={338} tone={tone} scale={1.05} shadow={false} />)}
+            </svg>
+          )}
           <div className="watch-feature-copy">
             <div className="watch-feature-label">
               <span className={current && playing ? 'is-live' : ''} />
@@ -239,7 +249,7 @@ export function WatchBrowser({
                 </label>
               )}
               <button type="button" className="watch-secondary" onClick={() => filePicker.current?.click()} disabled={disabled}>
-                {progress === null ? <Upload aria-hidden /> : <Loader2 aria-hidden className="animate-spin" />}
+                {progress === null ? <Upload aria-hidden /> : <Spinner aria-hidden />}
                 {progress === null ? 'Upload video' : `Uploading ${Math.round(progress * 100)}%`}
               </button>
             </div>
@@ -284,7 +294,7 @@ export function WatchBrowser({
                 />
               </label>
               <button type="submit" className="watch-primary" disabled={disabled || !(section === 'search' ? query : streamInput).trim()}>
-                {action === section ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                {action === section ? <Spinner aria-hidden /> : null}
                 {section === 'search' && canSearch ? 'Search' : 'Open'}
               </button>
             </form>

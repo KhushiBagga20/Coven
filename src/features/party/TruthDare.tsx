@@ -1,12 +1,10 @@
+import { FaceOf } from '@/features/avatar/known'
+import { GameGround } from '@/components/coven/GameGround'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { Camera, Check, ChevronRight, CircleHelp, Crown, Flame, Heart, Laugh, Moon, PenLine, Send, Shuffle, Sparkles, Trophy, Users, X } from 'lucide-react'
 
-import { BorderBeam } from '@/components/ui/border-beam'
-import { Particles } from '@/components/ui/particles'
-import { Ripple } from '@/components/ui/ripple'
-import { ShineBorder } from '@/components/ui/shine-border'
 import { cn } from '@/lib/utils'
 
 /**
@@ -45,34 +43,21 @@ export type TruthDareView = {
 }
 
 const MODES = [
-  { id: 'funny', label: 'Funny', blurb: 'Bad decisions, petty confessions and roasting yourself.', icon: Laugh, tone: 'from-amber-400/35 via-orange-500/15', glow: '#f59e0b' },
-  { id: 'friends', label: 'Friends', blurb: 'Inside jokes, honest opinions and calling each other out.', icon: Users, tone: 'from-sky-400/35 via-blue-600/15', glow: '#38bdf8' },
-  { id: 'couples', label: 'Couples', blurb: 'Chemistry, jealousy and things left unsaid.', icon: Heart, tone: 'from-pink-400/35 via-rose-500/15', glow: '#f472b6' },
-  { id: 'deep', label: 'Deep', blurb: 'Ego, insecurities and the things you dodge.', icon: Moon, tone: 'from-violet-400/35 via-purple-600/15', glow: '#a78bfa' },
-  { id: 'spicy', label: 'Spicy', blurb: 'Turn-ons, risky confessions and obvious tension. 18+.', icon: Flame, tone: 'from-red-500/40 via-fuchsia-600/15', glow: '#f43f5e' },
+  { id: 'funny', label: 'Funny', blurb: 'Bad decisions, petty confessions and roasting yourself.', icon: Laugh, tone: 'from-amber-400/35 via-orange-500/15', glow: '#f6df8b' },
+  { id: 'friends', label: 'Friends', blurb: 'Inside jokes, honest opinions and calling each other out.', icon: Users, tone: 'from-sky-400/35 via-blue-600/15', glow: '#5faed1' },
+  { id: 'couples', label: 'Couples', blurb: 'Chemistry, jealousy and things left unsaid.', icon: Heart, tone: 'from-pink-400/35 via-rose-500/15', glow: '#f1a7c2' },
+  { id: 'deep', label: 'Deep', blurb: 'Ego, insecurities and the things you dodge.', icon: Moon, tone: 'from-violet-400/35 via-purple-600/15', glow: '#bca4e1' },
+  { id: 'spicy', label: 'Spicy', blurb: 'Turn-ons, risky confessions and obvious tension. 18+.', icon: Flame, tone: 'from-red-500/40 via-fuchsia-600/15', glow: '#5a6bd6' },
 ] as const
 
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
 
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
 
-/** Each person keeps one colour all game, from their id. */
-function hueFor(id: string) {
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360
-  return h
-}
 
 /** The neon room every screen of the game sits in. */
 function Backdrop() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-[20%] top-[10%] h-[70%] w-[60%] rounded-full bg-[radial-gradient(closest-side,rgba(56,130,246,.28),transparent)]" />
-      <div className="absolute -right-[15%] bottom-[0%] h-[75%] w-[60%] rounded-full bg-[radial-gradient(closest-side,rgba(236,72,153,.26),transparent)]" />
-      <div className="absolute left-[30%] top-[-20%] h-[50%] w-[45%] rounded-full bg-[radial-gradient(closest-side,rgba(139,92,246,.22),transparent)]" />
-      <Particles className="absolute inset-0" quantity={55} ease={70} size={0.5} color="#d8ccff" refresh={false} />
-    </div>
-  )
+  return <GameGround id="truthdare" />
 }
 
 function NeonTitle({ compact = false }: { compact?: boolean }) {
@@ -84,25 +69,25 @@ function NeonTitle({ compact = false }: { compact?: boolean }) {
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
     >
       <motion.span animate={{ y: [0, -4, 0], rotate: [-4, 2, -4] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
-        <Crown aria-hidden className={cn('text-violet-300 drop-shadow-[0_0_12px_rgba(167,139,250,.9)]', compact ? 'size-6' : 'size-9')} />
+        <Crown aria-hidden className={cn('text-violet-300 drop-shadow-[0_0_12px_rgba(188,164,225,.9)]', compact ? 'size-6' : 'size-9')} />
       </motion.span>
       <span
         className={cn(
           /* Padded so the italic's lean isn't cut off where the gradient ends; glow by text-shadow, which draws under a clipped-text fill without a filter's layer. */
-          'px-[0.14em] font-display font-black italic tracking-[-0.04em] text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 [text-shadow:0_0_26px_rgba(56,189,248,.55),0_0_60px_rgba(56,189,248,.25)]',
+          'font-poster leading-none text-powder',
           compact ? 'text-[2.2rem]' : 'text-[clamp(3rem,7vw,5.2rem)]',
         )}
       >
-        TRUTH
+        Truth
       </span>
       <span className={cn('font-display font-semibold italic text-white/80', compact ? 'text-[0.9rem]' : 'text-[1.4rem]')}>or</span>
       <span
         className={cn(
-          'px-[0.14em] font-display font-black italic tracking-[-0.04em] text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 via-pink-500 to-rose-400 [text-shadow:0_0_26px_rgba(236,72,153,.6),0_0_60px_rgba(236,72,153,.28)]',
+          'font-poster leading-none text-rose',
           compact ? 'text-[2.2rem]' : 'text-[clamp(3rem,7vw,5.2rem)]',
         )}
       >
-        DARE
+        Dare
       </span>
     </motion.div>
   )
@@ -165,7 +150,6 @@ export function TruthDareSetup({
                   )}
                 >
                   <span className={cn('absolute inset-0 bg-gradient-to-r to-transparent transition-opacity duration-300', mode.tone, on ? 'opacity-100' : 'opacity-40 group-hover:opacity-70')} />
-                  {on && <ShineBorder borderWidth={1.5} duration={10} shineColor={[mode.glow, '#ffffff', mode.glow]} />}
                   <span
                     className="relative grid size-12 shrink-0 place-items-center rounded-2xl border border-white/15 bg-black/30"
                     style={{ boxShadow: on ? `0 0 22px -4px ${mode.glow}` : undefined }}
@@ -219,9 +203,8 @@ export function TruthDareSetup({
             onClick={() => onStart({ decks, adults })}
             whileHover={ready ? { scale: 1.015 } : undefined}
             whileTap={ready ? { scale: 0.98 } : undefined}
-            className="relative mt-5 flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 px-8 py-4 text-[1.02rem] font-semibold text-white shadow-[0_18px_50px_-14px_rgba(139,92,246,.9)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="relative mt-5 flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 px-8 py-4 text-[1.02rem] font-semibold text-white shadow-[0_18px_50px_-14px_rgba(160,126,212,.9)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {ready && <BorderBeam size={90} duration={5} colorFrom="#ffffff" colorTo="#f0abfc" />}
             {people < 2 ? 'Needs one more person in the room' : `Start the game`}
             <ChevronRight aria-hidden className="size-5" />
           </motion.button>
@@ -269,7 +252,7 @@ export function TruthDareTable({
   const logLength = useRef(view.log.length)
   useEffect(() => {
     if (view.log.length > logLength.current && view.log.at(-1)?.outcome === 'done') {
-      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#22d3ee', '#a78bfa', '#f472b6', '#facc15'], disableForReducedMotion: true })
+      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#47c9c5', '#bca4e1', '#f1a7c2', '#f6df8b'], disableForReducedMotion: true })
     }
     logLength.current = view.log.length
   }, [view.log])
@@ -381,7 +364,7 @@ export function TruthDareTable({
           <motion.div className="fixed inset-0 z-[150] flex items-end bg-black/60 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(false)}>
             <motion.div
               data-lenis-prevent
-              className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[1.6rem] border-t border-white/10 bg-[#120c1d] p-4 pb-8"
+              className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[1.6rem] border-t border-white/10 bg-[#191e41] p-4 pb-8"
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
@@ -435,12 +418,11 @@ function GlowButton({
       className={cn(
         'relative mt-6 flex items-center justify-center gap-2 overflow-hidden rounded-full px-8 py-3.5 text-[0.98rem] font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
         tone === 'violet'
-          ? 'bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(139,92,246,.9)]'
-          : 'bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(236,72,153,.9)]',
+          ? 'bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(160,126,212,.9)]'
+          : 'bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-500 shadow-[0_16px_44px_-12px_rgba(241,167,194,.9)]',
         className,
       )}
     >
-      <BorderBeam size={70} duration={4} colorFrom="#ffffff" colorTo={tone === 'violet' ? '#e9d5ff' : '#fbcfe8'} />
       {children}
     </motion.button>
   )
@@ -448,16 +430,10 @@ function GlowButton({
 
 /** A face, in its owner's colour, with their role worn on it. */
 function Avatar({ person, size = 'md', role }: { person: Person; size?: 'sm' | 'md'; role?: 'asker' | 'answerer' | null }) {
-  const hue = hueFor(person.id)
   return (
-    <span className={cn('relative grid shrink-0 place-items-center rounded-full p-[2px]', size === 'md' ? 'size-14' : 'size-9')} style={{ background: `conic-gradient(from 210deg, hsl(${hue} 90% 65%), hsl(${(hue + 60) % 360} 90% 60%), hsl(${hue} 90% 65%))` }}>
-      <span
-        className={cn('grid size-full place-items-center rounded-full font-display font-semibold text-white', size === 'md' ? 'text-[1.15rem]' : 'text-[0.8rem]')}
-        style={{ background: `radial-gradient(circle at 35% 30%, hsl(${hue} 70% 42%), hsl(${hue} 60% 18%))` }}
-      >
-        {person.name.slice(0, 1).toUpperCase()}
-      </span>
-      {role === 'asker' && <Crown aria-label="Spinning" className={cn('absolute -top-3 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,.9)]', size === 'md' ? 'size-5' : 'size-3.5')} />}
+    <span className="relative grid shrink-0 place-items-center">
+      <FaceOf id={person.id} className={size === 'md' ? 'size-14' : 'size-9'} />
+      {role === 'asker' && <Crown aria-label="Spinning" className={cn('absolute -top-3.5 text-amber-300', size === 'md' ? 'size-5' : 'size-3.5')} />}
     </span>
   )
 }
@@ -482,10 +458,10 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
   return (
     <div className="relative aspect-square w-[min(27rem,84vw,52dvh)]">
       {/* The platform. */}
-      <div className="absolute inset-[16%] rounded-full bg-[radial-gradient(circle,rgba(167,139,250,.35),rgba(76,29,149,.18)_45%,transparent_70%)]" />
-      <div className="absolute inset-[22%] rounded-full border border-violet-300/25 shadow-[0_0_60px_-10px_rgba(167,139,250,.8),inset_0_0_40px_rgba(167,139,250,.25)]" />
+      <div className="absolute inset-[16%] rounded-full" />
+      <div className="absolute inset-[22%] rounded-full border-4 border-lavender/30" />
       <div className="absolute inset-0 overflow-hidden rounded-full">
-        <Ripple mainCircleSize={110} numCircles={5} mainCircleOpacity={0.18} className="[mask-image:none]" />
+        <span className="absolute inset-[10%] rounded-full bg-plum-deep" />
       </div>
 
       {view.players.map((p, i) => {
@@ -533,33 +509,33 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
 
 function Bottle() {
   return (
-    <svg viewBox="0 0 40 130" className="size-full drop-shadow-[0_18px_22px_rgba(0,0,0,.65)]" aria-hidden>
+    <svg viewBox="0 0 40 130" className="size-full drop-shadow-[0_18px_22px_rgba(10,12,29,.65)]" aria-hidden>
       <defs>
         <linearGradient id="tdBody" x1="0" x2="1">
-          <stop offset="0" stopColor="#14532d" />
-          <stop offset="0.35" stopColor="#22c55e" />
-          <stop offset="0.55" stopColor="#4ade80" />
-          <stop offset="1" stopColor="#14532d" />
+          <stop offset="0" stopColor="#1e4938" />
+          <stop offset="0.35" stopColor="#80d0ac" />
+          <stop offset="0.55" stopColor="#80d0ac" />
+          <stop offset="1" stopColor="#1e4938" />
         </linearGradient>
         <linearGradient id="tdShine" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".8" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0" stopColor="#fcf8ec" stopOpacity=".8" />
+          <stop offset="1" stopColor="#fcf8ec" stopOpacity="0" />
         </linearGradient>
         <radialGradient id="tdGlow" cx="0.5" cy="0.1" r="0.6">
-          <stop offset="0" stopColor="#f0abfc" stopOpacity=".9" />
-          <stop offset="1" stopColor="#f0abfc" stopOpacity="0" />
+          <stop offset="0" stopColor="#cfbee9" stopOpacity=".9" />
+          <stop offset="1" stopColor="#cfbee9" stopOpacity="0" />
         </radialGradient>
       </defs>
       {/* The neck points at the chosen one, so it glows. */}
       <ellipse cx="20" cy="8" rx="14" ry="10" fill="url(#tdGlow)" />
-      <rect x="15" y="2" width="10" height="9" rx="2.5" fill="#fbbf24" />
-      <rect x="15" y="9" width="10" height="2" fill="#b45309" />
+      <rect x="15" y="2" width="10" height="9" rx="2.5" fill="#f6df8b" />
+      <rect x="15" y="9" width="10" height="2" fill="#f6df8b" />
       <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="url(#tdBody)" />
-      <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="none" stroke="#bbf7d0" strokeOpacity=".5" strokeWidth=".8" />
+      <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="none" stroke="#c8eadb" strokeOpacity=".5" strokeWidth=".8" />
       <path d="M10 64c0-7 2-12 6-15" stroke="url(#tdShine)" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <rect x="9" y="64" width="3" height="44" rx="1.5" fill="#fff" opacity=".25" />
-      <rect x="7" y="76" width="26" height="24" rx="3" fill="#fdf4e3" opacity=".95" />
-      <text x="20" y="91" textAnchor="middle" fontSize="7" fontWeight="800" fill="#9d174d" fontFamily="system-ui">T·D</text>
+      <rect x="9" y="64" width="3" height="44" rx="1.5" fill="#fcf8ec" opacity=".25" />
+      <rect x="7" y="76" width="26" height="24" rx="3" fill="#fdf7e3" opacity=".95" />
+      <text x="20" y="91" textAnchor="middle" fontSize="7" fontWeight="800" fill="#5a6bd6" fontFamily="system-ui">T·D</text>
     </svg>
   )
 }
@@ -586,20 +562,19 @@ function Choose({ canChoose, who, onChoose }: { canChoose: boolean; who: string;
               className={cn(
                 'relative flex h-[min(16rem,36dvh)] w-[min(11.5rem,40vw)] flex-col items-center justify-center gap-4 overflow-hidden rounded-[1.6rem] border-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default',
                 truth
-                  ? 'border-cyan-300/70 bg-[linear-gradient(160deg,#0b2a5b,#0a1637_60%,#081026)] shadow-[0_0_40px_-6px_rgba(34,211,238,.75),inset_0_0_30px_rgba(34,211,238,.25)]'
-                  : 'border-pink-400/70 bg-[linear-gradient(160deg,#5b0b3d,#3a0a2e_60%,#200718)] shadow-[0_0_40px_-6px_rgba(236,72,153,.8),inset_0_0_30px_rgba(236,72,153,.25)]',
+                  ? 'border-cyan-300/70 bg-[linear-gradient(160deg,#172d4f,#0a1637_60%,#0a1124)] shadow-[0_0_40px_-6px_rgba(71,201,197,.75),inset_0_0_30px_rgba(71,201,197,.25)]'
+                  : 'border-pink-400/70 bg-[linear-gradient(160deg,#f1a7c2,#3a0a2e_60%,#120a1d)] shadow-[0_0_40px_-6px_rgba(241,167,194,.8),inset_0_0_30px_rgba(241,167,194,.25)]',
               )}
             >
-              {canChoose && <BorderBeam size={120} duration={6} delay={i * 1.5} colorFrom={truth ? '#67e8f9' : '#f9a8d4'} colorTo={truth ? '#3b82f6' : '#e11d48'} />}
               {truth ? (
-                <CircleHelp aria-hidden className="size-[34%] text-cyan-300 drop-shadow-[0_0_14px_rgba(34,211,238,.9)]" />
+                <CircleHelp aria-hidden className="size-[34%] text-cyan-300 drop-shadow-[0_0_14px_rgba(71,201,197,.9)]" />
               ) : (
-                <Flame aria-hidden className="size-[34%] text-pink-400 drop-shadow-[0_0_14px_rgba(236,72,153,.9)]" />
+                <Flame aria-hidden className="size-[34%] text-pink-400 drop-shadow-[0_0_14px_rgba(241,167,194,.9)]" />
               )}
               <span
                 className={cn(
                   'font-display text-[clamp(1.4rem,4vw,2rem)] font-black italic tracking-[-0.02em]',
-                  truth ? 'text-cyan-200 [text-shadow:0_0_18px_rgba(34,211,238,.8)]' : 'text-pink-200 [text-shadow:0_0_18px_rgba(236,72,153,.85)]',
+                  truth ? 'text-cyan-200 [text-shadow:0_0_18px_rgba(71,201,197,.8)]' : 'text-pink-200 [text-shadow:0_0_18px_rgba(241,167,194,.85)]',
                 )}
               >
                 {truth ? 'TRUTH' : 'DARE'}
@@ -609,7 +584,7 @@ function Choose({ canChoose, who, onChoose }: { canChoose: boolean; who: string;
         })}
       </div>
       {/* The stand they rest on. */}
-      <div className="relative -mt-3 h-10 w-[min(28rem,86vw)] rounded-[50%] border border-violet-300/30 bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,.45),rgba(236,72,153,.15)_50%,transparent_72%)] shadow-[0_0_50px_-8px_rgba(167,139,250,.8)]" />
+      <div className="relative -mt-3 h-10 w-[min(28rem,86vw)] rounded-[50%] border border-violet-300/30 bg-[radial-gradient(ellipse_at_center,rgba(160,126,212,.45),rgba(241,167,194,.15)_50%,transparent_72%)] shadow-[0_0_50px_-8px_rgba(188,164,225,.8)]" />
       <p className="mt-4 text-[0.95rem] text-white/80">{canChoose ? 'What will you choose?' : `What will ${who} choose?`}</p>
     </div>
   )
@@ -626,11 +601,11 @@ function Waiting({ view }: { view: TruthDareView }) {
             key={i}
             className={cn(
               'h-40 w-28 rounded-2xl border-2 sm:h-48 sm:w-32',
-              truth ? 'border-cyan-300/50 shadow-[0_0_30px_-8px_rgba(34,211,238,.6)]' : 'border-pink-400/50 shadow-[0_0_30px_-8px_rgba(236,72,153,.6)]',
+              truth ? 'border-cyan-300/50 shadow-[0_0_30px_-8px_rgba(71,201,197,.6)]' : 'border-pink-400/50 shadow-[0_0_30px_-8px_rgba(241,167,194,.6)]',
             )}
             /* The pattern sits on the colour, as on the back of a real card. */
             style={{
-              backgroundImage: `repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px),linear-gradient(160deg,${truth ? '#0b2a5b,#081026' : '#5b0b3d,#200718'})`,
+              backgroundImage: `repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px),linear-gradient(160deg,${truth ? '#172d4f,#0a1124' : '#f1a7c2,#120a1d'})`,
             }}
             animate={{ y: [0, -10, 0], rotate: [(i - 1) * 6, (i - 1) * -3, (i - 1) * 6] }}
             transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.22, ease: 'easeInOut' }}
@@ -664,7 +639,7 @@ function Picker({ view, answerer, act }: { view: TruthDareView; answerer: Person
             transition={{ type: 'spring', stiffness: 220, damping: 18, delay: i * 0.07 }}
             className={cn(
               'relative flex min-h-40 flex-col overflow-hidden rounded-[1.3rem] border p-4 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-              truth ? 'border-cyan-300/40 bg-[linear-gradient(160deg,rgba(14,58,120,.7),rgba(8,16,38,.85))]' : 'border-pink-400/40 bg-[linear-gradient(160deg,rgba(120,14,80,.7),rgba(32,7,24,.85))]',
+              truth ? 'border-cyan-300/40 bg-[linear-gradient(160deg,rgba(30,61,104,.7),rgba(10,17,36,.85))]' : 'border-pink-400/40 bg-[linear-gradient(160deg,rgba(241,167,194,.7),rgba(18,10,29,.85))]',
             )}
           >
             <span className="flex items-center justify-between text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white/60">
@@ -767,11 +742,10 @@ function Perform({
         className={cn(
           'relative w-full overflow-hidden rounded-[1.8rem] border-2 px-6 pb-8 pt-6 text-center sm:px-10',
           truth
-            ? 'border-cyan-300/60 bg-[linear-gradient(165deg,#0d2d63,#0a1637_55%,#070d22)] shadow-[0_0_60px_-10px_rgba(34,211,238,.7)]'
-            : 'border-pink-400/60 bg-[linear-gradient(165deg,#5e0d40,#3a0a2e_55%,#1d0716)] shadow-[0_0_60px_-10px_rgba(236,72,153,.75)]',
+            ? 'border-cyan-300/60 bg-[linear-gradient(165deg,#193057,#0a1637_55%,#090e20)] shadow-[0_0_60px_-10px_rgba(71,201,197,.7)]'
+            : 'border-pink-400/60 bg-[linear-gradient(165deg,#f1a7c2,#3a0a2e_55%,#10091b)] shadow-[0_0_60px_-10px_rgba(241,167,194,.75)]',
         )}
       >
-        <BorderBeam size={160} duration={8} colorFrom={truth ? '#a5f3fc' : '#fbcfe8'} colorTo={truth ? '#3b82f6' : '#e11d48'} />
         <p className="flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-white/60">
           <span>
             {card.kind} for {answerer?.id === selfId ? 'you' : answerer?.name}
@@ -782,7 +756,7 @@ function Perform({
           </span>
         </p>
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="mt-4 flex justify-center">
-          {truth ? <CircleHelp aria-hidden className="size-10 text-cyan-300 drop-shadow-[0_0_12px_rgba(34,211,238,.9)]" /> : <Flame aria-hidden className="size-10 text-pink-400 drop-shadow-[0_0_12px_rgba(236,72,153,.9)]" />}
+          {truth ? <CircleHelp aria-hidden className="size-10 text-cyan-300 drop-shadow-[0_0_12px_rgba(71,201,197,.9)]" /> : <Flame aria-hidden className="size-10 text-pink-400 drop-shadow-[0_0_12px_rgba(241,167,194,.9)]" />}
         </motion.div>
         <p className="mt-4 text-balance font-display text-[clamp(1.35rem,3.2vw,2rem)] font-semibold leading-snug tracking-[-0.015em] text-white">{card.text}</p>
       </motion.div>
@@ -796,9 +770,9 @@ function Perform({
           </motion.div>
         )}
         {view.proof && (
-          <motion.figure initial={{ opacity: 0, y: 14, rotate: -4 }} animate={{ opacity: 1, y: 0, rotate: -1.5 }} className="mt-4 rounded-md bg-[#fbf8f2] p-2 pb-7 shadow-[0_24px_50px_-18px_rgba(0,0,0,.9)]">
+          <motion.figure initial={{ opacity: 0, y: 14, rotate: -4 }} animate={{ opacity: 1, y: 0, rotate: -1.5 }} className="mt-4 rounded-md bg-[#fefbef] p-2 pb-7 shadow-[0_24px_50px_-18px_rgba(10,12,29,.9)]">
             <img src={view.proof} alt={`${answerer?.name}'s dare`} className="max-h-64 w-auto rounded-sm object-contain" />
-            <figcaption className="mt-1.5 text-center text-[0.72rem] italic text-[#3a3340]">proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption>
+            <figcaption className="mt-1.5 text-center text-[0.72rem] italic text-[#2d3673]">proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption>
           </motion.figure>
         )}
       </AnimatePresence>
@@ -1006,7 +980,7 @@ function Summary({ view, selfId, onLeaveTable }: { view: TruthDareView; selfId: 
       <Backdrop />
       <div className="mx-auto flex w-full max-w-xl flex-col items-center px-5 pt-6 text-center">
         <NeonTitle compact />
-        <h2 className="mt-5 font-display text-[2rem] font-semibold tracking-[-0.03em] text-chalk">
+        <h2 className="mt-5 font-poster text-[2rem] text-chalk">
           {view.log.length} {view.log.length === 1 ? 'round' : 'rounds'} played
         </h2>
         {brave && (view.tally[brave.id]?.dares ?? 0) > 0 && (

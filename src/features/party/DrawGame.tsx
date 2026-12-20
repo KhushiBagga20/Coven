@@ -60,7 +60,7 @@ export function DrawSetup({
     <div className="draw-setup-shell">
       <div className="draw-setup mx-auto flex w-full max-w-xl flex-col items-center px-5 pb-10 pt-8 text-center">
         <p className="text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[#ffd166]">Draw and guess</p>
-        <h2 className="mt-2 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-semibold tracking-[-0.03em] text-chalk">
+        <h2 className="mt-2 font-poster text-[clamp(1.8rem,4vw,2.6rem)] text-chalk">
           Can’t draw? Perfect.
         </h2>
         <p className="mt-2 max-w-md text-[0.9rem] leading-relaxed text-mist">
@@ -84,7 +84,7 @@ export function DrawSetup({
             placeholder="e.g. samosa, spaceship, sleepy cat"
             aria-describedby="draw-custom-help"
           />
-          <p id="draw-custom-help">3–80 words, separated by commas or new lines. Leave blank for Huddle’s word bank.</p>
+          <p id="draw-custom-help">3–80 words, separated by commas or new lines. Leave blank for our own word bank.</p>
           {customWords.length > 0 && <span>{customWords.length} words added</span>}
         </details>
         {error && (

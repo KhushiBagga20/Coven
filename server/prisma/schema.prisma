@@ -14,6 +14,9 @@ model User {
   /// bcrypt hash — never the plaintext, and never returned by the API
   passwordHash String
   createdAt    DateTime @default(now())
+  /// The character they dress as, as the client's own short code (`c1.…`).
+  /// Null until they save one; everyone then gets a character from their id.
+  avatar       String?
 
   ownedRooms   Room[]       @relation("RoomOwner")
   memberships  Membership[]

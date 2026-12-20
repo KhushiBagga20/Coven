@@ -1,5 +1,6 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Loader2, LocateFixed, RotateCcw } from 'lucide-react'
+import { AlertCircle, LocateFixed, RotateCcw } from 'lucide-react'
 import { boundsForPoints, loadMaps, type GeoMap, type Panorama } from './mapsSdk'
 import { COLORS, type GeoOptions, type GeoRound, type Point } from './types'
 
@@ -125,7 +126,7 @@ export function GeoPanorama({
       />
       {!loaded && !error && (
         <div className="geo-view-message">
-          <Loader2 className="animate-spin" />
+          <Spinner />
           <span>Opening the view…</span>
         </div>
       )}
@@ -393,7 +394,7 @@ export function GeoMapCanvas({
         </div>
       ) : !loaded ? (
         <div className="geo-view-message">
-          <Loader2 className="animate-spin" />
+          <Spinner />
           <span>Opening map…</span>
         </div>
       ) : null}

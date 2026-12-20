@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { characterThumbnail } from '@/features/dashboard/hub/thumbnail'
+import { usePortrait as useFace } from '@/features/avatar/Portrait'
 import type { Character } from '@/lib/characters'
 
 /* ── who is talking ───────────────────────────────────────────────────── */
@@ -47,16 +47,5 @@ export function useSpeaking(stream: MediaStream | null, enabled = true) {
 /* ── a face for everyone ──────────────────────────────────────────────── */
 
 export function usePortrait(character: Character | undefined) {
-  const [src, setSrc] = useState<string | null>(character?.png ?? null)
-  useEffect(() => {
-    if (character?.png) return setSrc(character.png)
-    if (!character?.glb) return setSrc(null)
-    let live = true
-    void characterThumbnail(character.glb).then((url) => live && setSrc(url))
-    return () => {
-      live = false
-    }
-  }, [character?.png, character?.glb])
-  return src
+  return useFace(character?.id ?? null)
 }
-

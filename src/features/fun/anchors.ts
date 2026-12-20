@@ -39,18 +39,18 @@ export function anchorFor(id: string): Anchor | null {
 }
 
 /**
- * Ask a character to play its own wave.
- *
- * The rigged models ship with a greeting clip that already plays on hover; the
- * wave emote reuses it, so it gets a real animation without anyone authoring a
- * new one.
+ * Ask a character to act something out. `move` is an index into the avatar
+ * system's EMOTES; without one they do whatever they chose as their hello.
  */
 const waves = new EventTarget()
-export function requestWave(id: string) {
-  waves.dispatchEvent(new CustomEvent('wave', { detail: id }))
+export function requestWave(id: string, move?: number) {
+  waves.dispatchEvent(new CustomEvent('wave', { detail: { id, move } }))
 }
-export function onWave(handler: (id: string) => void) {
-  const listener = (event: Event) => handler((event as CustomEvent<string>).detail)
+export function onWave(handler: (id: string, move?: number) => void) {
+  const listener = (event: Event) => {
+    const { id, move } = (event as CustomEvent<{ id: string; move?: number }>).detail
+    handler(id, move)
+  }
   waves.addEventListener('wave', listener)
   return () => waves.removeEventListener('wave', listener)
 }

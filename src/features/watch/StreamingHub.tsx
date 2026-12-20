@@ -1,7 +1,8 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Film, History,
-  Loader2, Play, Search, SlidersHorizontal, Users, X,
+  Play, Search, SlidersHorizontal, Users, X,
 } from 'lucide-react'
 
 import { StreamingSetup } from './StreamingSetup'
@@ -576,7 +577,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
         {showOfficialCatalog && (query ? (
           <section className="stream-shelf" aria-label="Search results">
             <div className="stream-heading"><h2>Results for “{query}”</h2><button type="button" className="stream-link-button" onClick={() => { setInput(''); setQuery('') }}><X aria-hidden /> Clear</button></div>
-            {!results && !searchError ? <p className="stream-notice" role="status"><Loader2 className="stream-spin" aria-hidden /> Checking availability…</p>
+            {!results && !searchError ? <p className="stream-notice" role="status"><Spinner aria-hidden /> Checking availability…</p>
               : searchError ? <p className="stream-notice" role="alert">Couldn’t search the catalog. <button onClick={() => setRefresh(n => n + 1)}>Try again</button></p>
               : visibleResults.length ? <div className="stream-grid">{visibleResults.map(item => <TitleCard key={item.id} item={item} onChoose={choose} />)}</div>
               : <div className="stream-empty"><Search aria-hidden /><div><strong>{filter === 'all' ? 'No matches on Prime Video or JioHotstar' : 'No matching titles with these filters'}</strong>
@@ -607,7 +608,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
             </div></div>}
             {moreNotice && <p className="stream-notice" role="status">{moreNotice}</p>}
             {page?.next && <button type="button" className="stream-more" disabled={more} onClick={() => void loadMore()}>
-              {more ? <Loader2 className="stream-spin" aria-hidden /> : <ArrowDown aria-hidden />}{more ? 'Loading titles…' : 'Load more titles'}
+              {more ? <Spinner aria-hidden /> : <ArrowDown aria-hidden />}{more ? 'Loading titles…' : 'Load more titles'}
             </button>}
           </>
         ))}
@@ -645,7 +646,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
               ? <p className="stream-handoff-hint">Press play if prompted. The room switches when playback starts.</p>
               : <details className="stream-dialog-setup"><summary>Set up the extension to watch together</summary><StreamingSetup compact /></details>}
             {launchError && <p className="stream-notice" role="alert">{launchError}</p>}
-            {opening && <p className="stream-notice" role="status"><Loader2 className="stream-spin" aria-hidden /> Opening the provider…</p>}
+            {opening && <p className="stream-notice" role="status"><Spinner aria-hidden /> Opening the provider…</p>}
             {selected.kind === 'movie' ? <>
               <h3>{installed ? 'Watch together on' : 'Open on'}</h3>
               <div className="stream-offers">{chosenOffers.map(offer => offerButton(offer, selected.title))}</div>
@@ -654,7 +655,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
                 <div className="stream-episode-heading"><h3>Episodes</h3>{seasons.length > 0 && <select aria-label="Season" value={selectedSeason} onChange={e => setSeason(e.target.value)}>
                   {seasons.map(value => <option key={value} value={value}>Season {value}</option>)}
                 </select>}</div>
-                {!details && !detailsError && <p className="stream-notice" role="status"><Loader2 className="stream-spin" aria-hidden /> Loading episodes…</p>}
+                {!details && !detailsError && <p className="stream-notice" role="status"><Spinner aria-hidden /> Loading episodes…</p>}
                 {(detailsError || (details && !seasons.length)) && <>
                   <p className="stream-notice">Open the series to select an episode. Once it plays, start the room from the Huddle panel.</p>
                   <div className="stream-offers">{chosenOffers.map(offer => offerButton(offer, selected.title, false))}</div>

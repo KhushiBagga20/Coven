@@ -3,7 +3,10 @@ import { Check, Copy, Crown, RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { Room, RoomChanges, RoomVisibility } from '@/features/rooms/api'
-import { ROOM_TYPE_OPTIONS, roomStyle } from '@/features/rooms/roomStyle'
+import { SPACE_KINDS, spaceLook } from '@/components/coven/SpaceArt'
+import { Portrait } from '@/features/avatar/Portrait'
+import { avatarFor } from '@/features/avatar/codec'
+import { inviteLink } from '@/lib/routes'
 import { VISIBILITY_OPTIONS } from '@/features/rooms/visibility'
 import { cn } from '@/lib/utils'
 
@@ -66,7 +69,7 @@ export function RoomSettings({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/r/${room.slug}`)
+      await navigator.clipboard.writeText(inviteLink(room.slug))
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
@@ -77,28 +80,28 @@ export function RoomSettings({
   return (
     <form onSubmit={submit} className="space-y-7">
       {!owner && (
-        <p className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-[0.82rem] text-mist">
-          <Crown aria-hidden className="size-4 shrink-0 text-amber-300" />
+        <p className="flex items-center gap-2 rounded-2xl bg-cream px-4 py-3 text-[0.95rem]">
+          <Crown aria-hidden className="size-4 shrink-0 text-cobalt" />
           Only {ownerName} can change these.
         </p>
       )}
 
       <label className="block">
-        <span className="text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-mist">Name</span>
+        <span className="text-[1.05rem] font-semibold">Name</span>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={48}
           disabled={!owner}
-          className="mt-2 w-full rounded-full border border-white/[0.1] bg-white/[0.04] px-5 py-3 text-[0.92rem] text-chalk outline-none transition-colors placeholder:text-dusk focus:border-signal/50 disabled:opacity-70"
+          className="field mt-2 disabled:opacity-70"
         />
       </label>
 
       <fieldset disabled={!owner}>
-        <legend className="text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-mist">Kind of room</legend>
+        <legend className="text-[1.05rem] font-semibold">Kind of space</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {ROOM_TYPE_OPTIONS.map((option) => {
-            const art = roomStyle(option.value)
+          {SPACE_KINDS.map((option) => {
+            const art = spaceLook(option.value, option.value)
             const selected = type === option.value
             return (
               <button
@@ -107,12 +110,12 @@ export function RoomSettings({
                 onClick={() => setType(option.value)}
                 aria-pressed={selected}
                 className={cn(
-                  'flex items-center gap-2 rounded-full border px-3.5 py-2 text-[0.82rem] transition-all duration-300 disabled:cursor-default',
-                  selected ? 'border-signal/60 bg-white/[0.07] text-chalk' : 'border-white/[0.08] bg-white/[0.02] text-mist enabled:hover:border-white/20 enabled:hover:text-chalk',
+                  'flex items-center gap-2 rounded-full border px-3.5 py-2 text-[0.92rem] font-medium transition-all duration-300 disabled:cursor-default',
+                  selected ? 'border-ink bg-ink text-chalk' : 'border-transparent bg-cream text-ink enabled:hover:bg-cream-deep',
                   !owner && !selected && 'opacity-50',
                 )}
               >
-                <span className="size-3 rounded-full" style={{ backgroundImage: `linear-gradient(150deg, ${art.glow}, ${art.from})` }} />
+                <span className="size-3 rounded-full" style={{ background: art.ground }} />
                 {option.label}
               </button>
             )
@@ -121,7 +124,7 @@ export function RoomSettings({
       </fieldset>
 
       <fieldset disabled={!owner}>
-        <legend className="text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-mist">Who can join</legend>
+        <legend className="text-[1.05rem] font-semibold">Who can join</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {VISIBILITY_OPTIONS.map((option) => {
             const selected = visibility === option.value
@@ -133,14 +136,14 @@ export function RoomSettings({
                 aria-pressed={selected}
                 className={cn(
                   'flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-all duration-300 disabled:cursor-default',
-                  selected ? 'border-signal/60 bg-white/[0.07]' : 'border-white/[0.08] bg-white/[0.02] enabled:hover:border-white/20',
+                  selected ? 'border-ink bg-ink text-chalk' : 'border-transparent bg-cream enabled:hover:bg-cream-deep',
                   !owner && !selected && 'opacity-50',
                 )}
               >
-                <option.icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', selected ? 'text-chalk' : 'text-mist')} />
+                <option.icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', selected ? 'text-butter' : 'text-ink')} />
                 <span className="min-w-0">
-                  <span className={cn('block text-[0.85rem] font-medium', selected ? 'text-chalk' : 'text-mist')}>{option.label}</span>
-                  <span className="mt-0.5 block text-[0.74rem] leading-relaxed text-dusk">{option.hint}</span>
+                  <span className={'block font-semibold'}>{option.label}</span>
+                  <span className="mt-0.5 block text-[0.85rem] leading-snug opacity-80">{option.hint}</span>
                 </span>
               </button>
             )
@@ -153,29 +156,29 @@ export function RoomSettings({
           <Button type="submit" size="lg" disabled={busy || !dirty || !name.trim()}>
             {busy ? 'Saving…' : saved ? 'Saved' : 'Save changes'}
           </Button>
-          {saved && <Check aria-hidden className="size-5 text-emerald-400" />}
+          {saved && <Check aria-hidden className="size-5 text-teal-deep" />}
         </div>
       )}
 
       {/* The way in. */}
-      <section className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-        <p className="text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-mist">Room code</p>
+      <section className="rounded-2xl bg-cream p-4">
+        <p className="text-[1.05rem] font-semibold">Invite</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <code className="min-w-0 flex-1 truncate font-mono text-[1rem] text-chalk">{room.slug}</code>
+          <code className="min-w-0 flex-1 truncate font-mono text-[1.05rem]">{room.slug}</code>
           <button
             type="button"
             onClick={() => void copy()}
-            className="flex items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-2 text-[0.8rem] text-chalk transition-colors hover:bg-white/[0.07]"
+            className="piece piece-butter flex min-h-11 items-center gap-2 rounded-2xl px-4 text-[0.92rem] font-semibold"
           >
-            {copied ? <Check aria-hidden className="size-4 text-emerald-400" /> : <Copy aria-hidden className="size-4" />}
+            {copied ? <Check aria-hidden className="size-4 text-teal-deep" /> : <Copy aria-hidden className="size-4" />}
             {copied ? 'Link copied' : 'Copy invite link'}
           </button>
         </div>
         {owner &&
           (confirmCode ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-signal/10 px-3 py-2.5 text-[0.8rem] text-chalk">
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-rose px-3.5 py-3 text-[0.92rem]">
               <span className="flex-1">The current code and every link already sent will stop working.</span>
-              <button type="button" onClick={() => setConfirmCode(false)} className="rounded-full px-3 py-1.5 text-mist hover:text-chalk">
+              <button type="button" onClick={() => setConfirmCode(false)} className="rounded-full min-h-10 px-3 font-semibold hover:underline">
                 Keep it
               </button>
               <button
@@ -185,13 +188,13 @@ export function RoomSettings({
                   await save({ newCode: true })
                   setConfirmCode(false)
                 }}
-                className="rounded-full bg-chalk px-3.5 py-1.5 font-semibold text-void disabled:opacity-50"
+                className="min-h-10 rounded-full bg-ink px-4 font-semibold text-chalk disabled:opacity-50"
               >
                 New code
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmCode(true)} className="mt-3 flex items-center gap-1.5 text-[0.78rem] text-mist hover:text-chalk">
+            <button type="button" onClick={() => setConfirmCode(true)} className="mt-3 flex items-center gap-1.5 min-h-10 text-[0.92rem] font-medium text-ink-soft hover:text-ink">
               <RefreshCw aria-hidden className="size-3.5" /> Get a new code
             </button>
           ))}
@@ -199,29 +202,26 @@ export function RoomSettings({
 
       {/* Who's in it. */}
       <section>
-        <p className="text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-mist">
-          People · {room.members.length}
+        <p className="text-[1.05rem] font-semibold">
+          {room.members.length === 1 ? '1 member' : `${room.members.length} members`}
         </p>
         <ul className="mt-3 space-y-1.5">
           {room.members.map((member) => (
             <li key={member.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-              <span className="grid size-8 place-items-center rounded-full bg-white/10 text-[0.78rem] font-semibold text-chalk">{member.name.slice(0, 1).toUpperCase()}</span>
-              <span className="min-w-0 flex-1 truncate text-[0.88rem] text-chalk">
+              <Portrait avatar={avatarFor(member.id, member.avatar)} live={room.online.includes(member.id)} className="size-11" />
+              <span className="min-w-0 flex-1 truncate font-medium">
                 {member.name}
-                {member.id === selfId && <span className="text-dusk"> · you</span>}
+                {member.id === selfId && <span className="text-ink-soft"> (you)</span>}
               </span>
-              {member.id === room.ownerId && <Crown aria-label="Owner" className="size-4 text-amber-300" />}
-              <span
-                aria-label={room.online.includes(member.id) ? 'Here now' : 'Away'}
-                className={cn('size-2 rounded-full', room.online.includes(member.id) ? 'bg-emerald-400' : 'bg-white/15')}
-              />
+              {member.id === room.ownerId && <Crown aria-label="Owner" className="size-4 text-cobalt" />}
+              <span className="text-[0.88rem] text-ink-soft">{room.online.includes(member.id) ? 'Here now' : 'Away'}</span>
             </li>
           ))}
         </ul>
       </section>
 
       {error && (
-        <p role="alert" className="text-[0.85rem] text-signal-bright">
+        <p role="alert" className="text-[0.85rem] font-medium text-rose-deep">
           {error}
         </p>
       )}

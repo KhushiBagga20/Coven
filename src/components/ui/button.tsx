@@ -8,25 +8,24 @@ import { cn } from '@/lib/utils'
 const buttonVariants = cva(
   [
     'group/flip relative isolate inline-flex shrink-0 items-center justify-center gap-2',
-    'overflow-hidden whitespace-nowrap rounded-full font-sans font-medium outline-none',
+    'whitespace-nowrap rounded-[1.2rem] font-sans font-medium outline-none',
     /* Only colour and transform transition here. The fill itself is the wash
        element below, which wipes rather than cross-fades. */
-    'transition-[color,border-color,box-shadow,transform] duration-500 ease-glass',
-    'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-signal',
+    'transition-[color,border-color,box-shadow,transform]',
+    'focus-visible:outline-3 focus-visible:outline-offset-3',
     'disabled:pointer-events-none disabled:opacity-50',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ],
   {
     variants: {
       variant: {
-        /* The cinematic "play" button: solid light, washing to the accent. */
-        /* Also glass, but tinted with the accent so it still reads as the
+                /* Also glass, but tinted with the accent so it still reads as the
            primary action rather than as one more transparent pill. */
-        primary: 'liquid-btn is-accent text-white [--wash:transparent]',
+        primary: 'liquid-btn is-accent font-semibold',
         /* Glass by default. The wash and the border are dropped: the sheen and
            the rim come from `.liquid-btn`, and stacking both reads as muddy. */
         outline:
-          'liquid-btn text-chalk [--wash:transparent] hover:text-white',
+          'liquid-btn text-chalk',
         ghost:
           'text-mist [--wash:rgb(255_255_255/0.09)] hover:text-chalk active:scale-[0.98]',
         link: 'h-auto overflow-visible rounded-none px-0 text-mist underline-offset-4 hover:text-chalk hover:underline',
@@ -58,7 +57,7 @@ const buttonVariants = cva(
 type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
-    /** Opt out of the per-letter flip (icon-only buttons, or when nesting). */
+    /** Pass false for the per-letter flip. */
     plain?: boolean
     /**
      * Opt out of the liquid glass.
@@ -74,7 +73,7 @@ function Button({
   variant,
   size,
   asChild = false,
-  plain = false,
+  plain = true,
   flat = false,
   children,
   ...props

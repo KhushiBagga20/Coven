@@ -1,3 +1,4 @@
+import { FaceOf } from '@/features/avatar/known'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Maximize2, MicOff, Minimize2, PictureInPicture2, VideoOff, WifiOff, X } from 'lucide-react'
@@ -146,6 +147,7 @@ function watchPictureInPicture() {
 export function FloatingCall({
   stream,
   name,
+  personId,
   muted,
   cameraOff,
   failed = false,
@@ -155,6 +157,8 @@ export function FloatingCall({
 }: {
   stream: MediaStream | null
   name: string
+  /** Whose face to show when there is no picture. */
+  personId: string
   muted: boolean
   cameraOff: boolean
   failed?: boolean
@@ -457,9 +461,7 @@ export function FloatingCall({
               </span>
             </span>
           ) : (
-            <span className="grid size-11 place-items-center rounded-full bg-white/[0.08] font-display text-[0.9rem] font-semibold text-chalk ring-1 ring-inset ring-white/15">
-              {name.slice(0, 1).toUpperCase()}
-            </span>
+            <FaceOf id={personId} className="size-16" />
           )}
         </div>
       )}

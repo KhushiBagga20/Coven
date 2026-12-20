@@ -34,7 +34,7 @@ function texture(kind: 'wood' | 'floor') {
     }
     c.strokeStyle = '#78522a55'; c.lineWidth = 2
     c.beginPath(); c.ellipse(370, 120, 19, 22, 0.3, 0, Math.PI * 2); c.stroke()
-    c.font = '12px monospace'; c.fillStyle = '#69503865'; c.save(); c.translate(35, 390); c.rotate(-Math.PI / 2); c.fillText('LAST BENCH / HUDDLE', 0, 0); c.restore()
+    c.font = '12px monospace'; c.fillStyle = '#69503865'; c.save(); c.translate(35, 390); c.rotate(-Math.PI / 2); c.fillText('LAST BENCH / COVEN', 0, 0); c.restore()
     c.font = '18px serif'; c.fillStyle = '#e1bb7a70'; c.fillText('A + B', 400, 430)
   } else {
     c.strokeStyle = '#6b6b5e'; c.lineWidth = 4

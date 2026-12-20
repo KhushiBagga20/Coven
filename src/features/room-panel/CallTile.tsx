@@ -1,3 +1,4 @@
+import { FaceOf } from '@/features/avatar/known'
 import { useEffect, useRef } from 'react'
 import { MicOff, PictureInPicture2, VideoOff, WifiOff } from 'lucide-react'
 
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils'
 export function CallTile({
   stream,
   name,
+  personId,
   muted,
   cameraOff,
   failed = false,
@@ -21,6 +23,8 @@ export function CallTile({
 }: {
   stream: MediaStream | null
   name: string
+  /** Whose face to show when there is no picture. */
+  personId: string
   muted: boolean
   cameraOff: boolean
   failed?: boolean
@@ -76,9 +80,7 @@ export function CallTile({
               </span>
             </span>
           ) : (
-            <span className="grid size-10 place-items-center rounded-full bg-white/[0.08] font-display text-[0.85rem] font-semibold text-chalk ring-1 ring-inset ring-white/15">
-              {name.slice(0, 1).toUpperCase()}
-            </span>
+            <FaceOf id={personId} className="size-14" />
           )}
         </div>
       )}

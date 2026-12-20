@@ -6,7 +6,7 @@ export const memberSelect = {
     role: true,
     joinedAt: true,
     lastSeen: true,
-    user: { select: { id: true, name: true, email: true } },
+    user: { select: { id: true, name: true, email: true, avatar: true } },
   },
 } as const
 
@@ -23,7 +23,7 @@ export type RoomWithMembers = {
     role: string
     joinedAt: Date
     lastSeen: Date
-    user: { id: string; name: string; email: string }
+    user: { id: string; name: string; email: string; avatar: string | null }
   }[]
 }
 

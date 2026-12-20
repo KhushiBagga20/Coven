@@ -51,7 +51,7 @@ export function MusicHome({ current, playing, recent, suggested, loading, failed
   const artwork = featured?.artwork !== failedArtwork ? featured?.artwork : null
   return <div className="music-home">
     <div className="music-home-top">
-      <h2>Your listening room</h2>
+      <h2>The listening room</h2>
       <button aria-label="Find a song" onClick={onSearch}><Search size={17} aria-hidden /><span>Find a song</span></button>
     </div>
     <section className="music-home-feature" aria-label={current ? 'Now playing' : 'Featured song'}>
@@ -72,7 +72,7 @@ export function MusicHome({ current, playing, recent, suggested, loading, failed
         <div className="music-home-vinyl"><span>{artwork ? <img src={artwork} alt="" /> : <Disc3 />}</span></div>
         <div className="music-home-cover">{artwork
           ? <img src={artwork} alt="" onError={() => setFailedArtwork(artwork)} />
-          : <><Disc3 /><span>huddle<br /><b>listening room</b></span></>}</div>
+          : <><Disc3 /><span>Side A<br /><b>and there’s only the one side</b></span></>}</div>
       </div>
     </section>
     {failed && <p role="alert" className="music-home-notice">Couldn’t load what the room played. <button onClick={onRetry}>Try again</button></p>}

@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -5,7 +6,6 @@ import {
   ChevronDown,
   Compass,
   Globe2,
-  Loader2,
   Map,
   Maximize2,
   Minimize2,
@@ -106,7 +106,7 @@ export function GeoSetup({
     <section className="geo-setup">
       <div className="geo-intro">
         <div className="geo-eyebrow">
-          <Compass size={15} /> HUDDLE EXPEDITIONS <span>01</span>
+          <Compass size={15} /> COVEN EXPEDITIONS <span>01</span>
         </div>
         <h1>
           Some<span>where.</span>
@@ -284,7 +284,7 @@ export function GeoSetup({
           >
             {starting ? (
               <>
-                <Loader2 size={17} className="animate-spin" /> Finding your first road…
+                <Spinner size={17} /> Finding your first road…
               </>
             ) : (
               <>
@@ -560,7 +560,7 @@ export function GeoTable({
           {v.phase === 'blocked' ? (
             <Compass size={30} />
           ) : (
-            <Loader2 className="animate-spin" size={25} />
+            <Spinner size={25} />
           )}
           <h2>
             {v.phase === 'blocked'
@@ -658,7 +658,7 @@ export function GeoTable({
               onClick={() => void guess()}
             >
               {busy ? (
-                <Loader2 size={15} className="animate-spin" />
+                <Spinner size={15} />
               ) : locked ? (
                 <Check size={15} />
               ) : (
@@ -760,7 +760,7 @@ export function GeoTable({
           {v.phase === 'over' ? (
             <div className="geo-finish-actions">
               <button className="geo-primary" disabled={starting || !player} onClick={() => void onRematch()}>
-                {starting ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}{' '}
+                {starting ? <Spinner size={16} /> : <RotateCcw size={16} />}{' '}
                 {starting ? 'Finding a road…' : 'Another trip'}
               </button>
               <button className="geo-secondary" onClick={onLeave}>
