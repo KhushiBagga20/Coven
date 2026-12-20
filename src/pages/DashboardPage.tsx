@@ -515,7 +515,7 @@ export function DashboardPage() {
           <div className="pointer-events-none absolute left-4 right-20 top-4 z-30 sm:left-7 sm:top-6">
             <RoomSign room={activeRoom} ink={theme.ink} />
           </div>
-          <HubRail items={leftItems} className="absolute left-2.5 top-[54%] z-20 -translate-y-1/2 sm:left-5 sm:top-[52%] lg:left-7" />
+          <HubRail items={leftItems} className={cn('absolute inset-x-3 z-20 sm:inset-x-auto sm:bottom-auto sm:left-5 sm:top-[52%] sm:-translate-y-1/2 lg:left-7', musicDockShown ? 'bottom-[10.5rem]' : 'bottom-[5.5rem]')} />
           {(
             /*
              * The right-hand column: the room's dock, centred in whatever room
@@ -532,11 +532,11 @@ export function DashboardPage() {
                */
               className={cn(
                 'pointer-events-none absolute top-16 z-30 flex flex-col items-end gap-3 transition-[right,bottom,padding] duration-500 ease-glass sm:bottom-4 sm:top-20 [@media(max-height:520px)]:top-4 [@media(max-height:520px)]:flex-row',
-                musicDockShown ? 'bottom-[10.5rem] sm:pb-[4.75rem]' : 'bottom-[5.25rem]',
+                musicDockShown ? 'bottom-[16rem] sm:pb-[4.75rem]' : 'bottom-[11rem]',
               )}
               style={{ right: `calc(${inset}rem + 0.75rem)` }}
             >
-              <div className="flex min-h-0 flex-1 items-center">
+              <div className="flex min-h-0 flex-1 items-start sm:items-center">
                 <HubDock items={rightItems} />
               </div>
               <PetCorner

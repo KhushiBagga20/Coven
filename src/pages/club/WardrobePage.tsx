@@ -108,13 +108,13 @@ function Studio({ saved }: { saved: Avatar }) {
           className="absolute inset-x-0 bottom-0 top-[14%] cursor-grab touch-pan-y active:cursor-grabbing lg:top-[18%]"
         >
           {canRender3D() ? (
-            <ModelBoundary fallback={<Standing avatar={draft} className="mx-auto h-full py-8" />}>
+            <ModelBoundary fallback={<Standing avatar={draft} className="absolute inset-x-0 bottom-20 mx-auto h-3/5" />}>
               <Suspense fallback={<CovenLoader mood="studio" className="bg-transparent" />}>
                 <Mirror avatar={draft} cue={cue} turn={turn} />
               </Suspense>
             </ModelBoundary>
           ) : (
-            <Standing avatar={draft} className="mx-auto h-full py-8" />
+            <Standing avatar={draft} className="absolute inset-x-0 bottom-20 mx-auto h-3/5" />
           )}
         </div>
 
@@ -146,10 +146,13 @@ function Studio({ saved }: { saved: Avatar }) {
         </div>
 
         <div id="shelf" role="tabpanel" aria-labelledby={`tab-${shelf}`} data-lenis-prevent className="flex min-h-0 flex-1 flex-col gap-8 px-5 pb-8 pt-3 md:px-7 lg:overflow-y-auto">
+          {!canRender3D() && (
+            <p className="rounded-[1.3rem] bg-cream px-5 py-4 text-[0.95rem]">This browser can’t draw in 3D, so you’re seeing a simple version of yourself. Everything you pick is still saved, and friends whose browsers can will see all of it.</p>
+          )}
           {current.rails.map((rail) => <RailView key={rail.field} rail={rail} avatar={draft} onPick={pick} />)}
         </div>
 
-        <div className="sticky bottom-24 z-10 flex shrink-0 items-center gap-4 bg-paper px-5 py-4 md:bottom-0 md:px-7">
+        <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-4 bg-paper px-5 pb-27 pt-4 md:px-7 md:pb-4">
           <p role="status" className="min-w-0 flex-1 text-[0.95rem] font-medium">{note ?? (changed ? 'Not saved yet.' : 'This is how everyone sees you.')}</p>
           <button type="button" disabled={!changed || state === 'saving'} onClick={() => void save()} className="piece piece-butter flex min-h-13 items-center gap-2.5 rounded-[1.3rem] px-8 text-[1.08rem] font-semibold disabled:opacity-50">
             {state === 'saving' && <MobiusMark />}

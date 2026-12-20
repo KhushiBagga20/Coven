@@ -87,7 +87,7 @@ function floorTexture([a, b]: [string, string]) {
   texture.wrapS = RepeatWrapping
   texture.wrapT = RepeatWrapping
   texture.magFilter = NearestFilter
-  texture.repeat.set(20, 8)
+  texture.repeat.set(30, 20)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 16
   return texture
@@ -98,8 +98,8 @@ function Furniture({ theme, lamp }: { theme: RoomTheme; lamp: boolean }) {
   useEffect(() => () => floor.dispose(), [floor])
   return (
     <group dispose={null}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.5]}>
-        <planeGeometry args={[40, 16]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 12.5]}>
+        <planeGeometry args={[60, 40]} />
         <meshBasicMaterial map={floor} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} receiveShadow>
@@ -150,21 +150,23 @@ function Furniture({ theme, lamp }: { theme: RoomTheme; lamp: boolean }) {
 function Seatbelt({ count, clear, tilt, still }: { count: number; clear: number; tilt: PointerTilt; still: boolean }) {
   const { camera, size } = useThree()
   const rest = useMemo(() => new Vector3(), [])
+  /* On a tall screen the top belongs to the room's name and its controls, so
+     everyone sits a little lower. */
+  const aim = size.height > size.width * 1.3 ? 1.5 : 1.12
   useEffect(() => {
     const lens = camera as PerspectiveCamera
     const half = Math.tan((lens.fov * Math.PI) / 360)
     const room = Math.max(200, size.width - clear * 2) / size.height
     const wide = Math.max(3.1, Math.sin(PLACES[count]?.at(-1) ?? 0) * 3.9 + 1.5)
-    const tall = size.width < 640 ? 3.3 : 2.75
-    rest.set(0, 1.95, Math.max(tall / 2 / half, wide / 2 / (half * room)) + 0.4)
+    rest.set(0, 1.95, Math.max(2.75 / 2 / half, wide / 2 / (half * room)) + 0.4)
     lens.position.copy(rest)
-    lens.lookAt(0, 1.12, 0)
+    lens.lookAt(0, aim, 0)
     lens.updateProjectionMatrix()
-  }, [camera, size.width, size.height, count, clear, rest])
+  }, [camera, size.width, size.height, count, clear, rest, aim])
   useFrame(() => {
     if (still) return
     camera.position.set(tilt.x.get() * 0.22, rest.y - tilt.y.get() * 0.1, rest.z)
-    camera.lookAt(0, 1.12, 0)
+    camera.lookAt(0, aim, 0)
   })
   return null
 }

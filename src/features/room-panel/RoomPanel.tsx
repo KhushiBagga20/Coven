@@ -83,7 +83,7 @@ export function RoomPanel({
          the hub's modal drawers (140), which are meant to take over. */
       /* A phone gets the whole screen: a sliver of the room left showing at the
          edge only shows half-cut labels, never anything you could use. */
-      className="fixed inset-y-0 right-0 z-[138] flex flex-col border-l border-white/[0.08] bg-void/90 backdrop-blur-xl max-[30rem]:!w-full max-[30rem]:border-l-0"
+      className="fixed inset-y-0 right-0 z-[138] flex flex-col bg-ink max-[30rem]:!w-full"
       /* Full width where it has to cover the room, its own column where there
          is space to sit beside it. Matches the breakpoint the hub uses to
          decide whether to inset at all, so the two can never disagree. */
@@ -141,15 +141,13 @@ export function RoomPanel({
           />
         </div>
       )}
-      <header className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
-        <h2 className="font-display text-[0.95rem] font-semibold tracking-[-0.015em] text-chalk">
-          Room
-        </h2>
+      <header className="flex items-center justify-between gap-2 px-5 pb-2 pt-4">
+        <h2 className="font-poster text-[1.6rem] text-butter">Talk</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close panel"
-          className="grid size-8 place-items-center rounded-full text-mist outline-none transition-colors hover:bg-white/10 hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          className="grid size-11 place-items-center rounded-full text-mist outline-none transition-colors hover:bg-white/10 hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         >
           <PanelRightClose aria-hidden className="size-4" />
         </button>

@@ -1,61 +1,24 @@
 <div align="center">
 
-<img src="public/readme-banner.svg" alt="Huddle — one room, everything together" width="100%" />
+# COVEN
 
-**Your people, your space.** A shared room for the things you already do together.
+**A clubhouse for your people.**
 
-[Explore Huddle](#inside-the-room) &nbsp;·&nbsp; [Get started](#getting-started) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Configuration](#configuration)
-
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=111827)
-![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-9466FF?style=flat-square&logo=vite&logoColor=white)
-![Socket.IO](https://img.shields.io/badge/Socket.IO-realtime-ec5967?style=flat-square&logo=socketdotio&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-%2B%20SQLite-38B8A8?style=flat-square&logo=prisma&logoColor=white)
+Make a space, dress a character, and pull up a chair. Play, watch, listen and study with everyone at the same table.
 
 </div>
 
 ---
 
-## Inside the room
+COVEN is a redesign of [Huddle](https://github.com/tzxh45dhff-art/Huddle) and runs on its server, games and realtime code.
+How the design system fits together, and what changed, is in [docs/COVEN.md](docs/COVEN.md).
 
-Huddle brings friends into one shared space. Start a film, put on a song, play a quick game, or get some work done together—all while staying in the same room and conversation.
+## Inside
 
-<table>
-<tr>
-<td width="50%">
-
-### 🔴 Watch together
-
-Share YouTube, direct video links, or uploaded films. Play, pause, seek, and speed changes follow the room's shared playback state.
-
-</td>
-<td width="50%">
-
-### 🟢 Listen in sync
-
-Build a shared music queue, spin through the record view, and follow time-synced lyrics and a live visualiser.
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-### 🟡 Play a round
-
-Gather around Mafia, Somewhere, Draw & Guess, Pen Fight, Trivia, Guess the Song, Truth or Dare, and How Well Do You Know Me?
-
-</td>
-<td width="50%">
-
-### 🟣 Study side by side
-
-Keep subjects, documents, notes, quizzes, lessons, a tutor, a focus timer, and coding problems together in one workspace.
-
-</td>
-</tr>
-</table>
-
-The **3D hub** brings the room to life with characters, pets, emotes, a photo booth, chat, and voice/video calls. Rooms are private by default; an open room can be discovered by others.
+- **Spaces** for friends, couples, study groups, families, project teams, gaming crews and creators. Private by default; an open one is listed in the Commons.
+- **Characters** you dress in the Wardrobe: drawn from code in 3D, saved to your account, and seen live by everyone you are with.
+- **Watch** YouTube, direct links and uploads in sync. **Listen** to a shared queue with timed lyrics. **Study** with a shared timer, documents and coding problems.
+- **Chat, voice and video**, emotes, things to throw at each other, and a pet.
 
 ## The games
 
@@ -97,7 +60,7 @@ npm --prefix server run db:push
 npm run dev:all
 ```
 
-Open **http://localhost:5173**. The API defaults to **http://localhost:4000**. Vite proxies the API and Socket.IO during local development.
+Open **http://localhost:5173**. To have some company while you look around, `npm run seed` makes a few local test accounts and spaces, and `npm run seed -- --stay` keeps three friends in one of them. The API defaults to **http://localhost:4000**. Vite proxies the API and Socket.IO during local development.
 
 > **Already running a server?** Use a separate port and a separate test database for experiments so you don't interrupt an existing room or overwrite its data.
 
@@ -144,12 +107,13 @@ A browser Maps key is visible to the browser by design, so apply API and referre
 
 | Address | What it shows |
 | --- | --- |
-| `/` | Landing page |
+| `/` | The front door |
 | `/signin`, `/signup` | Sign in and create an account |
-| `/dashboard` | The hub (signed-in only) |
-| `/dashboard/:roomId` | Inside a room |
-| `/dashboard/:roomId/:activity` | A room with `watch`, `music`, `games` or `study` open |
-| anything else | 404 page |
+| `/r/:code` | An invite link. Lets you in, after signing in |
+| `/dashboard` | Home |
+| `/spaces`, `/games`, `/wardrobe`, `/commons` | The rest of the club |
+| `/dashboard/:roomId` | Inside a space |
+| `/dashboard/:roomId/:activity` | A space with Watch, Listen, Play or Study open |
 
 The dashboard routes are nested inside a protected layout route (`RequireAuth`), and the room and activity are dynamic parts of the address.
 
@@ -203,6 +167,6 @@ Assets can be placed in `src/assets/characters`, `scenes`, `models`, `landing`, 
 
 **Made for the people you want in the room.**
 
-<sub>Huddle · Watch together. Listen together. Play together. Study together.</sub>
+<sub>COVEN · Watch together. Listen together. Play together. Study together.</sub>
 
 </div>

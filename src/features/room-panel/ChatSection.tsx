@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SendHorizonal, Trash2 } from 'lucide-react'
 
+import { FaceOf } from '@/features/avatar/known'
 import type { ChatMessage } from '@/features/room-panel/useChat'
 import { cn } from '@/lib/utils'
 
@@ -103,8 +104,8 @@ export function ChatSection({
         className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
       >
         {messages.length === 0 ? (
-          <p className="px-1 py-8 text-center text-[0.8rem] leading-relaxed text-mist">
-            No messages yet. Say something — everyone in the room sees it.
+          <p className="px-1 py-10 text-center text-[0.95rem] leading-relaxed text-mist">
+            Nobody’s said anything yet. Everyone in the space will see it when you do.
           </p>
         ) : (
           <ul className="flex flex-col gap-0.5">
@@ -119,20 +120,21 @@ export function ChatSection({
                   className={cn('flex flex-col', mine ? 'items-end' : 'items-start', fresh && 'mt-2.5')}
                 >
                   {fresh && (
-                    <span className="mb-1 flex items-baseline gap-2 px-1">
-                      <span className="text-[0.72rem] font-semibold text-chalk">
+                    <span className={cn('mb-1.5 flex items-center gap-2 px-1', mine && 'flex-row-reverse')}>
+                      <FaceOf id={message.author.id} className="size-8" />
+                      <span className="text-[0.88rem] font-semibold text-chalk">
                         {mine ? 'You' : message.author.name}
                       </span>
-                      <span className="text-[0.62rem] text-dusk">{clockTime(message.createdAt)}</span>
+                      <span className="text-[0.75rem] text-dusk">{clockTime(message.createdAt)}</span>
                     </span>
                   )}
                   <span className={cn('group/msg flex max-w-[85%] items-center gap-1', mine && 'flex-row-reverse')}>
                     <span
                       className={cn(
-                        'min-w-0 whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-[0.82rem] leading-relaxed',
+                        'min-w-0 whitespace-pre-wrap break-words rounded-[1.2rem] px-3.5 py-2 text-[0.95rem] leading-snug',
                         mine
-                          ? 'bg-signal/20 text-chalk ring-1 ring-inset ring-signal/25'
-                          : 'bg-white/[0.06] text-chalk ring-1 ring-inset ring-white/[0.07]',
+                          ? 'rounded-tr-md bg-butter text-ink'
+                          : 'rounded-tl-md bg-elevated text-chalk',
                       )}
                     >
                       {message.body}
@@ -157,7 +159,7 @@ export function ChatSection({
         )}
 
         {typing.length > 0 && (
-          <p className="mt-2 px-1 text-[0.72rem] italic text-dusk">
+          <p className="mt-2 px-1 text-[0.85rem] text-mist">
             {typing.length === 1 ? `${typing[0]} is typing…` : `${typing.length} people are typing…`}
           </p>
         )}
@@ -175,15 +177,15 @@ export function ChatSection({
             setDraft(event.target.value)
             onType()
           }}
-          placeholder="Message the room"
+          placeholder="Say something"
           maxLength={2000}
-          className="min-w-0 flex-1 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-[0.82rem] text-chalk outline-none transition-colors placeholder:text-dusk focus:border-signal/50"
+          className="min-w-0 flex-1 rounded-[1.1rem] bg-elevated px-4 py-3 text-[0.95rem] text-chalk outline-none placeholder:text-mist focus-visible:outline-3 focus-visible:outline-butter"
         />
         <button
           type="submit"
           disabled={draft.trim().length === 0}
           aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-chalk text-void outline-none transition-transform duration-300 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-95 disabled:opacity-35"
+          className="piece piece-butter grid size-12 shrink-0 place-items-center rounded-[1.1rem] disabled:opacity-40"
         >
           <SendHorizonal aria-hidden className="size-4" />
         </button>

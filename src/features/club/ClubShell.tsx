@@ -126,7 +126,7 @@ export function ClubShell() {
         )}
       </header>
 
-      <motion.main id="page" key={pathname} initial={arrived.current ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className="pb-28 md:pb-0">
+      <motion.main id="page" key={pathname} initial={arrived.current ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className={pathname === CLUB.wardrobe ? undefined : 'pb-28 md:pb-0'}>
         <Suspense fallback={<CovenLoader mood="app" className="min-h-svh bg-transparent text-current" />}>
           <Outlet context={club} />
         </Suspense>

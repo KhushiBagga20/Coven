@@ -9,13 +9,13 @@ export const VISIBILITY_OPTIONS = [
   {
     value: 'private' as const,
     label: 'Private',
-    hint: 'Listed to nobody. The room code is the only way in.',
+    hint: 'Listed to nobody. The code is the only way in.',
     icon: Lock,
   },
   {
     value: 'open' as const,
     label: 'Open',
-    hint: 'Shows up in Discover. Anyone signed in can walk in.',
+    hint: 'Shows up in the Commons. Anyone signed in can walk in.',
     icon: Globe,
   },
 ]

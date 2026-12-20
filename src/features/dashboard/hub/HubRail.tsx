@@ -77,14 +77,14 @@ const ART: Record<ActivityId, { piece: string; side: string; art: ReactElement }
  * What the room can do, as four things you could pick up.
  *
  * Wide enough, each is a tile with its picture and what it is for. On smaller
- * screens they are the pictures with a word under them, so a column is one
- * button wide and nobody at the table is covered.
+ * screens they are the pictures with a word under them, in a column; on a phone
+ * that column lies down along the bottom, where thumbs are and people aren't.
  */
 export function HubRail({ items, className }: { items: RailItem[]; className?: string }) {
   return (
     <motion.nav
       aria-label="Things to do"
-      className={cn('pointer-events-auto flex w-17 flex-col gap-2.5 sm:w-20 lg:w-56 lg:gap-3.5 [@media(max-height:520px)]:gap-1.5', className)}
+      className={cn('pointer-events-auto grid grid-cols-4 gap-2 sm:flex sm:w-20 sm:flex-col sm:gap-2.5 lg:w-56 lg:gap-3.5 [@media(max-height:520px)]:gap-1.5', className)}
       initial="off"
       animate="on"
       variants={{ off: {}, on: { transition: { staggerChildren: 0.05 } } }}

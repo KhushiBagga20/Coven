@@ -35,9 +35,6 @@ const TONES = ['from-pink-500/25', 'from-amber-500/25', 'from-sky-500/25', 'from
 const MEDALS = ['🥇', '🥈', '🥉']
 
 /* Everyone keeps the same colour all game, so a guess on a tile reads as a face. */
-const HUES = ['from-rose-400 to-pink-600', 'from-amber-300 to-orange-500', 'from-sky-400 to-indigo-500', 'from-violet-400 to-fuchsia-600', 'from-emerald-300 to-teal-500', 'from-lime-300 to-green-500']
-const hue = (id: string) => HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]!
-
 function Face({ person, className }: { person: Person; className?: string }) {
   return <FaceOf id={person.id} className={className} />
 }
