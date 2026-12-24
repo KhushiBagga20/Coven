@@ -37,10 +37,10 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
   }
   const trouble = error ?? singalong.error
   return (
-    <section aria-label="On the deck" className="flex shrink-0 flex-col bg-diamonds text-press [--color-chalk:var(--color-press)] [--color-elevated:#e14e28] [--color-dusk:#7a2a12] [--color-signal:var(--color-press)] [--color-void:var(--color-bone)] min-[900px]:w-[min(29rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
+    <section aria-label="On the deck" className="flex shrink-0 flex-col bg-deep min-[900px]:w-[min(29rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
       <div className="m-auto w-full px-5 py-5 min-[900px]:max-w-[27rem] min-[900px]:px-8 min-[900px]:py-8">
         <div className="flex items-center gap-5 min-[900px]:block">
-          <Record artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--bar)-21rem)*1.42)]" />
+          <Record artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--tabs)-21rem)*1.42)]" />
           <div className="min-w-0 flex-1 min-[900px]:mt-9">
             <h2 className="title line-clamp-3 pb-1 text-[clamp(1.4rem,2.5vw,2.3rem)] leading-[1.04]">{track?.title ?? 'Nothing on the deck'}</h2>
             <p className="mt-1 truncate text-[1.05rem] font-medium">{track ? ([track.artist, track.album].filter(Boolean).join(', ') || ' ') : 'Find a song and it plays for everyone.'}</p>
@@ -51,9 +51,9 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
           <span>{formatTime(shown)}</span>
           <label className="relative flex h-9 min-w-0 flex-1 items-center">
             <span className="sr-only">Where in the song</span>
-            <span aria-hidden className="absolute inset-x-0 h-1.5 rounded-full bg-press/25" />
-            <span aria-hidden className="absolute h-1.5 rounded-full bg-press" style={{ width: `${percent}%` }} />
-            <input type="range" min={0} max={Math.max(1, duration)} step={0.5} value={shown} aria-valuetext={formatTime(shown)} disabled={!track || duration === 0} onChange={(event) => setScrubbing(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={() => setScrubbing(null)} className="absolute inset-x-0 h-9 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-default [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-press [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-press" />
+            <span aria-hidden className="absolute inset-x-0 h-1.5 rounded-full bg-line" />
+            <span aria-hidden className="absolute h-1.5 rounded-full bg-hearts" style={{ width: `${percent}%` }} />
+            <input type="range" min={0} max={Math.max(1, duration)} step={0.5} value={shown} aria-valuetext={formatTime(shown)} disabled={!track || duration === 0} onChange={(event) => setScrubbing(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={() => setScrubbing(null)} className="absolute inset-x-0 h-9 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-default [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-chalk [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-chalk" />
           </label>
           <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
         </div>
@@ -75,7 +75,7 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
           <label className="ml-auto hidden items-center gap-2 sm:flex">
             <span className="sr-only">Your volume</span>
             <button type="button" onClick={() => setVolume(volume === 0 ? 0.8 : 0)} aria-label={volume === 0 ? 'Unmute' : 'Mute'}>{volume === 0 ? <VolumeX aria-hidden className="size-5" /> : <Volume2 aria-hidden className="size-5" />}</button>
-            <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-24 cursor-pointer accent-press" />
+            <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-24 cursor-pointer accent-hearts" />
           </label>
         </div>
 

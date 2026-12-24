@@ -53,7 +53,7 @@ const MODES = [
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
 /* A truth is always blue and a dare is always red, everywhere in the game. */
-const INK: Record<Kind, string> = { truth: 'dots bg-spades text-press', dare: 'dots bg-diamonds text-press' }
+const INK: Record<Kind, string> = { truth: 'bg-spades text-press', dare: 'bg-diamonds text-bone' }
 const WORD: Record<Kind, string> = { truth: 'Truth', dare: 'Dare' }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ export function TruthDareTable({
   const logLength = useRef(view.log.length)
   useEffect(() => {
     if (view.log.length > logLength.current && view.log.at(-1)?.outcome === 'done') {
-      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#8f9bff', '#ff6038', '#ffc83d', '#f7ecd4'], disableForReducedMotion: true })
+      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#d61a2c', '#f5eee1', '#f4b740', '#6d0f1a'], disableForReducedMotion: true })
     }
     logLength.current = view.log.length
   }, [view.log])
@@ -190,25 +190,25 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
   return (
     <div className="relative aspect-square w-[min(30rem,88vw,54dvh)]">
       <div aria-hidden className="absolute inset-[17%] translate-x-[4%] translate-y-[6%] rounded-full bg-press/85" />
-      <div aria-hidden className="absolute inset-[17%] rounded-full border border-line bg-clubs" />
+      <div aria-hidden className="absolute inset-[17%] rounded-full border border-line bg-hearts" />
       {view.players.map((p, i) => {
         const a = ((angleOf(i) - 90) * Math.PI) / 180
         const chosen = landed && i === view.answerer
         return (
           <div key={p.id} className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-transform duration-300', chosen && 'scale-120')} style={{ left: `${50 + Math.cos(a) * 43}%`, top: `${50 + Math.sin(a) * 43}%` }}>
             <FaceOf id={p.id} className="size-14 sm:size-16" />
-            <span className={cn('max-w-28 truncate rounded-full border border-line px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-bone' : chosen ? 'bg-diamonds text-press' : 'bg-bone text-press')}>{p.id === selfId ? 'You' : p.name}</span>
+            <span className={cn('max-w-28 truncate rounded-full border border-line px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-bone' : chosen ? 'bg-diamonds text-bone' : 'bg-bone text-press')}>{p.id === selfId ? 'You' : p.name}</span>
           </div>
         )
       })}
       {/* Fast at first, then easing to a stop like a real one. */}
       <motion.div className="absolute left-1/2 top-1/2 h-[44%] w-[14%] -translate-x-1/2 -translate-y-1/2" initial={false} animate={{ rotate: target }} transition={{ duration: SPIN_MS / 1000, ease: [0.15, 0.85, 0.25, 1] }}>
         <svg viewBox="0 0 40 130" className="size-full overflow-visible" aria-hidden>
-          <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="#1f5c4a" stroke="#0b1713" strokeWidth="1.6" />
-          <path d="M11 62c0-9 5-12 7-18v76h-3a5 5 0 0 1-4-5z" fill="#7fd6a4" />
-          <rect x="14.5" y="2" width="11" height="10" rx="1.5" fill="#ff6038" stroke="#0b1713" strokeWidth="1.6" />
-          <rect x="5" y="76" width="30" height="24" fill="#f7ecd4" stroke="#0b1713" strokeWidth="1.6" />
-          <path d="M12 88h16M15 83h10M15 93h10" stroke="#0b1713" strokeWidth="1.6" />
+          <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="#6d0f1a" stroke="#0c0a0a" strokeWidth="1.6" />
+          <path d="M11 62c0-9 5-12 7-18v76h-3a5 5 0 0 1-4-5z" fill="#c2404d" />
+          <rect x="14.5" y="2" width="11" height="10" rx="1.5" fill="#d61a2c" stroke="#0c0a0a" strokeWidth="1.6" />
+          <rect x="5" y="76" width="30" height="24" fill="#f5eee1" stroke="#0c0a0a" strokeWidth="1.6" />
+          <path d="M12 88h16M15 83h10M15 93h10" stroke="#0c0a0a" strokeWidth="1.6" />
         </svg>
       </motion.div>
     </div>

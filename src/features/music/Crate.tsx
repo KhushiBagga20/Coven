@@ -369,7 +369,7 @@ function Playlists({ library, onOpen, onImport }: { library: ReturnType<typeof u
             return (
               <li key={playlist.id} className="flex items-center border-b border-line">
                 <button type="button" onClick={() => onOpen(playlist)} className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-1 text-left -outline-offset-2">
-                  <span className="size-16 shrink-0 overflow-hidden border border-line bg-clubs">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
+                  <span className="size-16 shrink-0 overflow-hidden border border-line bg-elevated">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
                   <span className="min-w-0"><span className="title title-s block truncate pb-0.5">{playlist.name}</span><span className="block truncate text-mist">{importing ? `Finding songs, ${importing.done} of ${importing.total}` : `${songs(playlist.tracks.length)}, by ${playlist.createdBy.name}`}</span></span>
                 </button>
                 <button type="button" onClick={() => void library.removePlaylist(playlist.id)} aria-label={`Delete ${playlist.name}`} className="btn btn-icon btn-quiet"><Trash2 aria-hidden className="size-5" /></button>
@@ -388,7 +388,7 @@ function ImportStatus({ progress }: { progress: NonNullable<Playlist['importing'
     return (
       <div role="status" className="mt-5">
         <p className="font-semibold">Finding the songs, {progress.done} of {progress.total}</p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left bg-spades transition-transform duration-500" style={{ transform: `scaleX(${progress.total > 0 ? progress.done / progress.total : 0})` }} /></div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left bg-hearts transition-transform duration-500" style={{ transform: `scaleX(${progress.total > 0 ? progress.done / progress.total : 0})` }} /></div>
       </div>
     )
   }

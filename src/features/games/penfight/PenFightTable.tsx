@@ -16,7 +16,7 @@ function texture(kind: 'wood' | 'floor') {
   const c = canvas.getContext('2d')!
   let seed = 29
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
-  c.fillStyle = kind === 'wood' ? '#ffc83d' : '#1f5c4a'
+  c.fillStyle = kind === 'wood' ? '#e9a83a' : '#6d0f1a'
   c.fillRect(0, 0, 512, 512)
   if (kind === 'wood') {
     for (let i = 0; i < 1800; i++) {
@@ -37,7 +37,7 @@ function texture(kind: 'wood' | 'floor') {
     c.font = '12px monospace'; c.fillStyle = '#69503865'; c.save(); c.translate(35, 390); c.rotate(-Math.PI / 2); c.fillText('LAST BENCH / COVEN', 0, 0); c.restore()
     c.font = '18px serif'; c.fillStyle = '#e1bb7a70'; c.fillText('A + B', 400, 430)
   } else {
-    c.strokeStyle = '#2d6f5b'; c.lineWidth = 4
+    c.strokeStyle = '#3f0910'; c.lineWidth = 4
     for (let x = 0; x <= 512; x += 128) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); c.beginPath(); c.moveTo(0, x); c.lineTo(512, x); c.stroke() }
   }
   const map = new CanvasTexture(canvas)
@@ -51,10 +51,10 @@ function Desk({ x = 0, z = 0, main = false }: { x?: number; z?: number; main?: b
   useEffect(() => () => wood.dispose(), [wood])
   return <group position={[x, 0, z]}>
     <mesh position={[0, -0.017, 0]} castShadow receiveShadow><boxGeometry args={[DESK.width, 0.034, DESK.depth]} /><meshStandardMaterial map={wood} roughness={0.87} /></mesh>
-    {[-1, 1].flatMap(a => [-1, 1].map(b => <mesh key={`${a}${b}`} position={[a * 0.19, -0.23, b * 0.29]} rotation={[0, 0, a * 0.07]} castShadow><boxGeometry args={[0.025, 0.43, 0.025]} /><meshStandardMaterial color="#0b1713" roughness={0.55} metalness={0.5} /></mesh>))}
-    <mesh position={[0, -0.13, -0.28]}><boxGeometry args={[0.41, 0.045, 0.025]} /><meshStandardMaterial color="#0b1713" /></mesh>
+    {[-1, 1].flatMap(a => [-1, 1].map(b => <mesh key={`${a}${b}`} position={[a * 0.19, -0.23, b * 0.29]} rotation={[0, 0, a * 0.07]} castShadow><boxGeometry args={[0.025, 0.43, 0.025]} /><meshStandardMaterial color="#0c0a0a" roughness={0.55} metalness={0.5} /></mesh>))}
+    <mesh position={[0, -0.13, -0.28]}><boxGeometry args={[0.41, 0.045, 0.025]} /><meshStandardMaterial color="#0c0a0a" /></mesh>
     {!main && <group position={[0.12, -0.16, 0.37]} rotation={[0.12, 0.08, -0.08]}>
-      <mesh castShadow><boxGeometry args={[0.14, 0.21, 0.07]} /><meshStandardMaterial color={x > 0 ? '#8f9bff' : '#ff6038'} roughness={1} /></mesh>
+      <mesh castShadow><boxGeometry args={[0.14, 0.21, 0.07]} /><meshStandardMaterial color={x > 0 ? '#f5eee1' : '#d61a2c'} roughness={1} /></mesh>
       <mesh position={[0, -0.025, 0.045]}><boxGeometry args={[0.11, 0.09, 0.025]} /><meshStandardMaterial color={x > 0 ? '#161f9a' : '#b8301b'} /></mesh>
     </group>}
   </group>
@@ -151,12 +151,12 @@ function Scene({ snapshot, seat, viewSeat, enabled, dragEnabled = true, aim, onA
   }, [onAim])
   return <>
     <CameraFit seat={viewSeat ?? seat} />
-    <color attach="background" args={['#1f5c4a']} />
+    <color attach="background" args={['#6d0f1a']} />
     <hemisphereLight args={['#fffaf0', '#6c8798', 2.1]} />
     <directionalLight position={[-0.8, 1.7, 0.4]} intensity={2} color="#fff0d1" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-1.5} shadow-camera-right={1.5} shadow-camera-top={1.5} shadow-camera-bottom={-1.5} shadow-bias={-0.0003} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.45, 0]} receiveShadow><planeGeometry args={[4, 4]} /><meshStandardMaterial map={floor} roughness={1} /></mesh>
     <Desk main /><Desk x={-0.83} z={-0.35} /><Desk x={0.83} z={-0.35} />
-    <mesh position={[0, -0.31, 0.52]} castShadow><boxGeometry args={[0.33, 0.025, 0.23]} /><meshStandardMaterial color="#0b1713" /></mesh>
+    <mesh position={[0, -0.31, 0.52]} castShadow><boxGeometry args={[0.33, 0.025, 0.23]} /><meshStandardMaterial color="#0c0a0a" /></mesh>
     {[0, 1].map(i => <PenModel key={i} index={i} positions={positions} style={snapshot.styles[i]!} />)}
     <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.025, 0.027, 48]} /><meshBasicMaterial color="#f9e3a5" transparent opacity={0.8} /></mesh>
     <group ref={arrow}>

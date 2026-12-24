@@ -1,7 +1,7 @@
 import { FaceOf } from '@/features/deck/Face'
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { SmilePlus } from 'lucide-react'
+import { Popover } from 'radix-ui'
 
 import { EMOTES, QUICK_EMOTES, THROWABLES, TOYS, throwById } from '@/features/fun/catalog'
 import { describe } from '@/features/fun/describe'
@@ -13,8 +13,8 @@ type Person = { id: string; name: string }
 type Tab = 'emotes' | 'throw' | 'toys'
 
 /**
- * Reacting across the table: the four everyday emotes, and everything else
- * behind "More". The first nine are also on the number keys.
+ * Reacting across the table: emotes, things to throw, and toys, behind one
+ * button on your own card. The first nine emotes are also on the number keys.
  */
 export function FunDock({
   others,
@@ -39,8 +39,6 @@ export function FunDock({
   const [tab, setTab] = useState<Tab>('emotes')
   const [item, setItem] = useState<string | null>(null)
   const [question, setQuestion] = useState('')
-  const panel = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
 
   /* 1–9 send the quick emotes, whenever the hub is on top and you are not
      typing. Modifier keys pass through, so browser shortcuts keep working. */
@@ -60,27 +58,6 @@ export function FunDock({
     return () => window.removeEventListener('keydown', onKey)
   }, [enabled, onEmote])
 
-  /* Escape or a click outside closes the panel and hands focus back. */
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        button.current?.focus()
-      }
-    }
-    const onDown = (event: PointerEvent) => {
-      const t = event.target as Node
-      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('pointerdown', onDown)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('pointerdown', onDown)
-    }
-  }, [open])
-
   useEffect(() => {
     if (!open) setItem(null)
   }, [open])
@@ -95,19 +72,14 @@ export function FunDock({
   /* What a screen reader hears: the latest thing that happened, politely. */
   const latest = events.at(-1)
 
-  const square = 'grid aspect-square place-items-center rounded-[0.9rem] transition-colors hover:bg-elevated active:scale-95'
+  const square = 'grid aspect-square place-items-center rounded-[0.75rem] transition-[background-color,scale] duration-300 ease-(--spring) hover:scale-115 hover:bg-elevated active:scale-90'
   const row = 'flex w-full items-center gap-3.5 rounded-[0.9rem] px-3 py-2.5 text-left font-semibold hover:bg-elevated'
   return (
-    <div className="pointer-events-auto relative">
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <span className="sr-only" role="status" aria-live="polite">{latest ? describe(latest, youId) : ''}</span>
-      <div className="flex items-center rounded-full bg-bone p-1 text-press">
-        {QUICK_EMOTES.slice(0, 4).map((emote, i) => <button key={emote.id} type="button" onClick={() => onEmote(emote.id)} title={`${emote.label}, or press ${i + 1}`} aria-label={emote.label} className="grid size-11 place-items-center rounded-full text-[1.45rem] transition-transform hover:-translate-y-1 active:scale-90 max-sm:hidden"><span aria-hidden>{emote.glyph}</span></button>)}
-        <button ref={button} type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" className={cn('flex min-h-11 items-center gap-1.5 rounded-full pl-3.5 pr-4 font-semibold', open ? 'bg-press text-bone' : 'hover:bg-press/10')}><Plus aria-hidden className={cn('size-5 transition-transform', open && 'rotate-45')} /> <span className="sm:hidden">Emotes</span><span className="max-sm:hidden">More</span></button>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div ref={panel} role="dialog" aria-label="Emotes, things to throw, and toys" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="absolute bottom-[calc(100%+0.6rem)] left-0 w-[min(24rem,calc(100vw-2rem))] rounded-[1.25rem] border border-line bg-void p-3.5">
+      <Popover.Trigger className={cn('btn btn-small rounded-full', open && 'btn-ink')}><SmilePlus aria-hidden className="size-5" /> React</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content side="top" sideOffset={10} collisionPadding={12} aria-label="Emotes, things to throw, and toys" className="arrive z-[180] w-[min(24rem,calc(100vw-1.5rem))] rounded-[1.1rem] bg-deep p-3.5 shadow-[0_1.5rem_3rem_-1rem_#000,0_0_0_1px_var(--color-line)]">
             <div role="tablist" aria-label="Kind" className="mb-3 flex gap-1.5">
               {([['emotes', 'Emotes'], ['throw', 'Throw'], ['toys', 'Toys']] as const).map(([key, label]) => <button key={key} role="tab" type="button" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { setTab(key); setItem(null) }} className="choice min-h-10">{label}</button>)}
             </div>
@@ -142,9 +114,8 @@ export function FunDock({
                 ))}
               </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }

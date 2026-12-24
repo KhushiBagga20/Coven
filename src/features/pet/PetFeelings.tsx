@@ -60,7 +60,7 @@ export function PetFeelings({
           transition={{ duration: 0.25 }}
           role="status"
           className={cn(
-            'bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] flex flex-col items-center gap-1.5 rounded-2xl text-center',
+            'stock flex flex-col items-center gap-1.5 rounded-2xl text-center',
             compact ? 'mt-1.5 max-w-[11.5rem] px-3 py-2 text-[0.95rem]' : 'mt-3 max-w-xs px-4 py-2.5 text-[0.95rem]',
           )}
         >

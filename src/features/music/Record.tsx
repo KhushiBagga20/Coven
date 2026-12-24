@@ -67,11 +67,11 @@ export function Record({ artwork, playing, className }: { artwork: string | null
   const cover = useSharpCover(artwork)
   const image = (round: boolean) => cover
     ? <img src={cover} alt="" draggable={false} className={cn('size-full object-cover', round && 'rounded-full')} style={coverCrop(cover)} />
-    : <svg viewBox="0 0 100 100" className="size-full"><rect width="100" height="100" fill="#f7ecd4" /><circle cx="50" cy="50" r="31" fill="#8f9bff" /><path d="M50 19a31 31 0 0 1 0 62z" fill="#ffc83d" /><circle cx="50" cy="50" r="5" fill="#0b1713" /></svg>
+    : <svg viewBox="0 0 100 100" className="size-full"><rect width="100" height="100" fill="#f5eee1" /><circle cx="50" cy="50" r="31" fill="#d61a2c" /><path d="M50 19a31 31 0 0 1 0 62z" fill="#0c0a0a" /><circle cx="50" cy="50" r="5" fill="#0c0a0a" /></svg>
   return (
     <div aria-hidden className={cn('relative aspect-[1.42]', className)}>
       <div className="absolute inset-y-0 left-0 aspect-square translate-x-[5%] translate-y-[5%] bg-press" />
-      <div className="absolute inset-y-[3%] right-0 aspect-square rounded-full border border-line" style={{ background: 'repeating-radial-gradient(circle at center, #0b1713 0 3px, #37312a 3px 4px)', animation: 'music-spin 3.4s linear infinite', animationPlayState: playing ? 'running' : 'paused' }}>
+      <div className="absolute inset-y-[3%] right-0 aspect-square rounded-full border border-line" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a0a 0 3px, #37312a 3px 4px)', animation: 'music-spin 3.4s linear infinite', animationPlayState: playing ? 'running' : 'paused' }}>
         <span className="absolute inset-[33%] overflow-hidden rounded-full">{image(true)}</span>
         <span className="absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bone" />
       </div>

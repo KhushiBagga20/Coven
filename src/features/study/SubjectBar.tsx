@@ -4,7 +4,7 @@ import { Check, ChevronDown, Plus } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
 import { Sheet } from '@/components/coven/Sheet'
-import { menuBox, menuItem } from '@/features/club/Rail'
+import { menuBox, menuItem } from '@/features/dock/Dock'
 import * as studyApi from '@/features/study/api'
 import { cn } from '@/lib/utils'
 

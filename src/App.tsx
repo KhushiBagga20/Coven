@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Header } from '@/components/layout/Header'
 import { CovenLoader } from '@/components/mobius/Mobius'
+import { Curtain } from '@/features/play/Curtain'
 import { UploadChip } from '@/features/watch/UploadChip'
 import { SignInPage, SignUpPage } from '@/pages/AuthPages'
 import { InvitePage } from '@/pages/InvitePage'
@@ -47,6 +48,7 @@ export default function App() {
 
   return (
     <div className="relative min-h-svh">
+      <Curtain />
       {OUTSIDE.includes(pathname) && <Header />}
 
       {/*

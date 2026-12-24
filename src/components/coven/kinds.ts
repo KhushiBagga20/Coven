@@ -2,6 +2,7 @@ import type { Court } from '@/features/deck/CourtCard'
 import type { Piece } from '@/features/deck/court'
 import { CLOTH, hashOf, SUIT_ORDER } from '@/features/deck/inks'
 import { PATTERNS } from '@/features/deck/patterns'
+import { clashes } from '@/features/deck/player'
 
 /** The kinds of space the server knows, what we call them, and which piece stands for each. */
 export const SPACE_KINDS: { value: string; label: string; piece: Piece }[] = [
@@ -27,7 +28,7 @@ export function spaceCourt(type: string, id: string): Court {
   return {
     piece: SPACE_KINDS.find((kind) => kind.value === type)?.piece ?? 'king',
     suit: SUIT_ORDER[suit]!,
-    cloth: CLOTH[cloth === suit ? (cloth + 2) % CLOTH.length : cloth]!,
+    cloth: CLOTH[clashes(suit, cloth) ? (cloth + 1) % CLOTH.length : cloth]!,
     pattern: PATTERNS[(seed >>> 11) % PATTERNS.length]!,
   }
 }

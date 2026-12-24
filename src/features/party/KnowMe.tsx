@@ -122,7 +122,7 @@ export function KnowMeTable({
                   disabled={revealed}
                   onClick={() => act('answer', { option: i })}
                   aria-pressed={picked}
-                  className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] border px-5 py-4 text-left text-[1.15rem] font-semibold leading-tight transition-colors', truth ? 'border-spades bg-spades text-press' : picked ? 'border-chalk bg-chalk text-void' : 'border-chalk bg-deep enabled:hover:bg-elevated', revealed && !truth && 'opacity-45')}
+                  className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] border px-5 py-4 text-left text-[1.15rem] font-semibold leading-tight transition-colors', truth ? 'border-good bg-good text-press' : picked ? 'border-chalk bg-chalk text-void' : 'border-chalk bg-deep enabled:hover:bg-elevated', revealed && !truth && 'opacity-45')}
                 >
                   <span className="min-w-0 flex-1">{option}</span>
                   {truth && <><Check aria-hidden className="size-6" strokeWidth={3} /><span className="sr-only">the true answer</span></>}

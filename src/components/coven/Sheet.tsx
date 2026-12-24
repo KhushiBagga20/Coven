@@ -14,7 +14,7 @@ export function Sheet({ open, onClose, title, lead, side = false, children }: { 
           data-lenis-prevent
           {...(lead ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'arrive fixed z-[171] overflow-y-auto bg-deep p-6 outline-none sm:p-8 [--color-elevated:#294e44]',
+            'arrive fixed z-[171] overflow-y-auto bg-deep p-6 outline-none sm:p-8',
             side ? 'inset-y-0 right-0 w-full max-w-lg' : 'inset-x-0 bottom-0 mx-auto max-h-[92svh] w-full max-w-3xl rounded-t-[1.5rem] sm:inset-y-6 sm:bottom-auto sm:h-fit sm:rounded-[1.5rem]',
           )}
         >

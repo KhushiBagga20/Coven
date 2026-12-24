@@ -32,8 +32,8 @@ export function JoinForm({ onJoin, className }: { onJoin: (code: string) => Prom
       <label className="block">
         <span className="sr-only">Have a code?</span>
         <span className="flex gap-2">
-          <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Got a code? Put it here" spellCheck={false} autoComplete="off" aria-invalid={!!error} className="field min-w-0 flex-1" />
-          <button type="submit" disabled={busy || !code.trim()} className="btn btn-ink shrink-0">{busy ? <MobiusMark label="Joining" /> : 'Join'}</button>
+          <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Paste the code here" spellCheck={false} autoComplete="off" aria-invalid={!!error} className="field min-w-0 flex-1" />
+          <button type="submit" disabled={busy || !code.trim()} className="btn btn-main shrink-0">{busy ? <MobiusMark label="Joining" /> : 'Join'}</button>
         </span>
       </label>
       {error && <p role="alert" className="mt-2 font-medium text-signal-bright">{error}</p>}
@@ -85,7 +85,7 @@ export function CreateForm({ onCreate }: { onCreate: (input: { name: string; typ
           <legend className="mb-1 font-semibold">Who can come in?</legend>
           {VISIBILITY_OPTIONS.map((option) => (
             <label key={option.value} className={"flex cursor-pointer items-start gap-3 rounded-[0.9rem] py-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-signal"}>
-              <input type="radio" name="visibility" value={option.value} checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-clubs" />
+              <input type="radio" name="visibility" value={option.value} checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-hearts" />
               <span><span className="block font-semibold">{option.label}</span><span className="block text-mist">{option.hint}</span></span>
             </label>
           ))}

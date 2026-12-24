@@ -1,6 +1,6 @@
 import type { Court } from './CourtCard'
 import { PATTERNS } from './patterns'
-import { CLOTH, hashOf, SUIT_ORDER } from './inks'
+import { CLOTH, hashOf, SUIT_ORDER, SUITS } from './inks'
 import { PIECES } from './court'
 
 /** Which card you are: five small choices, each a place in a list. */
@@ -25,9 +25,12 @@ export function decodeCard(code: string | null | undefined): PlayerCard | null {
   return legible(card)
 }
 
-/** A robe the same colour as the card behind it disappears, so it takes the next one along. */
-function legible(card: PlayerCard): PlayerCard {
-  return CLOTH[card.cloth] && card.cloth === card.suit ? { ...card, cloth: (card.cloth + 1) % CLOTH.length } : card
+/** A robe the same colour as the panel behind it would disappear. */
+export const clashes = (suit: number, cloth: number) => CLOTH[cloth] === SUITS[SUIT_ORDER[suit]!].field
+
+/** Swaps a robe nobody could see for the next one along. */
+export function legible(card: PlayerCard): PlayerCard {
+  return clashes(card.suit, card.cloth) ? { ...card, cloth: (card.cloth + 1) % CLOTH.length } : card
 }
 
 export function randomCard(random: () => number = Math.random): PlayerCard {

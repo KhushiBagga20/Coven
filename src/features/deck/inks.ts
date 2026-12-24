@@ -1,19 +1,27 @@
-/** The four-colour deck. Real ones exist, so players can tell suits apart at a glance; so do we. */
+export const BONE = '#f5eee1'
+export const PRESS = '#0c0a0a'
+export const RED = '#d61a2c'
+
+/**
+ * Two reds and two blacks, as on any deck.
+ *
+ * Hearts and diamonds would look the same if colour were all they had, so each
+ * suit also has its own card: `stock` is the card and its border, `field` is
+ * the panel the figure stands in. `ink` is the suit out in the interface, and
+ * `on` is what can be read on top of it.
+ */
 export const SUITS = {
-  hearts: { name: 'Hearts', ink: '#ff7fae' },
-  diamonds: { name: 'Diamonds', ink: '#ff6038' },
-  clubs: { name: 'Clubs', ink: '#ffc83d' },
-  spades: { name: 'Spades', ink: '#8f9bff' },
+  hearts: { name: 'Hearts', ink: RED, on: BONE, stock: BONE, field: RED },
+  diamonds: { name: 'Diamonds', ink: RED, on: BONE, stock: RED, field: BONE },
+  clubs: { name: 'Clubs', ink: BONE, on: PRESS, stock: '#1b1616', field: BONE },
+  spades: { name: 'Spades', ink: BONE, on: PRESS, stock: BONE, field: '#1b1616' },
 } as const
 export type Suit = keyof typeof SUITS
 export const SUIT_ORDER = Object.keys(SUITS) as Suit[]
 
-export const BONE = '#f7ecd4'
-export const FELT = '#0e211b'
-export const PRESS = '#0b1713'
-/** What a robe can be cut from: the suits, plus three that belong to nobody. */
-export const CLOTH = ['#ff7fae', '#ff6038', '#ffc83d', '#8f9bff', '#7fd6a4', '#f7ecd4', '#1f5c4a'] as const
-export const CLOTH_NAMES = ['Pink', 'Tomato', 'Yellow', 'Periwinkle', 'Mint', 'Bone', 'Bottle'] as const
+/** What a robe can be cut from. A saved card stores a position in here, so the order never changes. */
+export const CLOTH = [RED, BONE, '#e9a83a', '#1b1616', '#f0988f', '#a09088', '#6d0f1a'] as const
+export const CLOTH_NAMES = ['Scarlet', 'Bone', 'Gold', 'Ink', 'Blush', 'Smoke', 'Wine'] as const
 
 export function mix(a: string, b: string, amount: number) {
   const read = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))

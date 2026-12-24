@@ -110,7 +110,7 @@ export function RoomSettings({
         <legend className="font-semibold">Who can join</legend>
         {VISIBILITY_OPTIONS.map((option) => (
           <label key={option.value} className={cn('flex cursor-pointer items-start gap-3 py-3', option.value === 'open' && 'hair')}>
-            <input type="radio" name="visibility" checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-spades" />
+            <input type="radio" name="visibility" checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-hearts" />
             <span><span className="block font-semibold">{option.label}</span><span className="block text-mist">{option.hint}</span></span>
           </label>
         ))}

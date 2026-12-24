@@ -1,66 +1,92 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, UserPlus } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Check, ChevronDown, UserPlus } from 'lucide-react'
 
 import type { ActivityId } from '@/features/dashboard/hub/activities'
-import { ACTIVITY_SUITS } from '@/features/deck/activities'
 import { CardBack, CourtCard } from '@/features/deck/CourtCard'
-import { SUITS } from '@/features/deck/inks'
-import { Pip } from '@/features/deck/pieces'
 import { courtOf } from '@/features/deck/player'
 import { onWave } from '@/features/fun/anchors'
-import { Board } from '@/features/play/Board'
+import { FunDock } from '@/features/fun/FunDock'
+import type { useFun } from '@/features/fun/useFun'
 import { useMusic } from '@/features/music/MusicContext'
+import { Board } from '@/features/play/Board'
+import { Go } from '@/features/play/Curtain'
+import { Poster } from '@/features/play/Poster'
+import type { Room } from '@/features/rooms/api'
+import { RoomMenu } from '@/features/space/SpaceDock'
 import type { Character } from '@/lib/characters'
+import { SPRING } from '@/lib/motion'
 import { CLUB, inviteLink } from '@/lib/routes'
-import { cn, type CSSVars } from '@/lib/utils'
+import type { CSSVars } from '@/lib/utils'
 
 export type HubMember = { id: string; name: string; owner: boolean; you: boolean; character: Character }
 
 /**
- * Sitting in a space: everyone's card face up, and the four things you can do.
+ * Sitting in a space: its name, everyone's card face up, and whatever is on.
  *
  * It answers the two questions you walk in with (who's here, and what's going
- * on) without pressing anything.
+ * on) without pressing anything. What to do next is on the dock.
  */
-export function Table({ people, code, watching, onGo, covered, insetRight }: {
+export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, covered, insetRight, fun, youId, error }: {
+  room: Room
+  rooms: Room[]
   people: HubMember[]
-  code: string
   /** Names of whoever has Watch open. */
   watching: string[]
   onGo: (activity: ActivityId) => void
+  onAbout: () => void
+  onPet: () => void
   /** An activity is on top. This stays mounted, so coming back is instant, but it can't be tabbed into. */
   covered: boolean
   insetRight: number
+  fun: ReturnType<typeof useFun>
+  youId: string | null
+  error?: string | null
 }) {
   const { snapshot } = useMusic()
   const song = snapshot?.track
-  const list = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} others`)
+  const others = useMemo(() => people.filter((person) => !person.you).map(({ id, name }) => ({ id, name })), [people])
+  const viewers = watching.length < 3 ? watching.join(' and ') : `${watching[0]} and ${watching.length - 1} others`
+  const quiet = watching.length === 0 && !song
+  const width = people.length > 7 ? 'w-[clamp(5.4rem,12.5cqw,8.6rem)]' : people.length > 4 ? 'w-[clamp(6.6rem,15cqw,12rem)]' : 'w-[clamp(6.6rem,17cqw,14.5rem)]'
 
   return (
     <div data-hub-stage inert={covered} data-lenis-prevent className="absolute inset-0 overflow-y-auto transition-[padding] duration-300" style={{ paddingRight: `${insetRight}rem` }}>
-      <Board live={!covered} className="fixed" />
-      <div className="sheet @container flex min-h-full flex-col gap-8 pb-26 pt-6 sm:gap-10 sm:pb-30 sm:pt-8">
-        <section aria-label="At the table" className="my-auto">
-          <ul className="dealt flex flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-7 sm:gap-y-7">
-            {people.map((person, i) => <Seat key={person.id} person={person} i={i} />)}
-            {people.length < 6 && <li className="arrive w-[clamp(6.2rem,14.5cqw,10.5rem)]" style={{ '--i': people.length } as CSSVars}><Invite code={code} /></li>}
-          </ul>
-        </section>
-        <section aria-label="Things to do" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Go id="watch" title="Watch" live={watching.length > 0} onGo={onGo}>{watching.length > 0 ? `${list(watching)} ${watching.length === 1 && watching[0] !== 'You' ? 'is' : 'are'} watching` : 'Films and YouTube, in step'}</Go>
-          <Go id="music" title="Listen" live={!!song} onGo={onGo}>{song ? `${snapshot?.playing ? 'On now' : 'Paused'}: ${song.title}` : 'One queue for everyone'}</Go>
-          <Go id="games" title="Play" onGo={onGo}>Ten games, dealt to the room</Go>
-          <Go id="study" title="Study" onGo={onGo}>A shared timer and your notes</Go>
-        </section>
+      {!covered && <Board className="fixed" />}
+      <div className="sheet @container flex min-h-full max-w-none flex-col items-center gap-8 pb-[calc(var(--tabs)+2rem)] pt-10 text-center sm:pt-[clamp(2.5rem,7svh,5rem)]">
+        <header className="w-full">
+          <Poster text={room.name} most={8} className="max-md:hidden" />
+          <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} side="bottom" className="mx-auto flex w-full items-center justify-center gap-2 md:hidden"><Poster as="p" text={room.name} most={3.6} share={84} className="pb-1" /><ChevronDown aria-hidden className="size-6 shrink-0 text-mist" /></RoomMenu>
+          <div className="mt-4 flex min-h-12 flex-wrap items-center justify-center gap-2.5 text-[1.08rem] text-mist">
+            {error ? <p role="alert" className="font-medium text-signal-bright">{error}</p>
+              : quiet ? <p>{others.length === 0 ? 'Just you so far. Pick a suit to start something, or send someone the link.' : 'Nothing on yet. Pick a suit to start something.'}</p> : (
+              <>
+                {watching.length > 0 && <button type="button" onClick={() => onGo('watch')} className="btn max-w-full"><span aria-hidden className="lit" /><span className="truncate">{viewers} {watching.length === 1 && watching[0] !== 'You' ? 'is' : 'are'} watching</span></button>}
+                {song && <button type="button" onClick={() => onGo('music')} className="btn max-w-full"><span aria-hidden className="lit" /><span className="truncate">{snapshot?.playing ? 'On now' : 'Paused'}: {song.title}</span></button>}
+              </>
+            )}
+          </div>
+        </header>
+        <ul aria-label="At the table" className="my-auto flex flex-wrap justify-center gap-x-3 gap-y-6 sm:gap-x-6">
+          {people.map((person, i) => (
+            <li key={person.id} className={`arrive ${width}`} style={{ '--i': i } as CSSVars}>
+              <Seat person={person} lean={(i - people.length / 2) * 1.6} />
+              {person.you
+                ? <div className="mt-3.5"><FunDock others={others} events={fun.events} youId={youId} enabled={!covered} onEmote={fun.emote} onThrow={fun.throwAt} onToy={fun.play} /></div>
+                : <p className="title title-s mt-4 truncate">{person.name}</p>}
+            </li>
+          ))}
+          {people.length < 13 && <li className={`arrive ${width}`} style={{ '--i': people.length } as CSSVars}><Invite code={room.slug} /></li>}
+        </ul>
       </div>
     </div>
   )
 }
 
-/** Somebody's place: their card, and it hops when they react. */
-function Seat({ person, i }: { person: HubMember; i: number }) {
+/** Somebody's place. The card can be picked up and flicked about; it always comes back. */
+function Seat({ person, lean }: { person: HubMember; lean: number }) {
   const card = useRef<HTMLSpanElement>(null)
+  const held = useRef(false)
   useEffect(() => onWave((id) => {
     const node = card.current
     if (id !== person.id || !node) return
@@ -71,10 +97,9 @@ function Seat({ person, i }: { person: HubMember; i: number }) {
   }), [person.id])
   const face = <span ref={card} data-hub-member={person.id} data-hub-name={person.name} className="lift"><CourtCard court={courtOf(person.character.card)} /></span>
   return (
-    <li className="arrive w-[clamp(6.2rem,14.5cqw,10.5rem)]" style={{ '--i': i } as CSSVars}>
-      {person.you ? <Link to={CLUB.card} title="Change your card" className="block rounded-xl outline-offset-4">{face}</Link> : face}
-      <p className="mt-3 truncate text-center font-semibold">{person.you ? 'You' : person.name}</p>
-    </li>
+    <motion.div drag dragSnapToOrigin dragTransition={{ bounceStiffness: 260, bounceDamping: 14 }} initial={{ rotate: lean }} animate={{ rotate: lean }} whileHover={{ rotate: 0 }} whileDrag={{ scale: 1.08, rotate: lean * 3 || 5, zIndex: 5 }} transition={SPRING.toss} onDragStart={() => { held.current = true }} onDragEnd={() => { window.setTimeout(() => { held.current = false }, 60) }} className="relative cursor-grab active:cursor-grabbing">
+      {person.you ? <Go to={CLUB.card} draggable={false} aria-label="Your card. Change it" title="Change your card" onClick={(event) => { if (held.current) event.preventDefault() }} className="block rounded-[8%/5.7%] outline-offset-4">{face}</Go> : face}
+    </motion.div>
   )
 }
 
@@ -87,25 +112,12 @@ function Invite({ code }: { code: string }) {
     return () => window.clearTimeout(timer)
   }, [state])
   return (
-    <button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink(code)).then(() => setState('copied'), () => setState('failed'))} className="block w-full rounded-xl outline-offset-4">
-      <span className="lift relative opacity-80">
-        <CardBack ink="#2b5145" />
-        <span className="absolute inset-0 grid place-items-center"><span className="grid size-12 place-items-center rounded-full bg-press text-bone">{state === 'copied' ? <Check aria-hidden className="size-6" /> : <UserPlus aria-hidden className="size-6" />}</span></span>
+    <button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink(code)).then(() => setState('copied'), () => setState('failed'))} className="group block w-full rounded-[8%/5.7%] outline-offset-4">
+      <span className="lift relative">
+        <CardBack className="opacity-35 transition-opacity duration-300 group-hover:opacity-100" />
+        <span className="absolute inset-0 grid place-items-center"><span className="grid aspect-square w-[38%] place-items-center rounded-full bg-hearts text-bone transition-[scale] duration-300 ease-(--spring) group-hover:scale-112">{state === 'copied' ? <Check aria-hidden className="size-1/2" /> : <UserPlus aria-hidden className="size-1/2" />}</span></span>
       </span>
-      <span role="status" className="mt-3 block text-center font-semibold">{state === 'copied' ? 'Link copied' : state === 'failed' ? code : 'Invite'}</span>
-    </button>
-  )
-}
-
-function Go({ id, title, live = false, onGo, children }: { id: ActivityId; title: string; live?: boolean; onGo: (activity: ActivityId) => void; children: ReactNode }) {
-  const suit = ACTIVITY_SUITS[id]
-  return (
-    <button type="button" onClick={() => onGo(id)} className="dots keyed group relative flex min-h-18 items-center sm:min-h-30 sm:items-end justify-between gap-3 overflow-hidden rounded-[1.4rem] px-4 py-3 text-left text-press transition-[transform,box-shadow] duration-200 hover:-translate-y-1 active:translate-y-1 active:[--deep:0.06rem] sm:p-5" style={{ '--key': SUITS[suit].ink } as CSSVars}>
-      <span className="min-w-0 flex-1">
-        <span className="title flex items-center gap-2 text-[1.35rem] sm:text-[1.55rem]">{title}{live && <span aria-label="going on now" className="size-2.5 rounded-full bg-press" />}</span>
-        <span className={cn('line-clamp-2 font-medium leading-snug', !live && 'max-sm:hidden')}>{children}</span>
-      </span>
-      <Pip suit={suit} className={cn('size-8 shrink-0 sm:size-10 sm:self-start transition-transform duration-300 group-hover:rotate-12 group-hover:scale-115')} />
+      <span role="status" className="title title-s mt-4 block">{state === 'copied' ? 'Link copied' : state === 'failed' ? code : 'Invite'}</span>
     </button>
   )
 }

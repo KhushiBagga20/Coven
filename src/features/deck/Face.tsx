@@ -7,7 +7,7 @@ export function Face({ card, name, className, live = false }: { card: PlayerCard
   return (
     <span className={cn('relative inline-block aspect-square shrink-0', className)} role={name ? 'img' : undefined} aria-label={name}>
       <CourtChip court={courtOf(card)} className="block size-full overflow-hidden rounded-[28%]" />
-      {live && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-[30%] min-h-2.5 min-w-2.5 rounded-full border-2 border-void bg-mint" />}
+      {live && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-[30%] min-h-2.5 min-w-2.5 rounded-full border-2 border-void bg-candle" />}
     </span>
   )
 }

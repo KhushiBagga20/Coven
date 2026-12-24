@@ -6,9 +6,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ACTIVITIES, type ActivityId } from '@/features/dashboard/hub/activities'
-import { Rail } from '@/features/club/Rail'
 import { Table, type HubMember } from '@/features/space/Table'
-import { FunDock } from '@/features/fun/FunDock'
 import { FunLayer } from '@/features/fun/FunLayer'
 import { PetCorner } from '@/features/pet/PetCorner'
 import { useFun } from '@/features/fun/useFun'
@@ -32,8 +30,9 @@ import { WatchStage } from '@/features/watch/WatchStage'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { noteCards } from '@/features/deck/Face'
 import { noteVisit } from '@/features/club/visits'
-import { SpaceBar, type SpacePanel } from '@/features/space/SpaceBar'
-import { SpaceSheets } from '@/features/space/SpaceSheets'
+import { AboutSpace } from '@/features/space/AboutSpace'
+import { SpaceDock } from '@/features/space/SpaceDock'
+import { flood } from '@/features/play/Curtain'
 import { usePresence, type Present } from '@/features/rooms/usePresence'
 import { usePresenceWatch } from '@/features/rooms/usePresenceWatch'
 import { useRooms } from '@/features/rooms/useRooms'
@@ -53,7 +52,7 @@ import { cn } from '@/lib/utils'
  */
 export function DashboardPage() {
   const { user } = useAuth()
-  const { rooms, loading, error, join, update: updateRoom, setOnline } = useRooms()
+  const { rooms, loading, error, update: updateRoom, setOnline } = useRooms()
 
   /*
    * Which room you're standing in, and what you're doing, live in the URL.
@@ -71,7 +70,8 @@ export function DashboardPage() {
   /* The room and the activity come from the path: /dashboard/:roomId/:activity */
   const { roomId, activity: activityParam } = useParams()
   const [params] = useSearchParams()
-  const [panel, setPanel] = useState<SpacePanel | null>(null)
+  const [about, setAbout] = useState(false)
+  const [petOpen, setPetOpen] = useState(false)
   const [sideOpen, setSideOpen] = useState(false)
   const activeRoomId = roomId ?? null
   /* Validated rather than cast — the address is user-editable, and an
@@ -104,7 +104,7 @@ export function DashboardPage() {
   const setActiveRoomId = useCallback((id: string | null) => navigate(dashboardPath(id)), [navigate])
 
   const setActivity = useCallback(
-    (id: ActivityId | null) => navigate(dashboardPath(activeRoomId, id)),
+    (id: ActivityId | null) => flood(() => navigate(dashboardPath(activeRoomId, id))),
     [navigate, activeRoomId],
   )
 
@@ -333,10 +333,6 @@ export function DashboardPage() {
 
   /* Emotes, throwing things and toys — the room's own small fun. */
   const fun = useFun(activeRoomId)
-  const others = useMemo(
-    () => everyone.filter((member) => !member.you).map(({ id, name }) => ({ id, name })),
-    [everyone],
-  )
 
   const phone = useMediaQuery('(max-width: 899px)')
   /* The music goes on when you leave its page. Not on a phone in an activity,
@@ -345,7 +341,7 @@ export function DashboardPage() {
 
   if (!activeRoom) return <CovenLoader screen mood="room" />
 
-  const go = (next: ActivityId | null) => setActivity(next)
+  const go = (next: ActivityId | null) => (next === activity ? undefined : setActivity(next))
   const stage = {
     roomId: activeRoom.id,
     selfId: user?.id,
@@ -374,30 +370,24 @@ export function DashboardPage() {
         extension and this page can both see. See ExtensionBridge. */}
     <ExtensionBridge roomId={activeRoom.id} roomName={activeRoom.name} />
 
-    <Rail rooms={rooms} activeId={activeRoom.id} />
-    <SpaceBar
-      room={activeRoom}
-      people={everyone}
-      activity={activity}
-      live={{ watch: watch.viewers.length > 0, music: musicLoaded }}
-      onGo={go}
-      call={call}
-      talkOpen={sideOpen}
-      unread={chat.unread}
-      onTalk={() => setSideOpen((open) => !open)}
-      onPanel={setPanel}
-      onLeave={() => setActiveRoomId(null)}
-    />
-
-    <main className="fixed bottom-(--tabs) left-(--rail) right-0 top-(--bar) overflow-hidden">
-      <Table people={everyone} code={activeRoom.slug} watching={watch.viewers.map((viewer) => (viewer.id === user?.id ? 'You' : viewer.name))} onGo={go} covered={activity !== null} insetRight={inset} />
+    <main className="fixed inset-x-0 bottom-0 top-0 overflow-hidden">
+      <Table
+        room={activeRoom}
+        rooms={rooms}
+        people={everyone}
+        watching={watch.viewers.map((viewer) => (viewer.id === user?.id ? 'You' : viewer.name))}
+        onGo={go}
+        onAbout={() => setAbout(true)}
+        onPet={() => setPetOpen(true)}
+        covered={activity !== null}
+        insetRight={inset}
+        fun={fun}
+        youId={user?.id ?? null}
+        error={error}
+      />
       {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
 
-      <div className={cn('pointer-events-none absolute left-4 z-20 flex items-end gap-2.5 transition-[bottom] duration-350 sm:left-6', musicDockShown && phone ? 'bottom-24' : 'bottom-4')}>
-        <FunDock others={others} events={fun.events} youId={user?.id ?? null} enabled={activity === null} onEmote={fun.emote} onThrow={fun.throwAt} onToy={fun.play} />
-        {error && <p role="alert" className="pointer-events-auto max-w-xs rounded-[1rem] bg-deep px-4 py-3 font-medium text-signal-bright">{error}</p>}
-      </div>
-      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', musicDockShown ? 'bottom-24' : 'bottom-4')} style={{ right: `calc(${inset}rem + 1rem)` }}>
+      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', musicDockShown ? 'bottom-[calc(var(--tabs)+5.5rem)]' : 'bottom-(--tabs)')} style={{ right: `calc(${inset}rem + 1rem)` }}>
         <PetCorner
           key={activeRoom.id}
           roomId={activeRoom.id}
@@ -406,6 +396,8 @@ export function DashboardPage() {
           messages={chat.messages}
           onCall={call.status === 'live'}
           onSuggest={(action) => (action === 'call' ? setSideOpen(true) : setActivity(action))}
+          open={petOpen}
+          onOpen={setPetOpen}
         />
       </div>
 
@@ -488,26 +480,22 @@ export function DashboardPage() {
       />
     )}
 
-    <SpaceSheets
-      panel={panel}
-      onClose={() => setPanel(null)}
+    <SpaceDock
       room={activeRoom}
       rooms={rooms}
-      loading={loading}
-      selfId={user?.id}
-      onSave={(changes) => updateRoom(activeRoom.id, changes)}
-      onWalkIn={(room) => {
-        setActiveRoomId(room.id)
-        setPanel(null)
-      }}
-      onJoin={async (code) => {
-        const room = await join(code)
-        /* Straight in: you typed a code to be somewhere, not to add a row to a list. */
-        setActiveRoomId(room.id)
-        setPanel(null)
-        return room
-      }}
+      activity={activity}
+      live={{ watch: watch.viewers.length > 0, music: musicLoaded }}
+      onGo={go}
+      call={call}
+      talkOpen={sideOpen}
+      unread={chat.unread}
+      onTalk={() => setSideOpen((open) => !open)}
+      onAbout={() => setAbout(true)}
+      onPet={() => setPetOpen(true)}
+      inset={inset}
     />
+
+    <AboutSpace open={about} onClose={() => setAbout(false)} room={activeRoom} selfId={user?.id} onSave={(changes) => updateRoom(activeRoom.id, changes)} />
     </MusicProvider>
   )
 }

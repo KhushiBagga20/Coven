@@ -23,7 +23,7 @@ export function PosterCard({ item, current, playing, busy, onPlay, onQueue, onPl
       <button type="button" className="group relative block aspect-video w-full overflow-hidden rounded-[0.9rem] border border-line bg-elevated disabled:opacity-55" disabled={!playable || (busy && !current)} onClick={onPlay} aria-label={!playable ? `${item.title}: ${item.reason}` : current ? `Back to ${item.title}` : `Play ${item.title} for everyone`}>
         {item.thumbnail ? <img src={apiUrl(item.thumbnail)} alt="" loading="lazy" className="size-full object-cover" /> : <Film aria-hidden className="absolute inset-0 m-auto size-9 text-dusk" strokeWidth={1.5} />}
         {playable && <span className="absolute bottom-2.5 left-2.5 grid size-11 place-items-center rounded-full bg-press text-bone opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-md:opacity-100"><Play aria-hidden className="size-4.5 translate-x-px fill-current" /></span>}
-        {current && <span className="absolute left-2.5 top-2.5 rounded-full bg-diamonds px-3 py-0.5 font-semibold text-press">{playing ? 'On now' : 'Paused'}</span>}
+        {current && <span className="absolute left-2.5 top-2.5 rounded-full bg-diamonds px-3 py-0.5 font-semibold text-bone">{playing ? 'On now' : 'Paused'}</span>}
         {!!item.duration && <span className="absolute bottom-2.5 right-2.5 rounded-full bg-press px-2.5 text-[0.92rem] font-medium tabular-nums text-bone">{formatTime(item.duration)}</span>}
       </button>
       <div className="mt-2.5 flex items-start gap-1">

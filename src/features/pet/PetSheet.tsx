@@ -66,7 +66,7 @@ export function PetSheet({
   /* Portalled, so it sits over the page header too. */
   return createPortal(
     <motion.div
-      className="fixed inset-0 z-[140] grid place-items-center bg-black/55 p-4"
+      className="fixed inset-0 z-[160] grid place-items-center bg-black/70 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -77,7 +77,7 @@ export function PetSheet({
         aria-modal="true"
         data-lenis-prevent
         aria-label={pets.pet ? `${pets.pet.name}, your room pet` : 'Adopt a room pet'}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[56rem] overflow-y-auto overscroll-contain rounded-[2rem] border border-white/10 bg-[#141017]/95"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[56rem] overflow-y-auto overscroll-contain rounded-[2rem] border border-white/10 bg-deep"
         initial={{ y: 30, scale: 0.97, opacity: 0 }}
         animate={{ y: 0, scale: 1, opacity: 1 }}
         exit={{ y: 20, scale: 0.98, opacity: 0 }}

@@ -86,9 +86,9 @@ const SONG_DIFFICULTIES: { id: SongDifficulty; label: string; hint: string }[] =
   { id: 'ramp', label: 'Gets harder', hint: 'Starts at 15 seconds, ends at 6' },
 ]
 
-/* The four answers, in the four inks. Letters carry the meaning; colour is decoration. */
-const TILES = ['bg-spades text-press', 'bg-diamonds text-press', 'bg-clubs text-press', 'bg-mint text-press']
-const CONFETTI = ['#8f9bff', '#ff6038', '#ffc83d', '#f7ecd4']
+/* The four answers, in four colours. Letters carry the meaning; colour is decoration. */
+const TILES = ['bg-hearts text-bone', 'bg-bone text-press', 'bg-candle text-press', 'bg-elevated text-bone']
+const CONFETTI = ['#d61a2c', '#f5eee1', '#f4b740', '#6d0f1a']
 const REACTIONS = ['🔥', '😂', '😱', '👏', '💀', '🤯', '❤️', '😭'] as const
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ export function QuizTable({
               <motion.div key={`next-${view.round}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="my-auto">
                 <p className="text-[1.2rem] text-mist">Next, a question about</p>
                 <p className="title title-xl mt-2">{item.tag}</p>
-                <p className="title mt-8 text-[4rem] text-clubs tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</p>
+                <p className="title mt-8 text-[4rem] tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</p>
               </motion.div>
             ) : (
               <motion.div key={`q-${view.round}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="my-auto">
@@ -312,7 +312,7 @@ function Verdict({ view, playing, gain, skipped, answered, streak }: { view: Qui
   const title = gain > 0 ? `Right, plus ${gain}` : skipped ? 'Skipped' : answered ? 'Not that one' : 'Out of time'
   return (
     <div ref={box} role="status" className="mt-7">
-      {playing && <p className={cn('title title-m', gain > 0 && 'text-clubs')}>{title}{gain > 0 && streak >= 2 && <span className="text-chalk">. {streak} in a row</span>}</p>}
+      {playing && <p className={cn('title title-m', gain > 0 && 'text-good')}>{title}{gain > 0 && streak >= 2 && <span className="text-chalk">. {streak} in a row</span>}</p>}
       {view.fact && <p className="mt-2 max-w-[60ch] text-[1.1rem] text-mist">{view.fact}</p>}
     </div>
   )
@@ -364,7 +364,7 @@ export function Disc({ spinning, artwork = null, count = null, className = 'size
         </div>
         <div className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bone" />
       </div>
-      {count !== null && <span className="title absolute inset-[30%] grid place-items-center rounded-full bg-clubs text-[2.4rem] text-press">{count}</span>}
+      {count !== null && <span className="title absolute inset-[30%] grid place-items-center rounded-full bg-hearts text-[2.4rem] text-bone">{count}</span>}
     </div>
   )
 }

@@ -1,16 +1,16 @@
 /* Wordle. green is right, gold is close, grey is neither. */
 .wd {
   --wd-tile: clamp(2.5rem, min(7.2svh, 14.5vw), 4rem);
-  --wd-hit: var(--color-mint);
-  --wd-near: var(--color-clubs);
-  --wd-miss: #54685e;
+  --wd-hit: var(--color-good);
+  --wd-near: var(--color-candle);
+  --wd-miss: #4a3f3c;
 }
 .wd-row { display: grid; grid-template-columns: repeat(5, var(--wd-tile)); gap: 0.35rem; }
 .wd-tile { width: var(--wd-tile); height: var(--wd-tile); display: grid; place-items: center; border-radius: calc(var(--wd-tile) * 0.16); border: 1.5px solid var(--color-line); background: var(--color-deep); font-size: calc(var(--wd-tile) * 0.52); font-weight: 700; line-height: 1; text-transform: uppercase; }
 .wd-tile.filled { border-color: var(--color-chalk); animation: wd-pop 0.12s ease-out; }
 .wd-tile.m2 { background: var(--wd-hit); border-color: var(--wd-hit); color: var(--color-press); }
 .wd-tile.m1 { background: var(--wd-near); border-color: var(--wd-near); color: var(--color-press); }
-.wd-tile.m0 { background: var(--wd-miss); border-color: var(--wd-miss); color: var(--color-press); }
+.wd-tile.m0 { background: var(--wd-miss); border-color: var(--wd-miss); color: var(--color-mist); }
 .wd-tile.flip { animation: wd-flip 0.5s ease-in-out both; animation-delay: calc(var(--i) * 0.18s); }
 .wd-row.shake { animation: wd-shake 0.42s ease-in-out; }
 .wd-row.win .wd-tile { animation: wd-flip 0.5s ease-in-out both, wd-hop 0.5s ease-out both; animation-delay: calc(var(--i) * 0.18s), calc(0.95s + var(--i) * 0.08s); }
@@ -45,7 +45,7 @@
 .wd-mini span { width: 0.7rem; height: 0.7rem; border-radius: 0.14rem; border: 1px solid var(--color-line); }
 .wd-mini span.m2 { background: var(--wd-hit); border-color: var(--wd-hit); color: var(--color-press); }
 .wd-mini span.m1 { background: var(--wd-near); border-color: var(--wd-near); color: var(--color-press); }
-.wd-mini span.m0 { background: var(--wd-miss); border-color: var(--wd-miss); color: var(--color-press); }
+.wd-mini span.m0 { background: var(--wd-miss); border-color: var(--wd-miss); color: var(--color-mist); }
 .wd-mini.open { grid-template-columns: repeat(5, 1.25rem); }
 .wd-mini.open span { width: 1.25rem; height: 1.25rem; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; line-height: 1; text-transform: uppercase; }
 

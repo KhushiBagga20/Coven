@@ -1,3 +1,4 @@
+import { CLOTH, SUIT_ORDER, SUITS } from '@/features/deck/inks'
 import { spaceCourt } from '@/components/coven/kinds'
 import { CARD_FIELDS, cardFor, dealtCard, decodeCard, encodeCard, randomCard, type CardField } from '@/features/deck/player'
 
@@ -20,11 +21,10 @@ describe('player cards', () => {
     for (const nonsense of [null, undefined, '', 'arjun', 'k1.', 'k1.<b>1', 'c1.2133051a203b']) expect(decodeCard(nonsense)).toBeNull()
   })
 
-  it('never put a robe on a card of its own colour', () => {
+  it('never put a robe on a panel of its own colour', () => {
     for (let i = 0; i < 300; i += 1) {
       const card = randomCard()
-      expect(card.cloth).not.toBe(card.suit)
-      expect(dealtCard(`person-${i}`).cloth).not.toBe(dealtCard(`person-${i}`).suit)
+      for (const { suit, cloth } of [card, dealtCard(`person-${i}`)]) expect(CLOTH[cloth]).not.toBe(SUITS[SUIT_ORDER[suit]!].field)
     }
   })
 

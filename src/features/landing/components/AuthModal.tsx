@@ -90,7 +90,7 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-label={mode === 'signin' ? 'Sign in' : 'Create your account'}
-        className="relative w-full max-w-md rounded-[1.5rem] bg-deep [--color-elevated:#294e44] p-7 sm:p-9"
+        className="relative w-full max-w-md rounded-[1.5rem] bg-deep  p-7 sm:p-9"
       >
         <button
           type="button"

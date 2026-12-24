@@ -1,12 +1,12 @@
 import { ALargeSmall } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
-import { menuBox, menuItem } from '@/features/club/Rail'
+import { menuBox, menuItem } from '@/features/dock/Dock'
 import { ACCENTS, type StudyPreferences, type ThemeChoice } from '@/features/study/useStudyPreferences'
 
 const PAGES: [ThemeChoice, string][] = [['dark', 'Dark'], ['light', 'Card stock'], ['system', 'Follow my device']]
 /** What each accent is called here. The stored names are older than the colours. */
-const INKS: Record<(typeof ACCENTS)[number], [string, string]> = { crimson: ['Yellow', '#ffc83d'], amber: ['Tomato', '#ff6038'], emerald: ['Mint', '#7fd6a4'], violet: ['Periwinkle', '#8f9bff'], blue: ['Pink', '#ff7fae'] }
+const INKS: Record<(typeof ACCENTS)[number], [string, string]> = { crimson: ['Red', '#ff4b55'], amber: ['Gold', '#f4b740'], emerald: ['Green', '#5fba85'], violet: ['Smoke', '#bfb0a8'], blue: ['Blush', '#ff8a88'] }
 
 /** How it reads: the page, the ink, the size. Only for you. */
 export function StudySettings({ preferences, update }: { preferences: StudyPreferences; update: (patch: Partial<StudyPreferences>) => void }) {

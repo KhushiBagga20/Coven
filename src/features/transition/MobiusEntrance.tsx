@@ -22,7 +22,7 @@ export function MobiusEntrance({ onDone }: { onDone: () => void }) {
   return (
     <motion.div
       role="status"
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-clubs text-press"
+      className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-hearts text-bone"
       initial={{ clipPath: 'circle(0% at 50% 50%)' }}
       animate={{ clipPath: 'circle(120% at 50% 50%)' }}
       exit={{ clipPath: 'circle(0% at 50% 50%)' }}

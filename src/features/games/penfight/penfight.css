@@ -1,5 +1,5 @@
 /* Pen Fight. The desk fills the frame; scores and controls are slips of paper round its edge. */
-.pf-world { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1f5c4a; isolation: isolate; container-type: inline-size; }
+.pf-world { position: relative; width: 100%; height: 100%; overflow: hidden; background: #2a0c10; isolation: isolate; container-type: inline-size; }
 .pf-world button { touch-action: manipulation; }
 .pf-scene { position: absolute; inset: 0; }
 .pf-slip { background: var(--color-void); }
@@ -13,8 +13,8 @@
 .pf-player-name { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .pf-scoreboard strong { font-family: var(--font-title); font-weight: 400; font-size: 1.7rem; line-height: 1; }
 .pf-ink { width: 0.8rem; height: 0.8rem; border-radius: 50%; flex-shrink: 0; border: 1.5px solid currentColor; }
-.pf-ink-0 { background: #8f9bff; }
-.pf-ink-1 { background: #ff6038; }
+.pf-ink-0 { background: #f5eee1; }
+.pf-ink-1 { background: #d61a2c; }
 .pf-turn-strip { position: absolute; top: 5.2rem; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 1rem; max-width: calc(100% - 2rem); pointer-events: none; }
 .pf-turn-strip p { font-family: var(--font-title); font-size: clamp(1.5rem, 3cqw, 2.4rem); line-height: 1.1; text-align: center; }
 .pf-clock { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -30,7 +30,7 @@
 .pf-precision-toggle:hover { background: var(--color-elevated); }
 .pf-precision { position: absolute; bottom: 5.6rem; left: 50%; transform: translateX(-50%); width: min(30rem, calc(100% - 2rem)); padding: 1.1rem 1.3rem; }
 .pf-precision label { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; font-weight: 600; }
-.pf-precision input { flex: 1; min-width: 3rem; accent-color: var(--color-spades); }
+.pf-precision input { flex: 1; min-width: 3rem; accent-color: var(--color-hearts); }
 .pf-precision output { width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
 .pf-precision .btn { width: 100%; margin-top: 0.4rem; }
 .pf-result-wrap, .pf-help-wrap { position: absolute; inset: 0; z-index: 5; display: flex; align-items: safe center; justify-content: center; padding: 1.2rem; overflow-y: auto; }

@@ -2,7 +2,7 @@
    without pushing its own controls off the bottom. */
 .watch-theater { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--color-void); color: var(--color-chalk); }
 .watch-theater-away { visibility: hidden; pointer-events: none; }
-.watch-theater-inner { --room: calc(100dvh - var(--bar) - var(--tabs) - 14.4rem); width: min(100% - 2rem, max(22rem, calc(var(--room) * 16 / 9))); margin-inline: auto; padding-block: 1rem; }
+.watch-theater-inner { --room: calc(100dvh - var(--tabs) - 14.4rem); width: min(100% - 2rem, max(22rem, calc(var(--room) * 16 / 9))); margin-inline: auto; padding-block: 1rem; }
 .watch-theater-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem 1.1rem; min-height: 2.75rem; margin-bottom: 0.9rem; padding-right: 9.5rem; }
 .watch-player { position: relative; }
 .watch-picture { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.9rem; background: #000; }
@@ -15,14 +15,14 @@
 .watch-player-bottom { bottom: 0.6rem; }
 .watch-preparing { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; padding: 1.2rem; text-align: center; background: var(--color-deep); }
 .watch-preparing svg { width: 4rem; height: 4rem; }
-.watch-preparing strong { font-family: var(--font-title); font-weight: 400; font-size: 1.8rem; }
+.watch-preparing strong { font-family: var(--font-title); font-weight: 800; font-size: 1.8rem; }
 .watch-preparing p { max-width: 40ch; color: var(--color-mist); }
 .watch-player-controls { position: relative; z-index: 10; }
 .watch-theater-details { display: flex; justify-content: space-between; gap: 1.5rem; color: var(--color-mist); }
 
 .watch-player:fullscreen { display: grid; background: #000; }
 .watch-player:fullscreen .watch-picture { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
-.watch-player:fullscreen .watch-player-controls { position: absolute; inset: auto 0 0; padding: 0 1rem max(0.5rem, env(safe-area-inset-bottom)); background: rgb(22 19 15 / 0.88); transition: opacity 0.25s; }
+.watch-player:fullscreen .watch-player-controls { position: absolute; inset: auto 0 0; padding: 0 1rem max(0.5rem, env(safe-area-inset-bottom)); background: rgb(12 10 10 / 0.88); transition: opacity 0.25s; }
 .watch-player:fullscreen .watch-player-bottom { bottom: 8rem; }
 .watch-fullscreen-back { position: absolute; top: 1rem; left: 1rem; z-index: 6; background: var(--color-void); transition: opacity 0.25s; }
 .watch-player-quiet { cursor: none; }
@@ -34,6 +34,6 @@
   .watch-player:not(:fullscreen) .watch-social { position: static; margin-top: 0.7rem; }
 }
 @media (max-width: 899px) and (max-height: 460px) {
-  .watch-theater-inner { width: min(100% - 2rem, calc((100dvh - var(--bar) - var(--tabs) - 1rem) * 16 / 9)); }
+  .watch-theater-inner { width: min(100% - 2rem, calc((100dvh - var(--tabs) - 1rem) * 16 / 9)); }
 }
 @media (prefers-reduced-motion: reduce) { .watch-player * { transition: none !important; } }

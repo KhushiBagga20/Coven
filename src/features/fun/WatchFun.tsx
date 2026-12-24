@@ -113,7 +113,7 @@ export function WatchFun({
             >
               <Bookmark aria-hidden className="size-5" />
               {moments.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-diamonds px-1 text-center text-[0.95rem] font-bold leading-5 text-press">
+                <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-diamonds px-1 text-center text-[0.95rem] font-bold leading-5 text-bone">
                   {moments.length > 99 ? '99+' : moments.length}
                 </span>
               )}

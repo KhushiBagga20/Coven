@@ -1,7 +1,7 @@
 import { Ellipsis, Heart, ListPlus, ListStart, Music4, Pause, Play, Plus, X } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
-import { menuBox, menuItem } from '@/features/club/Rail'
+import { menuBox, menuItem } from '@/features/dock/Dock'
 import { formatTime, type LibraryTrack, type Playlist } from '@/features/music/types'
 import { cn } from '@/lib/utils'
 

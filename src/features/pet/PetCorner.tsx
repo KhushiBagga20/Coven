@@ -51,6 +51,8 @@ export function PetCorner({
   messages,
   onCall,
   onSuggest,
+  open,
+  onOpen: setOpen,
 }: {
   roomId: string
   selfId: string | undefined
@@ -60,10 +62,12 @@ export function PetCorner({
   onCall: boolean
   /** Carry out what the pet suggested, for the things outside the pet itself. */
   onSuggest: (action: 'games' | 'watch' | 'study' | 'call' | 'music') => void
+  /** Its own page, which is also where you adopt one. Opened from here or from the space's menu. */
+  open: boolean
+  onOpen: (open: boolean) => void
 }) {
   const hidden = activity !== null
   const pets = usePet(roomId)
-  const [open, setOpen] = useState(false)
 
   /*
    * What is going on around it, from any activity, at a pace it can keep up
@@ -336,7 +340,7 @@ export function PetCorner({
   return (
     <>
       <AnimatePresence>
-        {!hidden && (
+        {!hidden && pets.pet && (
           <motion.div
             key="corner"
             initial={{ opacity: 0, y: 20 }}
@@ -349,8 +353,7 @@ export function PetCorner({
             /* In the hub's right-hand column, under the room dock; the column keeps the two apart. */
             className="pointer-events-auto relative z-30 flex w-28 flex-col items-end sm:w-48 sm:items-center"
           >
-            {pets.pet ? (
-              <>
+            <>
                 <PetSuggestion suggestion={hidden ? null : suggestion} name={pets.pet.name} placement="left" onAccept={accept} onDismiss={dismiss} />
                 <LivePet
                   pet={pets.pet}
@@ -372,7 +375,7 @@ export function PetCorner({
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
-                  className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
+                  className="stock bg-bone -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   <span className="font-semibold text-chalk">{pets.pet.name}</span>
                   <span className={cn('text-[0.95rem]', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>
@@ -381,14 +384,6 @@ export function PetCorner({
                 </button>
                 <PetFeelings pet={pets.pet} selfId={selfId} onSorry={() => void pets.act('sorry')} compact />
               </>
-            ) : (
-              <button type="button" onClick={() => setOpen(true)} className="group flex flex-col items-center outline-none" aria-label="Adopt a room pet">
-                <Egg />
-                <span className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 rounded-full px-3.5 py-1.5 text-[0.95rem] font-semibold text-chalk">
-                  Adopt a pet
-                </span>
-              </button>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -420,7 +415,7 @@ export function PetCorner({
                   onClick={() => (tucked ? tuck(false) : setOpen(true))}
                   aria-label={tucked ? `Bring ${pets.pet.name} back` : `Open ${pets.pet.name}`}
                   title={tucked ? `Bring ${pets.pet.name} back` : `${pets.pet.name} made room — tap to open`}
-                  className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
+                  className="stock bg-bone grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   {FACE[pets.pet.species]}
                 </button>
@@ -447,7 +442,7 @@ export function PetCorner({
                     <button
                       type="button"
                       onClick={() => setOpen(true)}
-                      className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
+                      className="stock bg-bone rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       {pets.pet.name}
                     </button>
@@ -456,7 +451,7 @@ export function PetCorner({
                       onClick={() => tuck(true)}
                       aria-label={`Tuck ${pets.pet.name} away`}
                       title={`Tuck ${pets.pet.name} away`}
-                      className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
+                      className="stock bg-bone grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       –
                     </button>
@@ -498,11 +493,11 @@ export function Egg({ className = 'h-16 w-14' }: { className?: string }) {
       transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
       style={{ originX: 0.5, originY: 1 }}
     >
-      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#0b1713" />
-      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f7ecd4" stroke="#0b1713" strokeWidth="2" />
+      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#0c0a0a" />
+      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f5eee1" stroke="#0c0a0a" strokeWidth="2" />
       <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44 26-14 32-34 30-62C88 42 76 18 60 8Z" fill="#d9c9a4" />
-      <g fill="#ff7fae"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
-      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#0b1713" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <g fill="#d61a2c"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
+      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#0c0a0a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </motion.svg>
   )
 }

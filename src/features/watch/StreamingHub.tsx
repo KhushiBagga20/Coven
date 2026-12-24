@@ -259,7 +259,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
       </div>
 
       {roomProvider && current && roomOpenUrl && (
-        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-spades p-5 text-press">
+        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-hearts p-5 text-bone">
           <span className="min-w-0 flex-1"><span className="block">The room is watching</span><strong className="title title-m block truncate pb-1">{current.title}</strong></span>
           {(roomProvider === 'net77' ? netMirrorInstalled : installed)
             ? <button type="button" className="btn [--key:var(--color-bone)] text-press" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join them</button>

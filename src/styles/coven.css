@@ -3,57 +3,48 @@
  * space lives in. Colours are in `@theme` (src/index.css).
  */
 
-.title { font-family: var(--font-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
-.title-xl { font-size: clamp(2.5rem, 5.2vw, 4.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; }
-.title-l { font-size: clamp(1.75rem, 2.9vw, 2.5rem); letter-spacing: -0.028em; }
-.title-m { font-size: 1.4rem; }
-.title-s { font-size: 1.15rem; letter-spacing: -0.012em; }
+/* One family. Its width does the work a second typeface usually does: narrow
+   and heavy for titles, normal for everything you read. */
+.title { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; letter-spacing: -0.012em; line-height: 1; text-wrap: balance; }
+.title-xl { font-size: clamp(3rem, 7.4vw, 6.75rem); font-weight: 900; font-stretch: 66%; text-transform: uppercase; letter-spacing: -0.012em; line-height: 0.86; }
+.title-l { font-size: clamp(2rem, 3.6vw, 3.1rem); font-stretch: 72%; line-height: 0.95; }
+.title-m { font-size: 1.5rem; }
+.title-s { font-size: 1.2rem; font-weight: 750; font-stretch: 86%; letter-spacing: -0.005em; line-height: 1.1; }
 
 /* A page's measure. Everything on a page lines up on these two edges. */
-.sheet { margin-inline: auto; width: 100%; max-width: 80rem; padding-inline: clamp(1.1rem, 3.2vw, 2.5rem); }
-
-/* A section's title, swiped with a marker. Set `--mark` to an ink. */
-.marked { margin-inline: -0.1em; padding-inline: 0.1em; background: linear-gradient(transparent 80%, var(--mark, var(--color-hearts)) 80% 97%, transparent 97%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-
-/* One word of a headline, cut out and stuck down crooked. */
-.stuck { display: inline-block; rotate: -2.5deg; padding: 0.02em 0.16em 0.08em; border-radius: 0.16em; background: var(--mark, var(--color-hearts)); color: var(--color-press); box-shadow: 0 0.07em 0 color-mix(in oklab, var(--mark, var(--color-hearts)) 55%, #04100c); }
+.sheet { margin-inline: auto; width: 100%; max-width: 84rem; padding-inline: clamp(1.15rem, 3.2vw, 2.5rem); }
 
 /*
- * Buttons are keys: a colour (`--key`), the side of the key underneath, and
- * they go down when pressed. Main is the one thing to do here, ink is a
- * definite choice, plain is everything else. To recolour one, set `--key`.
+ * Buttons. Main is red and there is one to a screen. Ink is a definite choice,
+ * plain is everything else. To recolour one, set `--key`.
  */
-.btn, .choice, .keyed {
-  --skirt: color-mix(in oklab, var(--key) 55%, #04100c);
-  background-color: var(--key);
-  box-shadow: 0 var(--deep, 0.25rem) 0 var(--skirt);
-}
 .btn {
   --key: var(--color-elevated);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  min-height: 2.9rem;
-  padding: 0 1.25rem;
+  min-height: 2.85rem;
+  padding: 0 1.2rem;
   border: 0;
-  border-radius: 0.9rem;
+  border-radius: 0.75rem;
+  background-color: var(--key);
   color: var(--color-chalk);
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
-  transition: background-color 140ms, color 140ms, transform 90ms, box-shadow 90ms;
+  transition: background-color 140ms, color 140ms, scale 320ms var(--spring);
 }
-.btn:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 86%, var(--color-chalk)); }
-.btn:active:not(:disabled), .btn[aria-pressed='true'] { --deep: 0.06rem; transform: translateY(0.19rem); }
-.btn:disabled, .btn[aria-disabled='true'] { --key: var(--color-elevated); --deep: 0rem; color: var(--color-dusk); cursor: not-allowed; }
+.btn:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 88%, var(--color-chalk)); }
+.btn:active:not(:disabled) { scale: 0.95; transition-duration: 140ms, 140ms, 70ms; }
+.btn:disabled, .btn[aria-disabled='true'] { --key: var(--color-elevated); color: var(--color-dusk); cursor: not-allowed; }
 .btn-ink:not(:disabled) { --key: var(--color-chalk); color: var(--color-void); }
-.btn-ink:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 88%, var(--color-void)); }
-.btn-main:not(:disabled) { --key: var(--color-clubs); color: var(--color-press); }
-.btn-main:hover:not(:disabled) { background-color: #ffd76b; }
-.btn-small { min-height: 2.4rem; padding-inline: 0.95rem; font-size: 0.97rem; border-radius: 0.75rem; }
+.btn-ink:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 86%, var(--color-void)); }
+.btn-main:not(:disabled) { --key: var(--color-hearts); color: var(--color-bone); }
+.btn-big { min-height: 3.6rem; padding-inline: 1.75rem; border-radius: 0.9rem; font-size: 1.12rem; }
+.btn-small { min-height: 2.4rem; padding-inline: 0.95rem; font-size: 0.97rem; border-radius: 0.65rem; }
 .btn-icon { width: 2.65rem; min-height: 2.65rem; padding: 0; flex-shrink: 0; }
-.btn-quiet, .btn-quiet:disabled { background-color: transparent; box-shadow: none; transform: none; }
+.btn-quiet, .btn-quiet:disabled { background-color: transparent; }
 .btn-quiet:disabled { opacity: 0.45; }
 .btn-quiet:hover:not(:disabled) { background-color: var(--color-elevated); }
 
@@ -62,8 +53,8 @@
 
 .field {
   width: 100%;
-  min-height: 2.9rem;
-  border-radius: 0.9rem;
+  min-height: 2.85rem;
+  border-radius: 0.75rem;
   border: 1.5px solid transparent;
   background: var(--color-elevated);
   color: var(--color-chalk);
@@ -73,83 +64,73 @@
   transition: border-color 140ms, background-color 140ms;
 }
 .field::placeholder { color: var(--color-dusk); }
-.field:hover { background: color-mix(in oklab, var(--color-elevated) 93%, var(--color-chalk)); }
-.field:focus { border-color: var(--color-signal); }
+.field:hover { background: color-mix(in oklab, var(--color-elevated) 94%, var(--color-chalk)); }
+.field:focus { border-color: var(--color-chalk); }
 .field[aria-invalid='true'] { border-color: var(--color-signal-bright); }
 select.field { cursor: pointer; }
 select.field option { background: var(--color-deep); color: var(--color-chalk); }
 
-/* Choices are smaller keys. The chosen one is turned face up, and stays down. */
+/* Choices are smaller buttons. The chosen one is turned face up. */
 .choice {
-  --key: var(--color-elevated);
-  --deep: 0.2rem;
   display: inline-flex;
   align-items: center;
-  min-height: 2.6rem;
+  min-height: 2.55rem;
   padding: 0 1rem;
   border: 0;
-  border-radius: 0.8rem;
+  border-radius: 0.65rem;
+  background-color: var(--color-elevated);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms, color 140ms, transform 90ms, box-shadow 90ms;
+  transition: background-color 140ms, color 140ms, scale 320ms var(--spring);
 }
-.choice:hover { background-color: color-mix(in oklab, var(--key) 86%, var(--color-chalk)); }
-.choice[aria-pressed='true'], .choice[aria-checked='true'], .choice:has(:checked) { --key: var(--color-chalk); --deep: 0.05rem; transform: translateY(0.15rem); color: var(--color-void); }
+.choice:hover { background-color: color-mix(in oklab, var(--color-elevated) 88%, var(--color-chalk)); }
+.choice:active { scale: 0.95; }
+.choice[aria-pressed='true'], .choice[aria-checked='true'], .choice:has(:checked) { background-color: var(--color-chalk); color: var(--color-void); }
 .choice:has(:focus-visible) { outline: 3px solid var(--color-signal); outline-offset: 2px; }
 
-/* A panel: the felt, raised one step. */
+/* A square you pick by looking at it. */
+.tile { display: grid; place-items: center; border-radius: 0.75rem; background: var(--color-deep); transition: background-color 140ms, color 140ms, scale 320ms var(--spring); }
+.tile:hover:not(:disabled) { background: var(--color-elevated); scale: 1.06; }
+.tile:active:not(:disabled) { scale: 0.94; }
+.tile[aria-checked='true'] { background: var(--color-chalk); color: var(--color-void); }
+.tile:disabled { opacity: 0.25; }
+
+/* A panel: the ground, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }
 .rule, .hair { border-top: 1px solid var(--color-line); }
 
-/* ── Print ────────────────────────────────────────────────────────
-   Dots over a flat ink, as on a poster: strongest in one corner on a
-   panel, even across a disc.                                        */
-.dots { position: relative; isolation: isolate; }
-.dots::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(rgb(11 23 19 / 0.3) 1.5px, transparent 1.9px) 0 0 / 9px 9px; mask-image: radial-gradient(circle at 100% 0%, #000, transparent 68%); }
-.disc { background-image: radial-gradient(rgb(11 23 19 / 0.26) 1.5px, transparent 1.9px); background-size: 9px 9px; }
-.chip { box-shadow: 0 0.3rem 0 #a89c80, 0 0.9rem 1.2rem -0.3rem rgb(4 11 9 / 0.6); }
+/* The ground, woven as a chessboard. `--sq` is one square; Board.tsx sets it so they always fit. */
+.board { background: conic-gradient(rgb(245 238 225 / 0.032) 90deg, transparent 0 180deg, rgb(245 238 225 / 0.032) 0 270deg, transparent 0) 0 0 / calc(var(--sq, 72px) * 2) calc(var(--sq, 72px) * 2); }
 
-/* The felt, woven as a chessboard. Faint, so it never competes with type. */
-.board { background: conic-gradient(rgb(143 206 171 / 0.055) 90deg, transparent 0 180deg, rgb(143 206 171 / 0.055) 0 270deg, transparent 0) 0 0 / 144px 144px; }
-
-/* A slip of paper taped to the felt. Pair with `.stock`. */
-.note { position: relative; rotate: var(--lean, -0.8deg); border-radius: 0.35rem; background: var(--color-void); color: var(--color-chalk); box-shadow: 0 0.25rem 0 #a89c80, 0 1rem 1.4rem -0.8rem rgb(4 11 9 / 0.7); }
-.note::before { content: ''; position: absolute; top: -0.75rem; left: 50%; width: 5.4rem; height: 1.5rem; translate: -50% 0; rotate: -2.5deg; background: repeating-linear-gradient(45deg, rgb(143 155 255 / 0.85) 0 6px, rgb(143 155 255 / 0.68) 6px 12px); }
-
-/* A crooked band of words. Two copies side by side, moved by one. */
-.ribbon { box-shadow: 0 0.35rem 0 #a89c80; }
-.ribbon > * { animation: ribbon 60s linear infinite; }
-.ribbon:hover > * { animation-play-state: paused; }
-@keyframes ribbon { to { transform: translateX(-50%); } }
+/* Somebody's in. */
+.lit { display: inline-block; width: 0.55em; height: 0.55em; flex-shrink: 0; border-radius: 50%; background: var(--color-candle); box-shadow: 0 0 0.7em 0.08em rgb(244 183 64 / 0.55); animation: flicker 3.4s ease-in-out infinite; }
+@keyframes flicker { 0%, 100% { opacity: 1; } 42% { opacity: 0.82; } 48% { opacity: 1; } 71% { opacity: 0.74; } 78% { opacity: 0.96; } }
 
 /* ── Cards ────────────────────────────────────────────────────────
    Every card in the app is 5 by 7 and lifts the same way when it can
-   be picked up. The shadow is the only one we use.                  */
+   be picked up.                                                     */
 .playing-card { display: block; width: 100%; height: auto; border-radius: 8% / 5.7%; }
-.lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 0.15rem 0.3rem rgb(4 11 9 / 0.35), 0 0.9rem 1.6rem -0.7rem rgb(4 11 9 / 0.75); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), rotate 260ms, box-shadow 260ms; }
-a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focus-visible > .lift, button:focus-visible > .lift { transform: translateY(-0.55rem) rotate(-1.2deg); box-shadow: 0 0.15rem 0.3rem rgb(4 11 9 / 0.35), 0 1.8rem 2.2rem -1rem rgb(4 11 9 / 0.85); }
-
-/* Cards laid out by hand, so none of them quite straight. */
-.dealt > :nth-child(3n + 1) .lift { rotate: -1.3deg; }
-.dealt > :nth-child(3n + 2) .lift { rotate: 0.9deg; }
-.dealt > :nth-child(3n) .lift { rotate: -0.5deg; }
-.dealt > :hover .lift { rotate: 0deg; }
+.lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); transition: transform 420ms var(--spring), rotate 420ms var(--spring); }
+a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focus-visible > .lift, button:focus-visible > .lift { transform: translateY(-0.6rem) rotate(-1.6deg); }
 
 /* A hand of cards, fanned from below. `--n` cards, each at `--i`. */
 .fan { position: relative; }
-.fan > * { position: absolute; left: 50%; bottom: 0; width: var(--card); margin-left: calc(var(--card) / -2); transform-origin: 50% 165%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * var(--spread, 11deg)); transition: rotate 700ms cubic-bezier(0.22, 1, 0.36, 1), translate 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-.fan > :hover, .fan > :focus-visible { translate: 0 -1.2rem; }
+.fan > * { position: absolute; left: 50%; bottom: 0; width: var(--card); margin-left: calc(var(--card) / -2); transform-origin: 50% 165%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * var(--spread, 11deg)); transition: rotate 700ms var(--spring), translate 420ms var(--spring); }
+.fan:hover > * { rotate: calc((var(--i) - (var(--n) - 1) / 2) * (var(--spread, 11deg) + 2.5deg)); }
+.fan > :hover, .fan > :focus-visible { translate: 0 -1.4rem; }
 @starting-style { .fan > * { rotate: 0deg; } }
 
 /* ── The frame ────────────────────────────────────────────────────
-   Your spaces are a rail down the left. A space has one bar on top;
-   what the room is doing fills the rest, and the chat, when it is
-   open, takes a column on the right.                                */
-:root { --bar: 4rem; --tabs: 0px; --rail: 5.25rem; }
-@media (max-width: 899px) { :root { --bar: 3.6rem; --tabs: calc(3.9rem + env(safe-area-inset-bottom)); --rail: 0px; } }
+   One set of controls, along the bottom, wherever you are. Whatever is
+   going on gets everything above it.                                */
+:root {
+  --tabs: 5.1rem;
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+}
+@media (max-width: 767px) { :root { --tabs: calc(4.1rem + env(safe-area-inset-bottom)); } }
 .stage {
   position: fixed;
-  inset: var(--bar) 0 var(--tabs) var(--rail);
+  inset: 0 0 var(--tabs) 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -163,16 +144,16 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
 .mobius-mark path:last-child { animation: mobius-run 1.5s linear infinite; }
 @keyframes mobius-run { to { stroke-dashoffset: -100; } }
 
-@keyframes arrive { from { opacity: 0; transform: translateY(0.6rem); } }
-.arrive { animation: arrive 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.9rem); } }
+.arrive { animation: arrive 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
 /* A card acting on its owner's behalf when they react. */
 @keyframes hop { 30% { transform: translateY(-1rem) rotate(-5deg); } 55% { transform: translateY(0) rotate(3deg); } 75% { transform: translateY(-0.35rem) rotate(-1deg); } }
 .hop { animation: hop 620ms cubic-bezier(0.34, 1.3, 0.5, 1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lift, .fan > * { transition: none; }
+  .lift, .fan > *, .btn, .choice, .tile { transition: none; }
   a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift { transform: none; }
-  .arrive, .hop, .ribbon > *, .mobius-mark path:last-child { animation: none !important; }
+  .arrive, .hop, .lit, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
 }

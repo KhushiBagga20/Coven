@@ -44,7 +44,7 @@ export function CallTile({
   const live = stream && !cameraOff && !failed && !poppedOut
 
   return (
-    <div className="group relative aspect-[4/3] overflow-hidden rounded-[0.9rem] border border-line bg-sky text-press">
+    <div className="group relative aspect-[4/3] overflow-hidden rounded-[0.9rem] border border-line bg-elevated text-chalk">
       <video
         ref={video}
         autoPlay
