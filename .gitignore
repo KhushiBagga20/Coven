@@ -1,69 +1,45 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# Installed packages and build output
 node_modules
 dist
-dist-ssr
-*.local
+*.tsbuildinfo
 
-# Secrets — .env holds the TMDB key. .env.example is the committed template.
+# Secrets. Only the .env.example templates are committed.
 .env
 .env.*
 !.env.example
+frontend/extension/*.pem
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# Databases, uploads and backups: real people's accounts and files
+*.db
+*.db-*
+backend/uploads/
+backend/night-uploads/
+backend/backups/
+backend/.cache/
+backend/.runtime/
+backend/judge/__pycache__/
 
-# Uploaded room videos — user content, not source
-server/uploads/
+# Built from frontend/extension by `npm run build`
+frontend/public/huddle-extension.zip
 
-# Local dev database. Committing it ships real accounts and password hashes,
-# and gives anyone who clones a private copy that never syncs with yours.
-server/prisma/dev.db
-server/prisma/*.db-journal
+# Logs
+logs
+*.log
 
-
-
-
+# Personal notes and tool settings
+docs/
+*.md
+!README.md
+.claude/
+.mcp.json
 .vercel
 
-# The extension's signing key. Its public half is pinned in manifest.json
-# (that is what fixes the extension id); this private half is only needed to
-# produce a signed .crx with that same id. Never commit it.
-extension/*.pem
+# Editors and system files
+.vscode/
+.idea/
+.DS_Store
+*.local
+*.sw?
 
-# Generated from extension/ by scripts/pack-extension.mjs during the build,
-# so the download the app offers can never be a stale committed binary.
-public/huddle-extension.zip
-
-# Rendered video is too large for git; the source in intro.html is what's tracked.
-marketing/intro-video/*.mp4
-marketing/intro-video/stills/
-
-# Linux server kit: downloaded runtimes, logs and database backups.
-server/.runtime/
-server/logs/
-server/backups/
-server/prisma/night.db
-server/night.db
-server/night-uploads/
-server/.cache/
-
-# Project notes stay local; the root README is the public entry point.
-*.md
-*.MD
-!/README.md
+# Dev server cache
+.vite/

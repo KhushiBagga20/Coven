@@ -11,7 +11,6 @@ Make a space, make your card, and take a seat. Play, watch, listen and study wit
 ---
 
 COVEN is a redesign of [Huddle](https://github.com/tzxh45dhff-art/Huddle) and runs on its server, games and realtime code.
-How the design system fits together, and what changed, is in [docs/COVEN.md](docs/COVEN.md).
 
 ## Inside
 
@@ -37,27 +36,26 @@ How the design system fits together, and what changed, is in [docs/COVEN.md](doc
 
 You need **Node.js 22.12 or newer**, npm, and a recent browser with WebGL support for the 3D scenes. The server uses SQLite through Prisma.
 
-**1. Install the frontend and server dependencies.**
+**1. Install both halves.**
 
 ```bash
-npm install
-npm --prefix server install
+npm run setup
 ```
 
-**2. Create the server configuration.**
+**2. Create the backend configuration.**
 
 ```bash
-cp server/.env.example server/.env
+cp backend/.env.example backend/.env
 ```
 
-Set a fresh `JWT_SECRET` in `server/.env` before exposing the app. The example also documents the database, port, allowed origins, and optional integrations. Keep `.env` files and credentials out of Git.
+Set a fresh `JWT_SECRET` in `backend/.env` before exposing the app. The example also documents the database, port, allowed origins, and optional integrations. Keep `.env` files and credentials out of Git.
 
 **3. Prepare the database and start both services.**
 
 ```bash
-npm --prefix server run generate
-npm --prefix server run db:push
-npm run dev:all
+npm --prefix backend run generate
+npm --prefix backend run db:push
+npm run dev
 ```
 
 Open **http://localhost:5173**. To have some company while you look around, `npm run seed` makes a few local test accounts and spaces, and `npm run seed -- --stay` keeps three friends in one of them. The API defaults to **http://localhost:4000**. Vite proxies the API and Socket.IO during local development.
@@ -66,16 +64,16 @@ Open **http://localhost:5173**. To have some company while you look around, `npm
 
 ## Configuration
 
-Most integrations are optional and live in `server/.env`; see [`server/.env.example`](server/.env.example) for the complete list. Features that require a provider need the corresponding credentials and may incur provider charges.
+Most integrations are optional and live in `backend/.env`; see [`backend/.env.example`](backend/.env.example) for the complete list. Features that require a provider need the corresponding credentials and may incur provider charges.
 
 | Feature | Configuration | Where |
 | --- | --- | --- |
-| **Somewhere: map and Street View** | `VITE_GOOGLE_MAPS_API_KEY` | Root `.env`; browser key restricted to your website referrers and Maps JavaScript API. |
-| **Somewhere: location lookup** | `GOOGLE_MAPS_SERVER_KEY` | `server/.env`; separate server key restricted to Street View Static API. |
-| **AI study tools** | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and deployment settings | `server/.env`; embeddings and speech can use separate resources. |
-| **YouTube search** | `YOUTUBE_API_KEY` | `server/.env`; pasted YouTube links work without search. |
-| **Calls across networks** | `METERED_API_KEY` + `METERED_DOMAIN`, or `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | `server/.env`; a TURN relay helps when direct connections cannot be established. |
-| **Cloud video storage** | `R2_*` settings | `server/.env`; without R2, uploads are served locally. |
+| **Somewhere: map and Street View** | `VITE_GOOGLE_MAPS_API_KEY` | `frontend/.env`; browser key restricted to your website referrers and Maps JavaScript API. |
+| **Somewhere: location lookup** | `GOOGLE_MAPS_SERVER_KEY` | `backend/.env`; separate server key restricted to Street View Static API. |
+| **AI study tools** | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and deployment settings | `backend/.env`; embeddings and speech can use separate resources. |
+| **YouTube search** | `YOUTUBE_API_KEY` | `backend/.env`; pasted YouTube links work without search. |
+| **Calls across networks** | `METERED_API_KEY` + `METERED_DOMAIN`, or `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | `backend/.env`; a TURN relay helps when direct connections cannot be established. |
+| **Cloud video storage** | `R2_*` settings | `backend/.env`; without R2, uploads are served locally. |
 | **Split frontend/API** | `VITE_API_URL`, `CLIENT_ORIGIN`, and `CROSS_SITE` | Frontend and server environments; configure allowed origins and HTTPS deliberately. |
 
 A browser Maps key is visible to the browser by design, so apply API and referrer restrictions. Never put a server key into frontend code or commit real credentials.
@@ -120,8 +118,9 @@ The dashboard routes are nested inside a protected layout route (`RequireAuth`),
 ## Testing
 
 ```bash
-npm test                    # front end: Jest + React Testing Library
-npm --prefix server test    # back end: Node's test runner
+npm test                      # both
+npm --prefix frontend test    # Jest + React Testing Library
+npm --prefix backend test     # Node's test runner
 ```
 
 - **Unit:** form validation, address building.
@@ -132,33 +131,36 @@ npm --prefix server test    # back end: Node's test runner
 ## Project map
 
 ```text
-src/features/         React features: rooms, games, watch, music, study, and more
-src/components/       Shared interface components
-src/lib/              API, socket, routes, configuration, and shared helpers
-src/pages/            One component per route
-tests/                Front-end tests
-server/src/games/     Party-game rules and Pen Fight physics
-server/src/sockets/   Realtime room and feature gateways
-server/src/services/  Media, AI, judge, storage, and room services
-server/prisma/        Database schema
-extension/            Companion browser extension
+frontend/                What people see. Deploy this folder to Vercel.
+  src/features/          Rooms, games, watch, music, study, pets and more
+  src/components/        Shared interface components
+  src/lib/               API, socket, routes, configuration and shared helpers
+  src/pages/             One component per route
+  extension/             Companion browser extension
+  tests/                 Frontend tests
+backend/                 The server that keeps every room in step
+  src/games/             Party-game rules and Pen Fight physics
+  src/sockets/           Realtime gateways
+  src/services/          Media, AI, judge, storage and room services
+  prisma/                Database schema
+  test/                  Backend tests
 ```
+
+Pen Fight's rules are in `backend/src/games` and the page replays the same ones, through the `@backend` import.
 
 
 ## Useful commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev:all` | Run the frontend and API together. |
-| `npm run dev` | Run the frontend only. |
-| `npm run build` | Typecheck and build the frontend. |
-| `npm run lint` | Run Oxlint. |
-| `npm test` | Run the front-end tests. |
-| `npm run size` | Check the first-load size budget after a build. |
-| `npx tsc --noEmit -p server` | Typecheck the server. |
-| `npm --prefix server test` | Run the server test suite. |
-| `npm run db:studio` | Open Prisma Studio. |
-| `bash server/start-server.sh` | Start the Linux server and its configured tunnel. |
+| `npm run dev` | Run the frontend and backend together. |
+| `npm run build` | Typecheck and build both. |
+| `npm run lint` | Run Oxlint on the frontend. |
+| `npm test` | Run every test. |
+| `npm run seed` | Make local test accounts and spaces. |
+| `npm --prefix frontend run size` | Check the first-load size budget after a build. |
+| `npm --prefix backend run db:studio` | Open Prisma Studio. |
+| `bash backend/start-server.sh` | Run the backend around the clock on Linux, with a tunnel. |
 
 ---
 
