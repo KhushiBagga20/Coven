@@ -3,10 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { Camera, Check, PenLine, Shuffle, X } from 'lucide-react'
 
+import { Card } from '@/features/deck/Card'
+import { CardBack } from '@/features/deck/CourtCard'
 import { FaceOf } from '@/features/deck/Face'
 import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
 import { Floaters, Head, Reactions, Results } from '@/features/party/Table'
-import { cn } from '@/lib/utils'
+import type { Suit } from '@/features/deck/inks'
+import { SPRING } from '@/lib/motion'
+import { cn, type CSSVars } from '@/lib/utils'
 
 /**
  * Truth or dare, on screen.
@@ -19,7 +23,7 @@ import { cn } from '@/lib/utils'
 
 type Person = { id: string; name: string }
 type Kind = 'truth' | 'dare'
-type Card = { id: string; deck: string; kind: Kind; text: string; custom: boolean; fresh?: boolean }
+type Prompt = { id: string; deck: string; kind: Kind; text: string; custom: boolean; fresh?: boolean }
 type Tally = { truths: number; dares: number; chickens: number }
 
 export type TruthDareView = {
@@ -30,9 +34,9 @@ export type TruthDareView = {
   answerer: number | null
   spin: { n: number; turns: number } | null
   choice: Kind | null
-  offered: Card[]
+  offered: Prompt[]
   offeredCount: number
-  card: Card | null
+  card: Prompt | null
   tally: Record<string, Tally>
   round: number
   log: { asker: string; answerer: string; kind: Kind; text: string; outcome: 'done' | 'chicken'; answer?: string }[]
@@ -52,8 +56,8 @@ const MODES = [
 
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
-/* A truth is always blue and a dare is always red, everywhere in the game. */
-const INK: Record<Kind, string> = { truth: 'bg-spades text-press', dare: 'bg-diamonds text-bone' }
+/* A truth is always a spade and a dare is always a diamond: bone and red, everywhere in the game. */
+const SUIT: Record<Kind, Suit> = { truth: 'spades', dare: 'diamonds' }
 const WORD: Record<Kind, string> = { truth: 'Truth', dare: 'Dare' }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -139,7 +143,7 @@ export function TruthDareTable({
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
       <Head where={`Round ${view.round}`}>
-        <p role="status" aria-live="polite" className="title title-s truncate sm:text-[1.6rem]">{status}</p>
+        <p role="status" aria-live="polite" className="title truncate pb-1 text-[1.3rem] sm:text-[2rem]">{status}</p>
       </Head>
 
       <div className="sheet grid min-h-0 flex-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -150,7 +154,7 @@ export function TruthDareTable({
             {(view.phase === 'spin' || spinning) && (
               <Scene key="arena">
                 <Arena view={view} selfId={selfId} landed={!spinning && view.phase !== 'spin'} />
-                {view.phase === 'spin' && (iAsk ? <button type="button" autoFocus onClick={() => act('spin')} className="btn btn-main mt-6 min-h-14 px-9 text-[1.1rem]">Spin the bottle</button> : <p className="mt-6 text-mist">Waiting for {asker?.name} to spin.</p>)}
+                {view.phase === 'spin' && (iAsk ? <button type="button" autoFocus onClick={() => act('spin')} className="btn btn-main btn-big mt-6">Spin the bottle</button> : <p className="mt-6 text-mist">Waiting for {asker?.name} to spin.</p>)}
               </Scene>
             )}
             {view.phase === 'choose' && !spinning && <Scene key={`choose-${view.round}`}><Choose canChoose={iAnswer} who={answerer?.name ?? ''} onChoose={(kind) => act('choose', { kind })} /></Scene>}
@@ -160,7 +164,7 @@ export function TruthDareTable({
           {error && <p role="alert" className="mt-3 text-center font-medium text-signal-bright">{error}</p>}
           <details className="mt-6 w-full border-t border-line pt-4 lg:hidden"><summary className="cursor-pointer font-semibold">Who’s done what</summary><Side view={view} selfId={selfId} act={act} /></details>
         </div>
-        <aside data-lenis-prevent className="hidden min-h-0 overflow-y-auto border-l border-line py-6 pl-7 lg:block"><Side view={view} selfId={selfId} act={act} /></aside>
+        <aside data-lenis-prevent className="hidden min-h-0 overflow-y-auto py-6 lg:block"><Side view={view} selfId={selfId} act={act} /></aside>
       </div>
     </div>
   )
@@ -189,15 +193,14 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
 
   return (
     <div className="relative aspect-square w-[min(30rem,88vw,54dvh)]">
-      <div aria-hidden className="absolute inset-[17%] translate-x-[4%] translate-y-[6%] rounded-full bg-press/85" />
-      <div aria-hidden className="absolute inset-[17%] rounded-full border border-line bg-hearts" />
+      <div aria-hidden className="absolute inset-[17%] rounded-full bg-hearts shadow-[0_2rem_4rem_-1.5rem_#000,0_0_0_0.4rem_var(--color-bone)]" />
       {view.players.map((p, i) => {
         const a = ((angleOf(i) - 90) * Math.PI) / 180
         const chosen = landed && i === view.answerer
         return (
           <div key={p.id} className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-transform duration-300', chosen && 'scale-120')} style={{ left: `${50 + Math.cos(a) * 43}%`, top: `${50 + Math.sin(a) * 43}%` }}>
             <FaceOf id={p.id} className="size-14 sm:size-16" />
-            <span className={cn('max-w-28 truncate rounded-full border border-line px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-bone' : chosen ? 'bg-diamonds text-bone' : 'bg-bone text-press')}>{p.id === selfId ? 'You' : p.name}</span>
+            <span className={cn('max-w-28 truncate rounded-[0.4rem] px-2.5 text-[0.92rem] font-semibold', chosen ? 'bg-hearts text-bone' : i === view.asker ? 'bg-bone text-press' : 'bg-elevated text-chalk')}>{p.id === selfId ? 'You' : p.name}</span>
           </div>
         )
       })}
@@ -218,11 +221,13 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
 function Choose({ canChoose, who, onChoose }: { canChoose: boolean; who: string; onChoose: (kind: Kind) => void }) {
   return (
     <>
-      <div className="flex w-full max-w-3xl gap-3 sm:gap-6">
+      <div className="flex w-full max-w-3xl justify-center gap-4 py-4 sm:gap-7">
         {(['truth', 'dare'] as const).map((kind) => (
-          <button key={kind} type="button" disabled={!canChoose} onClick={() => onChoose(kind)} className={cn('flex h-[min(24rem,48dvh)] flex-1 flex-col justify-between rounded-[1.6rem] p-5 text-left transition-transform duration-300 enabled:hover:-translate-y-2 sm:p-7', INK[kind])}>
-            <span className="max-w-[16ch] text-[1.1rem] font-medium">{kind === 'truth' ? 'Answer it honestly, in front of everyone.' : 'Do it, and prove it.'}</span>
-            <span className="title text-[clamp(2.6rem,8vw,6rem)]">{WORD[kind]}</span>
+          <button key={kind} type="button" disabled={!canChoose} onClick={() => onChoose(kind)} className={cn('block w-[min(44%,calc(52dvh*5/7),20rem)] rounded-[1.1rem] outline-offset-6 transition-[translate,rotate] duration-300 ease-(--spring) enabled:hover:-translate-y-4 enabled:hover:rotate-0', kind === 'truth' ? '-rotate-3' : 'rotate-3')}>
+            <Card suit={SUIT[kind]} rank={WORD[kind][0]!} className="@container aspect-[5/7] items-center justify-center px-5 text-center">
+              <span className="title title-xl text-[31cqw]">{WORD[kind]}</span>
+              <span className="mt-3 max-w-[18ch] font-medium max-sm:hidden">{kind === 'truth' ? 'Answer it honestly, in front of everyone.' : 'Do it, and prove it.'}</span>
+            </Card>
           </button>
         ))}
       </div>
@@ -237,9 +242,7 @@ function Waiting({ view }: { view: TruthDareView }) {
     <>
       <div className="flex" aria-hidden>
         {Array.from({ length: view.offeredCount || 3 }, (_, i) => (
-          <div key={i} className={cn('arrive h-56 w-40 rounded-[1.1rem] border border-line p-3', INK[view.choice ?? 'truth'], i > 0 && '-ml-16')} style={{ rotate: `${(i - 1) * 8}deg`, ['--i' as string]: i }}>
-            <span className="grid size-full place-items-center rounded-[0.6rem] border border-current"><span className="title text-[3rem]">{WORD[view.choice ?? 'truth'][0]}</span></span>
-          </div>
+          <div key={i} className={cn('w-[min(30vw,11rem)]', i > 0 && '-ml-10')} style={{ rotate: `${(i - 1) * 8}deg` }}><span className="arrive block" style={{ '--i': i * 2 } as CSSVars}><span className="lift"><CardBack /></span></span></div>
         ))}
       </div>
       <p className="mt-8 text-[1.1rem] text-mist">The card is being chosen.</p>
@@ -253,24 +256,26 @@ function Picker({ view, answerer, act }: { view: TruthDareView; answerer: Person
   const truth = view.choice === 'truth'
   return (
     <div className="w-full max-w-4xl">
-      <p className="text-[1.1rem] text-mist">{answerer?.name} chose {view.choice}. Deal them one of these.</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <p className="text-center text-[1.1rem] text-mist">{answerer?.name} chose {view.choice}. Deal them one of these.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {view.offered.map((card, i) => (
-          <button key={card.id} type="button" onClick={() => act('pick', { index: i })} className={cn('arrive flex min-h-44 flex-col justify-between gap-6 rounded-[1.2rem] p-5 text-left transition-transform hover:-translate-y-1.5 sm:min-h-64', INK[view.choice ?? 'truth'])} style={{ ['--i' as string]: i }}>
-            <span className="title text-[1.4rem] leading-[1.12]">{card.text}</span>
-            <span className="font-medium">{deckLabel(card.deck)}{card.fresh && ', new'}</span>
+          <button key={card.id} type="button" onClick={() => act('pick', { index: i })} className="arrive block rounded-[1.1rem] text-center outline-offset-4 transition-[translate] duration-300 ease-(--spring) hover:-translate-y-3" style={{ '--i': i } as CSSVars}>
+            <Card suit={SUIT[view.choice ?? 'truth']} rank={['A', '2', '3'][i] ?? '4'} className="h-full min-h-36 items-center justify-center gap-4 px-12 py-6 sm:min-h-80 sm:px-6 sm:py-14">
+              <span className="title text-pretty text-[1.4rem] leading-[1.12]">{card.text}</span>
+              <span className="font-medium opacity-75">{deckLabel(card.deck)}{card.fresh && ', new'}</span>
+            </Card>
           </button>
         ))}
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => act('shuffle')} className="btn btn-small"><Shuffle aria-hidden className="size-4.5" /> Three different ones</button>
         <button type="button" onClick={() => setWriting((w) => !w)} aria-expanded={writing} className="btn btn-small"><PenLine aria-hidden className="size-4.5" /> Write my own</button>
       </div>
       {writing && (
-        <form className="mt-4 flex max-w-2xl gap-2" onSubmit={(e) => { e.preventDefault(); if (custom.trim().length >= 3) act('custom', { text: custom }) }}>
+        <form className="mx-auto mt-4 flex max-w-2xl gap-2" onSubmit={(e) => { e.preventDefault(); if (custom.trim().length >= 3) act('custom', { text: custom }) }}>
           <label htmlFor="td-custom" className="sr-only">Your own {view.choice}</label>
           <input id="td-custom" autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={200} placeholder={truth ? 'Ask them anything' : 'Dare them to'} className="field" />
-          <button type="submit" disabled={custom.trim().length < 3} className="btn btn-ink">Use it</button>
+          <button type="submit" disabled={custom.trim().length < 3} className="btn">Use it</button>
         </form>
       )}
     </div>
@@ -298,39 +303,39 @@ function Perform({ view, selfId, answerer, asker, iAnswer, iAsk, act }: { view: 
 
   return (
     <div className="w-full max-w-3xl">
-      <div className={cn('flex min-h-[min(20rem,36dvh)] flex-col justify-between gap-8 rounded-[1.6rem] p-6 sm:p-9', INK[card.kind])}>
-        <p className="flex flex-wrap justify-between gap-x-6 font-medium">
-          <span>{WORD[card.kind]} for {answerer?.id === selfId ? 'you' : answerer?.name}</span>
-          <span>{card.custom ? `Written by ${asker?.id === selfId ? 'you' : asker?.name}` : deckLabel(card.deck)}</span>
-        </p>
-        <p className="title text-[clamp(1.8rem,4.4vw,3.6rem)] leading-[1.04]">{card.text}</p>
-      </div>
+      <motion.div initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={SPRING.page} style={{ transformPerspective: 1100 }}>
+        <Card suit={SUIT[card.kind]} rank={WORD[card.kind][0]!} className="min-h-[min(21rem,38dvh)] items-center justify-center gap-5 px-9 py-14 text-center sm:px-16">
+          <span className="font-medium">{WORD[card.kind]} for {answerer?.id === selfId ? 'you' : answerer?.name}</span>
+          <span className="title text-balance text-[clamp(1.7rem,4vw,3.3rem)] leading-[1.02]">{card.text}</span>
+          <span className="font-medium opacity-75">{card.custom ? `Written by ${asker?.id === selfId ? 'you' : asker?.name}` : deckLabel(card.deck)}</span>
+        </Card>
+      </motion.div>
 
-      {view.answer && <blockquote className="mt-5 border-l-4 border-spades pl-5"><p className="text-mist">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p><p className="title title-m mt-1 leading-tight">{view.answer}</p></blockquote>}
+      {view.answer && <blockquote className="mt-5 border-l-4 border-hearts pl-5"><p className="text-mist">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p><p className="title title-m mt-1 leading-tight">{view.answer}</p></blockquote>}
       {view.proof && <figure className="mt-5 inline-block"><img src={view.proof} alt={`${answerer?.name}’s dare`} className="max-h-72 w-auto rounded-[0.9rem] border border-line object-contain" /><figcaption className="mt-2 text-mist">Proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption></figure>}
 
       {iAnswer && truth && !view.answer && (
         <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) act('answer', { text: draft }) }}>
           <label htmlFor="td-answer" className="sr-only">Your answer</label>
           <input id="td-answer" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={280} placeholder="Type it, or just say it out loud" className="field" />
-          <button type="submit" disabled={!draft.trim()} className="btn btn-ink">Send</button>
+          <button type="submit" disabled={!draft.trim()} className="btn btn-main">Send</button>
         </form>
       )}
       {iAnswer && !truth && !view.proof && (
         <>
           <input ref={file} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendPhoto(f); e.target.value = '' }} />
-          <button type="button" disabled={sending} onClick={() => file.current?.click()} className="btn btn-small mt-5"><Camera aria-hidden className="size-4.5" /> {sending ? 'Sending' : 'Send a photo to prove it'}</button>
+          <button type="button" disabled={sending} onClick={() => file.current?.click()} className="btn btn-small mx-auto mt-5 flex"><Camera aria-hidden className="size-4.5" /> {sending ? 'Sending' : 'Send a photo to prove it'}</button>
         </>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <Reactions emoji={REACTIONS} onReact={(emoji) => act('react', { emoji })} />
         {!iAnswer && <button type="button" onClick={() => act('doubt')} aria-pressed={doubting} className="choice">Not convinced</button>}
       </div>
-      {view.doubts.length > 0 && <p className="mt-2 font-medium">{view.doubts.length} of {others} not convinced{view.doubts.length * 2 > others ? '. Do it properly!' : '.'}</p>}
+      {view.doubts.length > 0 && <p className="mt-2 text-center font-medium">{view.doubts.length} of {others} not convinced{view.doubts.length * 2 > others ? '. Do it properly!' : '.'}</p>}
 
       {(iAnswer || iAsk) && (
-        <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+        <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={() => act('done')} className="btn btn-main min-h-14 flex-1 text-[1.1rem]"><Check aria-hidden className="size-5" strokeWidth={3} /> Done</button>
           <button type="button" onClick={() => act('chicken')} className="btn min-h-14 flex-1 text-[1.1rem]"><X aria-hidden className="size-5" /> Chicken out</button>
         </div>
@@ -379,7 +384,7 @@ function Summary({ view, selfId, onLeaveTable }: { view: TruthDareView; selfId: 
   const dared = brave && (view.tally[brave.id]?.dares ?? 0) > 0
   return (
     <Results title={dared ? (brave.id === selfId ? 'You were the bravest' : `${brave.name} was the bravest`) : 'That’s the bottle put away'} line={`${count(view.log.length, 'round')} played.`} winner={dared ? brave.id : null} players={view.players} selfId={selfId} onLeave={onLeaveTable}>
-      <ul className="rule">
+      <ul className="rule w-full max-w-2xl text-left">
         {view.log.slice(-5).reverse().map((l, i) => (
           <li key={i} className="border-b border-line py-3.5">
             <span className="block text-mist">{l.answerer}, {l.kind}, {l.outcome === 'chicken' ? 'chickened out' : 'did it'}</span>

@@ -17,7 +17,7 @@ import { RoomMenu } from '@/features/space/SpaceDock'
 import type { Character } from '@/lib/characters'
 import { SPRING } from '@/lib/motion'
 import { CLUB, inviteLink } from '@/lib/routes'
-import type { CSSVars } from '@/lib/utils'
+import { cn, type CSSVars } from '@/lib/utils'
 
 export type HubMember = { id: string; name: string; owner: boolean; you: boolean; character: Character }
 
@@ -51,8 +51,9 @@ export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, cov
   const width = people.length > 7 ? 'w-[clamp(5.4rem,12.5cqw,8.6rem)]' : people.length > 4 ? 'w-[clamp(6.6rem,15cqw,12rem)]' : 'w-[clamp(6.6rem,17cqw,14.5rem)]'
 
   return (
-    <div data-hub-stage inert={covered} data-lenis-prevent className="absolute inset-0 overflow-y-auto transition-[padding] duration-300" style={{ paddingRight: `${insetRight}rem` }}>
-      {!covered && <Board className="fixed" />}
+    <div data-hub-stage inert={covered} data-lenis-prevent className={cn('absolute inset-0 overflow-y-auto transition-[padding] duration-300', covered && 'invisible')} style={{ paddingRight: `${insetRight}rem` }}>
+      {/* The one board in a space. Every section is laid on top of it, so it never moves as you change. */}
+      <Board className="visible fixed" />
       <div className="sheet @container flex min-h-full max-w-none flex-col items-center gap-8 pb-[calc(var(--tabs)+2rem)] pt-10 text-center sm:pt-[clamp(2.5rem,7svh,5rem)]">
         <header className="w-full">
           <Poster text={room.name} most={8} className="max-md:hidden" />

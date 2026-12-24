@@ -105,15 +105,19 @@ export function CourtChip({ court, className }: { court: Court; className?: stri
 }
 
 /** The other side. The whole deck shares one back: a board, seen through a diamond. */
-export function CardBack({ className, ink = RED }: { className?: string; ink?: string }) {
+export function CardBack({ className, ink = RED, bare = false, fill = false }: { className?: string; ink?: string; /** No eye in the middle, for when something else goes there. */ bare?: boolean; /** Any shape, not just a card's: the weave runs to the edges of whatever it's put in. */ fill?: boolean }) {
   const id = useId().replace(/:/g, '')
+  const weave = <defs><pattern id={`b${id}`} width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="translate(125 175) rotate(45)"><rect width="26" height="26" fill={PRESS} /><path d="M0 0h13v13H0zM13 13h13v13H13z" fill={ink} /></pattern></defs>
+  if (fill) return <svg aria-hidden className={cn('size-full', className)}>{weave}<rect width="100%" height="100%" fill={`url(#b${id})`} /></svg>
   return (
     <svg viewBox="0 0 250 350" aria-hidden className={cn('playing-card', className)}>
-      <defs><pattern id={`b${id}`} width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="translate(125 175) rotate(45)"><rect width="26" height="26" fill={PRESS} /><path d="M0 0h13v13H0zM13 13h13v13H13z" fill={ink} /></pattern></defs>
+      {weave}
       <rect width="250" height="350" rx="20" fill={BONE} />
       <rect x="14" y="14" width="222" height="322" rx="10" fill={`url(#b${id})`} />
-      <circle cx="125" cy="175" r="44" fill={BONE} />
-      <path fillRule="evenodd" d="M125 145a30 30 0 1 0 0 60a30 30 0 1 0 0-60Zm0 19a11 11 0 1 1 0 22a11 11 0 1 1 0-22Z" fill={PRESS} />
+      {!bare && <>
+        <circle cx="125" cy="175" r="44" fill={BONE} />
+        <path fillRule="evenodd" d="M125 145a30 30 0 1 0 0 60a30 30 0 1 0 0-60Zm0 19a11 11 0 1 1 0 22a11 11 0 1 1 0-22Z" fill={PRESS} />
+      </>}
     </svg>
   )
 }

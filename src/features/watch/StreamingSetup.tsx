@@ -18,7 +18,7 @@ export function StreamingSetup() {
     ? ['Unzip it over the folder you used before.', 'Go to chrome://extensions and press Reload.']
     : ['Unzip it somewhere it can stay. Chrome reads that folder every time it starts.', 'Go to chrome://extensions and turn on Developer mode.', 'Press Load unpacked and choose the folder.', 'Come back here. It sets itself up.']
   return (
-    <details className="mt-6 border-y border-line py-4" open={outdated}>
+    <details className="mt-6 border-t border-line pt-5" open={outdated}>
       <summary className="cursor-pointer font-semibold">{outdated ? `There’s a newer extension than your version ${installed}` : 'To stay in step, you need our Chrome extension'}</summary>
       {EXTENSION_STORE_URL ? (
         <>

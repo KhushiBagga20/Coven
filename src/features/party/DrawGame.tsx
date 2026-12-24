@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 import { DrawBoard } from '@/features/party/DrawBoard'
+import { Card } from '@/features/deck/Card'
 import { Lobby, Option } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'
 import { Head, Results, Scores, Seconds } from '@/features/party/Table'
 import { remaining, type PartyState } from '@/features/party/useParty'
 import { getSocket } from '@/lib/socket'
-import { cn } from '@/lib/utils'
+import { cn, type CSSVars } from '@/lib/utils'
 import './draw.css'
 
 /**
@@ -158,22 +159,19 @@ export function DrawTable({
   const letters = view.phase === 'draw' && !drawing && view.mask ? view.mask.split(' ').map((w) => w.length).join(' and ') : null
   return (
     <div ref={surface} className="draw-surface">
-      <Head where={<span className="max-sm:sr-only">Turn {Math.min(view.turn + 1, view.turns)} of {view.turns}</span>} share={Math.min(view.turn + 1, view.turns) / view.turns}>
-        <span className="min-w-0 flex-1 sm:text-center">
-          <span className="block truncate text-mist">{drawing ? 'You’re drawing' : `${drawer?.name ?? 'Someone'} is drawing`}{letters && `, ${letters} letters`}</span>
-          <span className={cn('title block truncate pb-1 text-[clamp(1.3rem,3cqw,2rem)]', view.mask && !view.word && view.phase === 'draw' && 'whitespace-pre tracking-[0.22em]')} aria-label={view.word ? `The word is ${view.word}` : view.mask ? `Word hint: ${view.mask}` : undefined}>{word}</span>
-        </span>
-        <Seconds left={left} />
+      <Head where={<span className="max-sm:sr-only">Turn {Math.min(view.turn + 1, view.turns)} of {view.turns}</span>} at={Math.min(view.turn + 1, view.turns)} of={view.turns} clock={<Seconds left={left} />}>
+        <span className="block truncate text-mist">{drawing ? 'You’re drawing' : `${drawer?.name ?? 'Someone'} is drawing`}{letters && `, ${letters} letters`}</span>
+        <span className={cn('title block truncate pb-1 text-[clamp(1.4rem,3.4cqw,2.3rem)]', view.mask && !view.word && view.phase === 'draw' && 'whitespace-pre tracking-[0.22em]')} aria-label={view.word ? `The word is ${view.word}` : view.mask ? `Word hint: ${view.mask}` : undefined}>{word}</span>
       </Head>
       <div className={cn('sheet draw-table', drawing && 'draw-table--artist')}>
         <DrawBoard roomId={roomId} canvasKey={`${party.session}:${view.turn}`} canDraw={drawing && view.phase === 'draw' && connected}>
           {view.phase === 'choose' && (
             <div className="draw-overlay" data-lenis-prevent>
               <div>
-                <h2 className="title text-[clamp(1.5rem,6cqw,3.6rem)]">{drawing ? 'What are you drawing?' : `${drawer?.name ?? 'The artist'} is choosing`}</h2>
+                <h2 className="title text-[clamp(1.6rem,7cqw,4rem)]">{drawing ? 'What are you drawing?' : `${drawer?.name ?? 'The artist'} is choosing`}</h2>
                 <p className="mt-2">{drawing ? 'Choose one, and keep it to yourself.' : 'Get ready to guess.'}</p>
                 {drawing && (
-                  <div className="mt-5 flex flex-wrap gap-2.5">
+                  <div className="mt-6 flex justify-center gap-2.5 sm:gap-4">
                     {view.choices.map((choice, i) => (
                       <button
                         key={choice}
@@ -188,9 +186,10 @@ export function DrawTable({
                             setPicking(false)
                           }
                         }}
-                        className="btn [--key:var(--color-bone)] capitalize text-press hover:bg-hearts hover:text-bone"
+                        className="arrive block w-[min(28cqw,11rem)] rounded-[1.1rem] outline-offset-4 transition-[translate,rotate] duration-300 ease-(--spring) enabled:hover:-translate-y-2 disabled:opacity-60"
+                        style={{ '--i': i, rotate: `${(i - (view.choices.length - 1) / 2) * 3}deg` } as CSSVars}
                       >
-                        {choice}
+                        <Card suit={(['spades', 'clubs', 'hearts'] as const)[i % 3]!} rank={['A', '2', '3'][i] ?? '4'} className="aspect-[5/6] items-center justify-center px-2"><span className="title text-[clamp(0.95rem,3.6cqw,1.6rem)] capitalize [overflow-wrap:anywhere]">{choice}</span></Card>
                       </button>
                     ))}
                   </div>
@@ -270,7 +269,7 @@ function Feed({ view, selfId, drawing, playing, connected, act, error }: { view:
         }}
       >
         {view.feed.map((f) => (
-          <li key={f.id} className={cn('py-0.5 leading-snug [overflow-wrap:anywhere]', f.kind === 'system' && 'text-mist', f.kind === 'correct' && 'font-semibold text-emerald-500', f.kind === 'close' && 'font-semibold text-amber-400')}>
+          <li key={f.id} className={cn('py-0.5 leading-snug [overflow-wrap:anywhere]', f.kind === 'system' && 'text-mist', f.kind === 'correct' && 'font-semibold text-good', f.kind === 'close' && 'font-semibold text-candle')}>
             {f.kind === 'guess' && <strong className="font-semibold">{f.by?.id === selfId ? 'You' : f.by?.name} </strong>}
             {f.text}
           </li>

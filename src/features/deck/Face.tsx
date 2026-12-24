@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { CourtChip } from './CourtCard'
+import { CourtCard, CourtChip } from './CourtCard'
 import { cardFor, courtOf, type PlayerCard } from './player'
 
 /** Somebody, at the size of a name: their piece on their colour. `live` adds the dot for being here. */
@@ -25,4 +25,8 @@ export function noteCards(people: { id: string; card: PlayerCard }[]) {
 }
 export function FaceOf({ id, name, className }: { id: string; name?: string; className?: string }) {
   return <Face card={known.get(id) ?? cardFor(id)} name={name} className={className} />
+}
+/** The whole card, for when somebody has won something. */
+export function CardOf({ id, name, className }: { id: string; name?: string; className?: string }) {
+  return <CourtCard court={courtOf(known.get(id) ?? cardFor(id))} title={name} className={className} />
 }

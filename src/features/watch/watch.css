@@ -1,15 +1,20 @@
-/* The dark room. The picture takes every pixel the window can give it
-   without pushing its own controls off the bottom. */
-.watch-theater { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--color-void); color: var(--color-chalk); }
+/* The screening room. The picture takes every pixel the window can give it
+   without pushing its own controls off the bottom. While something plays the
+   house lights go down over the board; pause, and they come back up. */
+.watch-theater { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--color-chalk); }
+/* Fixed, so the dark reaches down behind the dock too. */
+.watch-theater::before { content: ''; position: fixed; inset: 0; z-index: -1; background: rgb(6 5 5 / 0.9); opacity: 0; pointer-events: none; transition: opacity 900ms ease; }
+.watch-theater[data-playing='true']::before { opacity: 1; }
 .watch-theater-away { visibility: hidden; pointer-events: none; }
-.watch-theater-inner { --room: calc(100dvh - var(--tabs) - 14.4rem); width: min(100% - 2rem, max(22rem, calc(var(--room) * 16 / 9))); margin-inline: auto; padding-block: 1rem; }
+.watch-theater-inner { position: relative; --room: calc(100dvh - var(--tabs) - 15.2rem); width: min(100% - 2rem, max(22rem, calc(var(--room) * 16 / 9))); margin-inline: auto; padding-block: 1rem; }
 .watch-theater-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem 1.1rem; min-height: 2.75rem; margin-bottom: 0.9rem; padding-right: 9.5rem; }
 .watch-player { position: relative; }
-.watch-picture { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.9rem; background: #000; }
+.watch-picture { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1rem; background: #000; box-shadow: 0 0 0 0.4rem var(--color-bone), 0 2rem 4rem -1.5rem #000; transition: box-shadow 900ms ease; }
+.watch-theater[data-playing='true'] .watch-picture { box-shadow: 0 0 0 0.4rem var(--color-deep), 0 2rem 4rem -1.5rem #000; }
 .watch-picture-external { aspect-ratio: auto; min-height: max(20rem, var(--room)); }
 .watch-player:not(:fullscreen) .watch-social { top: -3.65rem; right: 0; }
 .watch-player-message { position: absolute; inset-inline: 0; z-index: 3; display: flex; justify-content: center; padding: 1rem; pointer-events: none; }
-.watch-player-message > span { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1.2rem; border-radius: 99px; background: var(--color-chalk); color: var(--color-void); font-weight: 600; }
+.watch-player-message > span { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1.2rem; border-radius: 0.75rem; background: var(--color-chalk); color: var(--color-void); font-weight: 600; }
 .watch-player-message svg { flex: none; width: 1.2rem; height: 1.2rem; }
 .watch-player-center { top: 50%; transform: translateY(-50%); }
 .watch-player-bottom { bottom: 0.6rem; }
@@ -17,12 +22,12 @@
 .watch-preparing svg { width: 4rem; height: 4rem; }
 .watch-preparing strong { font-family: var(--font-title); font-weight: 800; font-size: 1.8rem; }
 .watch-preparing p { max-width: 40ch; color: var(--color-mist); }
-.watch-player-controls { position: relative; z-index: 10; }
-.watch-theater-details { display: flex; justify-content: space-between; gap: 1.5rem; color: var(--color-mist); }
+.watch-player-controls { position: relative; z-index: 10; margin-top: 0.7rem; }
+.watch-theater-details { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 2.2rem; color: var(--color-mist); }
 
 .watch-player:fullscreen { display: grid; background: #000; }
-.watch-player:fullscreen .watch-picture { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
-.watch-player:fullscreen .watch-player-controls { position: absolute; inset: auto 0 0; padding: 0 1rem max(0.5rem, env(safe-area-inset-bottom)); background: rgb(12 10 10 / 0.88); transition: opacity 0.25s; }
+.watch-player:fullscreen .watch-picture { box-shadow: none !important; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.watch-player:fullscreen .watch-player-controls { margin: 0; position: absolute; inset: auto 0 0; padding: 0 1rem max(0.5rem, env(safe-area-inset-bottom)); background: rgb(12 10 10 / 0.88); transition: opacity 0.25s; }
 .watch-player:fullscreen .watch-player-bottom { bottom: 8rem; }
 .watch-fullscreen-back { position: absolute; top: 1rem; left: 1rem; z-index: 6; background: var(--color-void); transition: opacity 0.25s; }
 .watch-player-quiet { cursor: none; }
@@ -36,4 +41,4 @@
 @media (max-width: 899px) and (max-height: 460px) {
   .watch-theater-inner { width: min(100% - 2rem, calc((100dvh - var(--tabs) - 1rem) * 16 / 9)); }
 }
-@media (prefers-reduced-motion: reduce) { .watch-player * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .watch-player *, .watch-theater::before { transition: none !important; } }

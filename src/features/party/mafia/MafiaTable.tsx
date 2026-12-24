@@ -5,6 +5,8 @@ import { Armchair, BookOpen, CircleHelp, FolderLock, Mic, MicOff, MonitorSpeaker
 import { remaining, type PartyState } from '@/features/party/useParty'
 import type { useMeshCall } from '@/features/room-panel/useMeshCall'
 import { characterFor, type Character } from '@/lib/characters'
+import { Spinner } from '@/components/mobius/Spinner'
+import { BackToGames, EndGame } from '@/features/party/chrome'
 import { cn } from '@/lib/utils'
 import { Skyline } from './art'
 import { callName, firstName } from './helpers'
@@ -16,7 +18,6 @@ import { PhaseGuide, Prologue, RoleBrief } from './Story'
 import { ROLE_TITLE, isFamily, type MafiaView, type SeatView } from './types'
 import { canHear, useHearing } from './useHearing'
 import { useNarrator } from './useNarrator'
-import { useNoirFonts } from './useNoirFonts'
 import { ArcContext, arcOf } from './arcs'
 import { useNoirSound } from './useNoirSound'
 import './noir.css'
@@ -108,7 +109,6 @@ export function MafiaTable({
 }) {
   const full = party.view
   const arc = arcOf(full.arc)
-  useNoirFonts(arc)
   /*
    * The town square is a choice for this game, not this device for ever. It
    * used to be remembered for good — so anyone who once put a phone in the
@@ -313,7 +313,10 @@ export function MafiaTable({
     <div
       ref={wall}
       className={cn(
-        'relative mx-auto w-full max-w-4xl gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-3.5',
+        'relative mx-auto w-full max-w-4xl gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-4',
+        /* A small table gets bigger cards, where there's the height for two rows of them. */
+        view.players.length <= 4 && '[@media(min-width:1024px)_and_(min-height:760px)]:max-w-[35rem] [@media(min-width:1024px)_and_(min-height:760px)]:grid-cols-2',
+        view.players.length > 4 && view.players.length <= 6 && '[@media(min-width:1024px)_and_(min-height:760px)]:grid-cols-3',
         wallHiddenOnPhone ? 'hidden lg:grid' : 'grid',
         view.players.length > 4 ? 'grid-cols-3' : 'grid-cols-2',
       )}
@@ -382,14 +385,14 @@ export function MafiaTable({
 
   const ask = me ? NIGHT_ASK[me.role] : null
   const movePanel = acting && (phase === 'night' || phase === 'vote') && (
-    <div className="noir-paper noir-paper-edge w-full rounded-sm px-4 py-4 sm:px-5">
+    <div className="noir-paper w-full rounded-[0.8rem] px-4 py-4 sm:px-5">
       {phase === 'night' && ask && (
         <>
-          <p className="font-type text-[0.74rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">
+          <p className="text-[0.88rem] text-[var(--noir-ink-6)]">
             {ROLE_TITLE[me.role]} · night {view.round}
           </p>
           <p className="font-deco text-[1.35rem] leading-tight text-[var(--noir-ink-1)]">{ask.title}</p>
-          <p className="font-type mt-1 text-[0.86rem] text-[var(--noir-ink-5)]">{ask.hint}</p>
+          <p className="mt-1 text-[0.95rem] text-[var(--noir-ink-5)]">{ask.hint}</p>
           <TargetGrid
             targets={nightTargets}
             chosen={me.pick}
@@ -403,9 +406,9 @@ export function MafiaTable({
       )}
       {phase === 'vote' && (
         <>
-          <p className="font-type text-[0.74rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">Day {view.round} · nominations</p>
+          <p className="text-[0.88rem] text-[var(--noir-ink-6)]">Day {view.round} · nominations</p>
           <p className="font-deco text-[1.35rem] leading-tight text-[var(--noir-ink-1)]">Who stands trial?</p>
-          <p className="font-type mt-1 text-[0.86rem] leading-snug text-[var(--noir-ink-5)]">
+          <p className="mt-1 text-[0.95rem] leading-snug text-[var(--noir-ink-5)]">
             The most-named goes on trial, if they beat “no one”. They get 25 seconds to defend themselves, then the town says guilty or innocent.
           </p>
           <div className="lg:hidden">
@@ -419,7 +422,7 @@ export function MafiaTable({
               onChoose={(id) => act('vote', { target: id })}
             />
           </div>
-          <p className="font-type mt-3 hidden text-[0.86rem] text-[var(--noir-ink-3)] lg:block">
+          <p className="mt-3 hidden text-[0.95rem] text-[var(--noir-ink-3)] lg:block">
             {typeof myVote === 'string'
               ? `You named ${firstName(seatById(myVote))}${pins(myVote).length > 1 ? `, with ${pins(myVote).length - 1} other${pins(myVote).length === 2 ? '' : 's'}` : ''}. Tap another photograph to change.`
               : 'Tap a photograph to name them.'}
@@ -486,7 +489,7 @@ export function MafiaTable({
             ? 'The vote closes when the clock runs out'
             : `You can change this until the vote closes · ${Object.keys(view.votes).length} of ${alive.length} have voted`,
         action: (
-          <BarButton on={myVote === null} tone="ink" onClick={() => act('vote', { target: null })}>
+          <BarButton on={myVote === null} tone="choice" onClick={() => act('vote', { target: null })}>
             No one
           </BarButton>
         ),
@@ -507,10 +510,10 @@ export function MafiaTable({
             : `You can change this until the clock runs out · ${view.judgement?.done ?? 0} of ${view.judgement?.of ?? 0} decided`,
         action: (
           <div className="flex gap-1.5">
-            <BarButton on={me.judged === true} tone="blood" onClick={() => act('judge', { guilty: true })}>
+            <BarButton on={me.judged === true} tone="guilty" onClick={() => act('judge', { guilty: true })}>
               Guilty
             </BarButton>
-            <BarButton on={me.judged === false} tone="green" onClick={() => act('judge', { guilty: false })}>
+            <BarButton on={me.judged === false} tone="choice" onClick={() => act('judge', { guilty: false })}>
               Innocent
             </BarButton>
           </div>
@@ -523,15 +526,15 @@ export function MafiaTable({
   /* The Inspector's telegram at dawn — and again, any time, in the dossier. */
   const file = me?.role === 'detective' && phase === 'dawn' ? me.files.find((f) => f.round === view.round) : undefined
   const telegram = file && (
-    <motion.div initial={{ y: 40, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 1.5 }} transition={{ delay: 1.2 }} className="noir-paper mx-auto mt-4 w-full max-w-[23rem] rounded-sm px-4 py-3">
-      <p className="font-type text-[0.72rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">Telegram · for the Inspector only</p>
-      <p className="font-type mt-1 text-[1rem] text-[var(--noir-ink-1)]">
+    <motion.div initial={{ y: 40, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 1.5 }} transition={{ delay: 1.2 }} className="noir-paper mx-auto mt-4 w-full max-w-[23rem] rounded-[0.8rem] px-4 py-3">
+      <p className="text-[0.88rem] text-[var(--noir-ink-6)]">Telegram · for the Inspector only</p>
+      <p className="mt-1 text-[1rem] text-[var(--noir-ink-1)]">
         FILE ON {firstName(seatById(file.target)).toUpperCase()} STOP {file.family ? 'WORKS FOR THE FAMILY' : 'NO FAMILY CONNECTION FOUND'} STOP
       </p>
       {!file.family && view.options.godfather && view.players.length >= 7 && (
-        <p className="font-type mt-1 text-[0.78rem] text-[var(--noir-ink-6)]">Remember: the Godfather can come back clean.</p>
+        <p className="mt-1 text-[0.88rem] text-[var(--noir-ink-6)]">Remember: the Godfather can come back clean.</p>
       )}
-      <p className="font-type mt-1 text-[0.74rem] text-[var(--noir-ink-6)]">Kept in your dossier.</p>
+      <p className="mt-1 text-[0.88rem] text-[var(--noir-ink-6)]">Kept in your dossier.</p>
     </motion.div>
   )
 
@@ -551,7 +554,7 @@ export function MafiaTable({
         <motion.div key="deal" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-4 py-4 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1">
           {me ? (
             <>
-              <p className="font-type text-[0.82rem] uppercase tracking-[0.3em] text-[var(--noir-brass)]">{presence === 'table' ? 'Hold your card to look. Tell no one.' : 'Your card. Tell no one.'}</p>
+              <p className="text-[0.95rem] text-[var(--noir-paper-dim)]">{presence === 'table' ? 'Hold your card to look. Tell no one.' : 'Your card. Tell no one.'}</p>
               <div className="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center">
                 <RoleCard
                   role={me.role}
@@ -588,7 +591,7 @@ export function MafiaTable({
           ) : (
             <div className="py-10 text-center">
               <p className="font-deco text-[1.8rem] text-[var(--noir-paper)]">The cards are dealt</p>
-              <p className="font-type mt-2 text-[0.9rem] text-[var(--noir-paper-dim)]">Everyone is looking at their own. Night falls soon.</p>
+              <p className="mt-2 text-[1rem] text-[var(--noir-paper-dim)]">Everyone is looking at their own. Night falls soon.</p>
             </div>
           )}
         </motion.div>
@@ -597,14 +600,14 @@ export function MafiaTable({
         <motion.div key="hush" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-4 py-12 text-center">
           {view.after === 'dawn' ? (
             <>
-              <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} className="size-24 rounded-full border-[6px] border-dashed border-[var(--noir-paper-dim)]/60" />
+              <Spinner aria-hidden className="size-24" />
               <p className="font-deco text-[1.7rem] text-[var(--noir-paper)]">Stop the presses…</p>
-              <p className="font-type text-[0.9rem] text-[var(--noir-paper-dim)]">The morning edition is being printed.</p>
+              <p className="text-[1rem] text-[var(--noir-paper-dim)]">The morning edition is being printed.</p>
             </>
           ) : (
             <>
               <p className="font-deco text-[1.7rem] text-[var(--noir-paper)]">The votes are counted…</p>
-              <p className="font-type text-[0.9rem] text-[var(--noir-paper-dim)]">Nobody moves.</p>
+              <p className="text-[1rem] text-[var(--noir-paper-dim)]">Nobody moves.</p>
             </>
           )}
         </motion.div>
@@ -616,7 +619,7 @@ export function MafiaTable({
             headline={view.narration?.headline ?? (victim ? `${firstName(victim).toUpperCase()} FOUND DEAD` : 'A NIGHT WITHOUT BLOOD')}
             fact={victim ? `${victim.name} is dead.` : view.dawn?.saved ? 'Nobody died — someone was saved.' : 'Nobody died.'}
             story={view.narration?.text ?? ''}
-            photo={victim ? <Portrait name={victim.name} character={character(victim.id)} className="aspect-[3/4] w-full rounded-sm" /> : undefined}
+            photo={victim ? <Portrait name={victim.name} character={character(victim.id)} className="aspect-[3/4] w-full rounded-[0.8rem]" /> : undefined}
           />
           {telegram}
         </motion.div>
@@ -626,7 +629,7 @@ export function MafiaTable({
           {view.verdict?.target && verdictSeat ? (
             view.verdict.hanged ? (
               <>
-                <p className="font-type text-[0.82rem] uppercase tracking-[0.3em] text-[var(--noir-brass)]">
+                <p className="text-[0.95rem] text-[var(--noir-paper-dim)]">
                   {firstName(verdictSeat)} is hanged · {view.verdict.guilty}–{view.verdict.innocent}
                 </p>
                 {view.verdict.role ? (
@@ -636,7 +639,7 @@ export function MafiaTable({
                       initial={{ scale: 2.4, opacity: 0 }}
                       animate={{ scale: 1, opacity: 0.9 }}
                       transition={{ delay: 0.7, type: 'spring', stiffness: 220, damping: 12 }}
-                      className="noir-stamp absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-[var(--noir-paper)]/80 px-3 py-1 text-[1.4rem] [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:text-[0.95rem]"
+                      className="noir-stamp absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[0.8rem] bg-[var(--noir-paper)]/80 px-3 py-1 text-[1.4rem] [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:text-[0.95rem]"
                       style={{ color: view.verdict.jester ? 'var(--noir-jester)' : isFamily(view.verdict.role) ? 'var(--noir-blood)' : 'var(--noir-town)' }}
                     >
                       {view.verdict.jester ? 'THE JESTER' : isFamily(view.verdict.role) ? 'FAMILY' : 'INNOCENT'}
@@ -648,9 +651,9 @@ export function MafiaTable({
               </>
             ) : (
               <>
-                <Portrait name={verdictSeat.name} character={character(verdictSeat.id)} className="aspect-[3/4] w-36 rounded-sm noir-frame [@media(max-height:520px)]:w-24" />
+                <Portrait name={verdictSeat.name} character={character(verdictSeat.id)} className="aspect-[3/4] w-36 rounded-[0.8rem] noir-frame [@media(max-height:520px)]:w-24" />
                 <p className="font-deco text-center text-[1.8rem] text-[var(--noir-paper)]">{firstName(verdictSeat)} walks free</p>
-                <p className="font-type text-[0.9rem] text-[var(--noir-paper-dim)]">
+                <p className="text-[1rem] text-[var(--noir-paper-dim)]">
                   {view.verdict.innocent}–{view.verdict.guilty} {view.verdict.innocent === view.verdict.guilty ? '· a tie goes to the accused' : 'for innocent'}
                 </p>
               </>
@@ -658,7 +661,7 @@ export function MafiaTable({
           ) : (
             <>
               <p className="font-deco text-center text-[1.8rem] text-[var(--noir-paper)]">No one stands trial today.</p>
-              <p className="font-type text-[0.9rem] text-[var(--noir-paper-dim)]">The town could not agree on a name.</p>
+              <p className="text-[1rem] text-[var(--noir-paper-dim)]">The town could not agree on a name.</p>
             </>
           )}
         </motion.div>
@@ -687,9 +690,9 @@ export function MafiaTable({
     />
   )
   const prediction = haunting && me && (
-    <div className="noir-paper rounded-sm px-4 py-3">
-      <p className="font-type text-[0.74rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">Call the ending</p>
-      <p className="font-type text-[0.86rem] text-[var(--noir-ink-3)]">Who wins? Revealed in the case file.</p>
+    <div className="noir-paper rounded-[0.8rem] px-4 py-3">
+      <p className="text-[0.88rem] text-[var(--noir-ink-6)]">Call the ending</p>
+      <p className="text-[0.95rem] text-[var(--noir-ink-3)]">Who wins? Revealed in the case file.</p>
       <Predict value={me.prediction} onPredict={(winner) => act('predict', { winner })} jester={view.options.jester} />
     </div>
   )
@@ -720,35 +723,31 @@ export function MafiaTable({
 
   return (
     <ArcContext.Provider value={arc}>
-      <div className="noir noir-room relative isolate flex h-full min-h-0 w-full flex-col overflow-clip" data-mood={mood} data-arc={arc.id}>
-        <div className="noir-grain" aria-hidden />
+      <div className="noir noir-room relative isolate flex h-full min-h-0 w-full flex-col overflow-clip pb-[calc(var(--tabs)+var(--song,0rem))]" data-mood={mood} data-arc={arc.id}>
         <div className="noir-rain" data-on={mood === 'night'} aria-hidden />
-        {mood === 'night' && <Skyline arc={arc.id} className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full text-[var(--noir-skyline)] opacity-90" />}
+        {/* The rooftops stand on the dock, and the dark goes on below them. */}
+        {mood === 'night' && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 text-[var(--noir-skyline)]"><Skyline arc={arc.id} className="block h-40 w-full" /><div className="-mt-px h-(--tabs) bg-[var(--noir-skyline)]" /></div>}
 
-        {/* The top bar: where we are, the clock, the switches. */}
-        <header className="relative z-20 flex shrink-0 items-center gap-2 px-3 pb-2 pt-2 sm:gap-3 sm:px-6 [@media(max-height:520px)]:py-1">
-          <div className="min-w-0 flex-1">
-            <p className="font-type truncate text-[0.74rem] uppercase tracking-[0.24em] text-[var(--noir-brass)] [@media(max-height:520px)]:text-[0.66rem]">
-              {phase === 'over' || view.round === 0 ? arc.label : `${mood === 'night' ? 'Night' : 'Day'} ${view.round}`}
-              {layout === 'square' && (full.me ? ' · town square' : ' · watching')}
-              {me && !me.alive && phase !== 'over' && ' · you are a ghost'}
-              {onCall && lockMic && (phase === 'night' ? ' · mics off till dawn' : !myself?.alive ? ' · ghosts keep quiet' : ' · mic off for the defence')}
+        {/* The top bar: the way out, where we are, the clock, the switches. */}
+        <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-2 px-4 py-2 sm:flex-nowrap sm:gap-x-3 sm:px-6 [@media(max-height:520px)]:py-1">
+          <BackToGames />
+          <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+            <p className="truncate font-semibold text-[var(--noir-paper-dim)] [@media(max-height:520px)]:text-[0.88rem]">
+              {phase === 'over' || view.round === 0 ? arc.heading : `${mood === 'night' ? 'Night' : 'Day'} ${view.round}`}
+              {layout === 'square' && (full.me ? ', town square' : ', watching')}
+              {me && !me.alive && phase !== 'over' && ', you are a ghost'}
+              {onCall && lockMic && (phase === 'night' ? ', mics off till dawn' : !myself?.alive ? ', ghosts keep quiet' : ', mic off for the defence')}
             </p>
-            <h2 className="font-deco truncate text-[1.15rem] leading-tight text-[var(--noir-paper)] min-[400px]:text-[1.3rem] sm:text-[1.9rem] [@media(max-height:520px)]:text-[1.2rem]">
+            <h2 className="font-deco truncate pb-0.5 text-[1.7rem] leading-none text-[var(--noir-paper)] sm:text-[2.3rem] [@media(max-height:520px)]:text-[1.4rem]">
               {phase === 'day' && view.round === 0 ? 'First alibis' : phase === 'hush' ? (view.after === 'dawn' ? 'Morning' : 'The count') : PHASE_TITLE[phase]}
             </h2>
           </div>
-          {clockTotal > 0 && left > 0 && phase !== 'prologue' && <Clock left={left} total={clockTotal} paused={view.paused !== null} onTick={total > 0 ? tick : undefined} />}
-          <div className="flex items-center gap-1.5">
+          {clockTotal > 0 && left > 0 && phase !== 'prologue' && <Clock left={left} paused={view.paused !== null} onTick={total > 0 ? tick : undefined} />}
+          <div className="ml-auto flex items-center gap-1.5">
             {me && phase !== 'over' && (
-              <button
-                type="button"
-                onClick={() => setSheet('dossier')}
-                className="font-type flex h-10 items-center gap-1.5 rounded-full border border-[var(--noir-brass)]/50 bg-black/40 px-3 text-[0.86rem] text-[var(--noir-paper)] outline-none hover:border-[var(--noir-brass)] focus-visible:ring-2 focus-visible:ring-[var(--noir-brass)]"
-              >
-                <FolderLock aria-hidden className="size-4 text-[var(--noir-brass)]" />
-                <span className="hidden sm:inline">My dossier</span>
-                <span className="sr-only sm:hidden">My dossier</span>
+              <button type="button" onClick={() => setSheet('dossier')} aria-label="My dossier" className="btn btn-small max-sm:w-11 max-sm:px-0">
+                <FolderLock aria-hidden className="size-4.5" />
+                <span className="max-sm:hidden">My dossier</span>
               </button>
             )}
             <IconButton label="The town's notebook" onClick={() => setSheet('notebook')} dot={view.ledger.length > 0}>
@@ -771,7 +770,7 @@ export function MafiaTable({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 top-12 z-40 w-64 rounded-md border border-[var(--noir-brass)]/40 bg-[var(--noir-panel)] p-1.5 shadow-[0_18px_40px_-10px_rgba(0,0,0,.9)]"
+                        className="absolute right-0 top-12 z-40 w-64 rounded-[1.1rem] bg-[var(--noir-panel)] p-1.5 ring-1 ring-line shadow-[0_18px_40px_-10px_rgba(0,0,0,.9)]"
                         role="menu"
                         onClick={() => setMenu(false)}
                       >
@@ -807,6 +806,7 @@ export function MafiaTable({
                 </AnimatePresence>
               </div>
             )}
+            <EndGame />
           </div>
         </header>
 
@@ -816,8 +816,8 @@ export function MafiaTable({
           had no way to tell, and no way in.
         */}
         {!full.me && phase !== 'over' && (
-          <div className="relative z-20 mx-3 mb-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-sm border border-[var(--noir-brass)]/50 bg-black/70 px-4 py-2.5 sm:mx-6">
-            <p className="font-type text-center text-[0.86rem] text-[var(--noir-paper)]">
+          <div className="relative z-20 mx-3 mb-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-[0.8rem] bg-[var(--noir-panel-hi)] px-4 py-2.5 sm:mx-6">
+            <p className="text-center text-[0.95rem] text-[var(--noir-paper)]">
               {full.joinable
                 ? 'You’re watching — you weren’t at the table when the cards were dealt. There’s still a seat.'
                 : 'You’re watching this game. You’ll be dealt into the next one.'}
@@ -827,7 +827,7 @@ export function MafiaTable({
         )}
 
         {view.paused !== null && (
-          <div className="font-type relative z-10 mx-auto mb-2 rounded-sm bg-black/70 px-4 py-1.5 text-center text-[0.86rem] text-[var(--noir-brass)]">
+          <div className="relative z-10 mx-auto mb-2 rounded-[0.8rem] bg-[var(--noir-panel-hi)] px-4 py-1.5 text-center text-[0.95rem] text-[var(--noir-brass)]">
             Game paused. Your choices and drafts are safe.
             {isHost && <button type="button" className="ml-3 min-h-10 underline" onClick={() => act('resume')}>Resume game</button>}
           </div>
@@ -835,7 +835,7 @@ export function MafiaTable({
 
         {/* The body. */}
         {/* Room inside the edges for the photographs' brass frames and their lift on hover — nothing gets sliced off. */}
-        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-2 sm:px-6" data-lenis-prevent>
+        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-2 sm:px-6 sm:pt-5" data-lenis-prevent>
           {/* The first time a part of the round comes up, it explains itself — above everything else. */}
           <AnimatePresence>
             {guide && !(phase === 'day' && view.round === 0) && (
@@ -848,13 +848,13 @@ export function MafiaTable({
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               {showCentre && centre}
               {me && !me.seen && (phase === 'night' || phase === 'day') && (
-                <div className="flex items-center justify-center gap-4 rounded-sm border border-[var(--noir-brass)]/40 p-3">
-                  <p className="font-type max-w-44 text-sm text-[var(--noir-paper)]">Your seat is ready. Turn your card before choosing.</p>
+                <div className="flex items-center justify-center gap-4 rounded-[0.8rem] border border-[var(--noir-brass)]/40 p-3">
+                  <p className="max-w-44 text-sm text-[var(--noir-paper)]">Your seat is ready. Turn your card before choosing.</p>
                   <RoleCard role={me.role} title={me.title} line={me.line} hold={presence === 'table'} disabled={view.paused !== null} onSeen={() => act('seen')} className="!w-24" />
                 </div>
               )}
               {trial && accused && layout !== 'square' && (
-                <p className="font-deco text-center text-[1.2rem] leading-tight text-[var(--noir-paper)] sm:text-[1.6rem]">
+                <p className="font-deco text-center text-[1.5rem] leading-tight text-[var(--noir-paper)] sm:text-[2.1rem]">
                   {phase === 'defence' ? `${firstName(accused)} makes their case` : `Guilty or innocent? ${view.judgement?.done ?? 0} of ${view.judgement?.of ?? 0} have decided`}
                 </p>
               )}
@@ -863,10 +863,10 @@ export function MafiaTable({
                   key={view.plea}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="noir-paper noir-paper-edge mx-auto w-full max-w-2xl rounded-sm px-4 py-3 sm:px-5"
+                  className="noir-paper mx-auto w-full max-w-2xl rounded-[0.8rem] px-4 py-3 sm:px-5"
                 >
-                  <p className="font-type text-[0.72rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">{firstName(accused)}’s defence</p>
-                  <p className="font-old mt-1 text-[1rem] italic leading-relaxed text-[var(--noir-ink-1)] sm:text-[1.1rem]">“{view.plea}”</p>
+                  <p className="text-[0.88rem] text-[var(--noir-ink-6)]">{firstName(accused)}’s defence</p>
+                  <p className="mt-1 text-[1rem] leading-relaxed text-[var(--noir-ink-1)] sm:text-[1.1rem]">“{view.plea}”</p>
                 </motion.blockquote>
               )}
               {showWall && seatWall}
@@ -877,7 +877,7 @@ export function MafiaTable({
               <aside className={cn('flex w-full flex-col gap-3 lg:sticky lg:top-0 lg:order-none lg:w-[22rem] lg:shrink-0', movePanel || talkFeed ? 'order-first' : 'order-last')}>
                 {movePanel}
                 {talkFeed}
-                {phase === 'day' && me?.hunch && <p className="font-type px-1 text-sm text-[var(--noir-paper-dim)]">Your private hunch from night {me.hunch.round}: {seatById(me.hunch.target)?.name}. Compare their story before voting.</p>}
+                {phase === 'day' && me?.hunch && <p className="px-1 text-sm text-[var(--noir-paper-dim)]">Your private hunch from night {me.hunch.round}: {seatById(me.hunch.target)?.name}. Compare their story before voting.</p>}
                 {prediction}
                 {chat}
               </aside>
@@ -887,24 +887,24 @@ export function MafiaTable({
 
         {/* The narrator, in subtitles. */}
         {phase !== 'over' && phase !== 'dawn' && phase !== 'prologue' && view.narration && (
-          <div className="relative z-10 shrink-0 bg-[linear-gradient(0deg,rgba(0,0,0,.85),transparent)] pb-2 pt-4 [@media(max-height:520px)]:pb-1 [@media(max-height:520px)]:pt-1.5">
+          <div className="relative z-10 shrink-0 bg-[linear-gradient(0deg,rgb(6_5_5/.85),transparent)] pb-2 pt-4 [@media(max-height:520px)]:pb-1 [@media(max-height:520px)]:pt-1.5">
             <Subtitles id={view.narration.id} text={view.narration.text} />
           </div>
         )}
 
         {error && (
-          <div role="alert" className="font-type relative z-20 mx-auto mb-2 rounded-sm bg-[var(--noir-blood)]/90 px-4 py-1.5 text-center text-[0.86rem] text-[var(--noir-on-accent)]">
+          <div role="alert" className="relative z-20 mx-auto mb-2 rounded-[0.8rem] bg-[var(--noir-blood)]/90 px-4 py-1.5 text-center text-[0.95rem] text-[var(--noir-on-accent)]">
             {error}
           </div>
         )}
 
         {/* Your current choice, always in reach of a thumb. */}
         {decision && layout !== 'square' && (
-          <div className="relative z-10 shrink-0 border-t border-[var(--noir-brass)]/30 bg-[var(--noir-panel-lo)]/95 px-3 py-2.5 sm:px-6 [@media(max-height:520px)]:py-1.5">
+          <div className="relative z-10 shrink-0 bg-[var(--noir-panel)] px-3 py-2.5 sm:px-6 [@media(max-height:520px)]:py-1.5">
             <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
               <div className="min-w-0 flex-1" aria-live="polite">
-                <p className="font-type truncate text-[1rem] text-[var(--noir-paper)]">{decision.line}</p>
-                <p className="font-type text-[0.78rem] leading-snug text-[var(--noir-paper-dim)] [@media(max-height:520px)]:hidden">{decision.hint}</p>
+                <p className="title title-s truncate pb-0.5">{decision.line}</p>
+                <p className="text-[0.88rem] leading-snug text-[var(--noir-paper-dim)] [@media(max-height:520px)]:hidden">{decision.hint}</p>
               </div>
               {decision.action && <div className="shrink-0">{decision.action}</div>}
             </div>
@@ -932,7 +932,7 @@ function IconButton({ label, onClick, children, dot, pressed, className }: { lab
       aria-label={label}
       aria-pressed={pressed}
       title={label}
-      className={cn('relative grid size-10 shrink-0 place-items-center rounded-full border border-[var(--noir-brass)]/40 bg-black/40 text-[var(--noir-paper)] outline-none transition-colors hover:border-[var(--noir-brass)] hover:text-[var(--noir-brass)] focus-visible:ring-2 focus-visible:ring-[var(--noir-brass)]', className)}
+      className={cn('btn btn-icon btn-quiet relative size-10 min-h-10', className)}
     >
       {children}
       {dot && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[var(--noir-blood-bright)]" />}
@@ -947,7 +947,7 @@ function MenuItem({ icon: Icon, onClick, children, disabled, className }: { icon
       role="menuitem"
       onClick={onClick}
       disabled={disabled}
-      className={cn('font-type flex min-h-11 w-full items-center gap-2.5 rounded-sm px-3 text-left text-[0.88rem] text-[var(--noir-paper)] outline-none hover:bg-white/5 focus-visible:bg-white/10 disabled:opacity-60', className)}
+      className={cn('flex min-h-11 w-full items-center gap-2.5 rounded-[0.8rem] px-3 text-left text-[0.95rem] text-[var(--noir-paper)] outline-none hover:bg-white/5 focus-visible:bg-white/10 disabled:opacity-60', className)}
     >
       <Icon aria-hidden className="size-4 shrink-0 text-[var(--noir-brass)]" />
       {children}
@@ -955,29 +955,12 @@ function MenuItem({ icon: Icon, onClick, children, disabled, className }: { icon
   )
 }
 
-/** Brass is the one obvious next step; the others are choices that fill in when they're yours. */
-function BarButton({ on, tone = 'brass', onClick, children }: { on?: boolean; tone?: 'brass' | 'blood' | 'green' | 'ink'; onClick: () => void; children: React.ReactNode }) {
-  const fill =
-    tone === 'blood'
-      ? 'bg-[var(--noir-blood)] border-[var(--noir-blood)] text-[var(--noir-on-accent)]'
-      : tone === 'green'
-        ? 'bg-[var(--noir-town)] border-[var(--noir-town)] text-[var(--noir-on-accent)]'
-        : tone === 'ink'
-          ? 'bg-[var(--noir-paper)] border-[var(--noir-paper)] text-[var(--noir-ink-1)]'
-          : 'bg-[var(--noir-brass)] border-[var(--noir-brass)] text-[var(--noir-ink-1)]'
+/** Red is the one obvious next step; the others are choices that fill in when they're yours. */
+function BarButton({ on, tone = 'main', onClick, children }: { on?: boolean; tone?: 'main' | 'guilty' | 'choice'; onClick: () => void; children: React.ReactNode }) {
   return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.95 }}
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn(
-        'font-type min-h-11 rounded-sm border px-4 text-[0.92rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white',
-        on ? cn(fill, 'ring-2 ring-[var(--noir-paper)]/70') : tone === 'brass' ? fill : 'border-[var(--noir-paper-dim)]/50 bg-transparent text-[var(--noir-paper)] hover:bg-white/5',
-      )}
-    >
+    <button type="button" onClick={onClick} aria-pressed={on} className={tone === 'main' ? cn('btn', !on && 'btn-main') : cn('choice min-h-12 px-5', tone === 'guilty' && 'aria-pressed:bg-hearts aria-pressed:text-bone')}>
       {children}
-    </motion.button>
+    </button>
   )
 }
 
@@ -999,7 +982,7 @@ function TargetGrid({
   note: (id: string) => string | null
   onChoose: (id: string) => void
 }) {
-  if (!targets.length) return <p className="font-type mt-3 text-[0.86rem] text-[var(--noir-ink-5)]">Nobody to choose from.</p>
+  if (!targets.length) return <p className="mt-3 text-[0.95rem] text-[var(--noir-ink-5)]">Nobody to choose from.</p>
   return (
     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 [@media(max-height:520px)]:grid-cols-5 [@media(max-height:520px)]:lg:grid-cols-4">
       {targets.map((t) => {
@@ -1012,14 +995,14 @@ function TargetGrid({
             onClick={() => onChoose(t.id)}
             aria-pressed={on}
             aria-label={`${verb} ${t.name}`}
-            className={cn('relative flex min-h-14 items-center gap-1 overflow-hidden rounded-sm border text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]', on ? (red ? 'border-[var(--noir-blood)] ring-2 ring-[var(--noir-blood)]' : 'border-[var(--noir-ink-2)] ring-2 ring-[var(--noir-ink-2)]') : 'border-[var(--noir-ink-2)]/30')}
+            className={cn('relative flex min-h-14 items-center gap-1 overflow-hidden rounded-[0.8rem] border text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]', on ? (red ? 'border-[var(--noir-blood)] ring-2 ring-[var(--noir-blood)]' : 'border-[var(--noir-ink-2)] ring-2 ring-[var(--noir-ink-2)]') : 'border-[var(--noir-ink-2)]/30')}
           >
             <Portrait name={t.name} character={character(t.id)} className="size-10 shrink-0" />
-            <span className="font-type min-w-0 flex-1 truncate bg-[var(--noir-paper)] px-1 py-1.5 text-[0.84rem] text-[var(--noir-ink-1)]">{callName(t.name)}</span>
-            {t.bot && <span className="font-type absolute right-1 top-1 rounded-sm bg-[var(--noir-brass)] px-1 text-[0.62rem] font-bold text-[var(--noir-ink-1)]">AI</span>}
-            {note(t.id) && <span className="font-type absolute left-1 top-1 rounded-sm bg-black/75 px-1.5 py-0.5 text-[0.7rem] text-[var(--noir-paper)]">{note(t.id)}</span>}
+            <span className="min-w-0 flex-1 truncate bg-[var(--noir-paper)] px-1 py-1.5 text-[0.95rem] text-[var(--noir-ink-1)]">{callName(t.name)}</span>
+            {t.bot && <span className="absolute right-1 top-1 rounded-[0.35rem] bg-[var(--noir-brass)] px-1 text-[0.8rem] font-bold text-[var(--noir-ink-1)]">AI</span>}
+            {note(t.id) && <span className="absolute left-1 top-1 rounded-[0.35rem] bg-black/75 px-1.5 py-0.5 text-[0.88rem] text-[var(--noir-paper)]">{note(t.id)}</span>}
             {on && (
-              <span className="noir-stamp absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-[var(--noir-paper)]/85 px-1.5 text-[0.8rem]" style={{ color: red ? 'var(--noir-blood)' : 'var(--noir-ink-1)' }}>
+              <span className="noir-stamp absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[0.35rem] bg-[var(--noir-paper)]/85 px-1.5 text-[0.95rem]" style={{ color: red ? 'var(--noir-blood)' : 'var(--noir-ink-1)' }}>
                 {verb.toUpperCase()}
               </span>
             )}
@@ -1051,21 +1034,21 @@ function TownSquare({ view }: { view: MafiaView }) {
               ? `Guilty or innocent? ${view.judgement?.done ?? 0} of ${view.judgement?.of ?? 0} have decided.`
               : ''
   return (
-    <div className="noir-paper noir-paper-edge mx-auto w-full max-w-3xl rounded-sm px-5 py-5 sm:px-7">
-      <p className="font-type text-[0.78rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">The town square · {alive.length} still standing</p>
+    <div className="noir-paper mx-auto w-full max-w-3xl rounded-[0.8rem] px-5 py-5 sm:px-7">
+      <p className="text-[0.88rem] text-[var(--noir-ink-6)]">The town square · {alive.length} still standing</p>
       <p className="font-deco mt-1 text-[1.6rem] leading-tight text-[var(--noir-ink-1)] sm:text-[2rem]">{status}</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {view.players.map((p) => (
           <li
             key={p.id}
             className={cn(
-              'font-type flex items-center justify-between gap-2 rounded-sm border border-[var(--noir-ink-2)]/20 px-2.5 py-2 text-[0.95rem]',
+              'flex items-center justify-between gap-2 rounded-[0.8rem] border border-[var(--noir-ink-2)]/20 px-2.5 py-2 text-[1rem]',
               !p.alive && 'opacity-60',
               p.id === view.accused && 'border-[var(--noir-blood)] bg-[var(--noir-blood)]/10',
             )}
           >
             <span className={cn('truncate', !p.alive && 'line-through')}>{callName(p.name)}</span>
-            <span className="shrink-0 text-[0.72rem] uppercase text-[var(--noir-ink-6)]">
+            <span className="shrink-0 text-[0.88rem] uppercase text-[var(--noir-ink-6)]">
               {view.phase === 'day' && view.ready.includes(p.id) ? 'ready' : p.role && !p.alive ? ROLE_TITLE[p.role] : ''}
             </span>
           </li>
@@ -1073,7 +1056,7 @@ function TownSquare({ view }: { view: MafiaView }) {
       </ul>
       {(view.phase === 'vote' || view.phase === 'defence' || view.phase === 'judgement') && tallies.length > 0 && (
         <div className="mt-4">
-          <p className="font-type text-[0.78rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">Named</p>
+          <p className="text-[0.88rem] text-[var(--noir-ink-6)]">Named</p>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
             {tallies.map(({ p, n }) => (
               <p key={p.id} className="font-deco text-[1.3rem] text-[var(--noir-blood)]">
@@ -1124,16 +1107,16 @@ function TableTalk({
           ? 'Listening — what you say reaches the AIs as text.'
           : 'The AIs hear you by day.'
   return (
-    <div className="rounded-sm border border-[var(--noir-brass)]/35 bg-[var(--noir-panel)]/90 px-3 py-3">
+    <div className="rounded-[0.8rem] bg-[var(--noir-panel)] px-3 py-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-type text-[0.74rem] uppercase tracking-[0.2em] text-[var(--noir-brass)]">Table talk</p>
+        <p className="text-[0.88rem] text-[var(--noir-paper-dim)]">Table talk</p>
         {withAIs && canHear && canSpeak && (
           <button
             type="button"
             onClick={hear.toggle}
             aria-pressed={hear.on}
             className={cn(
-              'font-type flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[0.78rem] outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-brass)]',
+              'flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[0.88rem] outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-brass)]',
               hear.on ? 'border-[var(--noir-blood-bright)]/60 bg-[var(--noir-blood)]/25 text-[var(--noir-paper)]' : 'border-[var(--noir-brass)]/40 text-[var(--noir-paper-dim)] hover:text-[var(--noir-paper)]',
             )}
           >
@@ -1144,16 +1127,16 @@ function TableTalk({
         )}
       </div>
       <div ref={list} className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1" data-lenis-prevent>
-        {lines.length === 0 && thinking.length === 0 && <p className="font-type text-[0.84rem] text-[var(--noir-paper-dim)]/80">{prompt}</p>}
+        {lines.length === 0 && thinking.length === 0 && <p className="text-[0.95rem] text-[var(--noir-paper-dim)]/80">{prompt}</p>}
         {lines.map((l) => (
-          <p key={`${l.by}-${l.at}`} className="font-type text-[0.88rem] leading-snug text-[var(--noir-paper)]">
+          <p key={`${l.by}-${l.at}`} className="text-[0.95rem] leading-snug text-[var(--noir-paper)]">
             <span className={l.bot ? 'text-[var(--noir-brass)]' : 'text-[var(--noir-moon)]'}>{l.who}</span>
             {l.kind === 'heard' && <Mic aria-label="said aloud" className="mx-1 inline size-3 text-[var(--noir-paper-dim)]" />}
             <span className="text-[var(--noir-paper-dim)]">: </span>
             {l.text}
           </p>
         ))}
-        {thinking.length > 0 && <p className="font-type text-[0.8rem] italic text-[var(--noir-paper-dim)]">{thinking.join(', ')} {thinking.length === 1 ? 'is' : 'are'} thinking…</p>}
+        {thinking.length > 0 && <p className="text-[0.95rem] text-[var(--noir-paper-dim)]">{thinking.join(', ')} {thinking.length === 1 ? 'is' : 'are'} thinking…</p>}
       </div>
       {canSpeak && (
         <form
@@ -1175,14 +1158,14 @@ function TableTalk({
             maxLength={240}
             placeholder="Say something to the table…"
             aria-label="Say something to the table"
-            className="font-type min-h-11 min-w-0 flex-1 rounded-sm border border-[var(--noir-brass)]/30 bg-black/40 px-2.5 text-[0.9rem] text-[var(--noir-paper)] outline-none placeholder:text-[var(--noir-paper-dim)]/50 focus:border-[var(--noir-brass)]"
+            className="field min-w-0 flex-1"
           />
-          <button type="submit" disabled={sending || !draft.trim()} aria-label="Say it" className="grid size-11 place-items-center rounded-sm bg-[var(--noir-brass)] text-[var(--noir-ink-1)] outline-none focus-visible:ring-2 focus-visible:ring-white">
+          <button type="submit" disabled={sending || !draft.trim()} aria-label="Say it" className="btn btn-main btn-icon">
             <Send className="size-4" />
           </button>
         </form>
       )}
-      <p className="font-type mt-1.5 text-[0.74rem] text-[var(--noir-paper-dim)]/80">{status}</p>
+      <p className="mt-1.5 text-[0.88rem] text-[var(--noir-paper-dim)]/80">{status}</p>
     </div>
   )
 }
@@ -1195,12 +1178,12 @@ function Whispers({ title, lines, onSend, ghost, draft, setDraft }: { draft: str
     list.current?.scrollTo({ top: list.current.scrollHeight })
   }, [lines.length])
   return (
-    <div className={cn('rounded-sm border px-3 py-3', ghost ? 'border-[var(--noir-moon)]/30 bg-[var(--noir-sky-1)]/80' : 'border-[var(--noir-blood)]/40 bg-[var(--noir-panel-lo)]/80')}>
-      <p className={cn('font-type text-[0.74rem] uppercase tracking-[0.2em]', ghost ? 'text-[var(--noir-moon)]' : 'text-[var(--noir-blood-bright)]')}>{title}</p>
+    <div className={cn('rounded-[0.8rem] border px-3 py-3', ghost ? 'border-[var(--noir-moon)]/30 bg-[var(--noir-sky-1)]/80' : 'border-[var(--noir-blood)]/40 bg-[var(--noir-panel-lo)]/80')}>
+      <p className={cn('text-[0.88rem]', ghost ? 'text-[var(--noir-moon)]' : 'text-[var(--noir-blood-bright)]')}>{title}</p>
       <div ref={list} className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1" data-lenis-prevent>
-        {lines.length === 0 && <p className="font-type text-[0.84rem] text-[var(--noir-paper-dim)]/80">{ghost ? 'Say what you saw. The living can’t hear you.' : 'Plan quietly. The town can’t see this.'}</p>}
+        {lines.length === 0 && <p className="text-[0.95rem] text-[var(--noir-paper-dim)]/80">{ghost ? 'Say what you saw. The living can’t hear you.' : 'Plan quietly. The town can’t see this.'}</p>}
         {lines.map((l) => (
-          <p key={`${l.by}-${l.at}`} className="font-type text-[0.88rem] leading-snug text-[var(--noir-paper)]">
+          <p key={`${l.by}-${l.at}`} className="text-[0.95rem] leading-snug text-[var(--noir-paper)]">
             <span className={ghost ? 'text-[var(--noir-moon)]' : 'text-[var(--noir-blood-bright)]'}>{l.who}:</span> {l.text}
           </p>
         ))}
@@ -1224,9 +1207,9 @@ function Whispers({ title, lines, onSend, ghost, draft, setDraft }: { draft: str
           maxLength={240}
           placeholder={ghost ? 'Whisper from beyond…' : 'Whisper to the Family…'}
           aria-label={ghost ? 'Message the other ghosts' : 'Message the Family'}
-          className="font-type min-h-11 min-w-0 flex-1 rounded-sm border border-[var(--noir-brass)]/30 bg-black/40 px-2.5 text-[0.9rem] text-[var(--noir-paper)] outline-none placeholder:text-[var(--noir-paper-dim)]/50 focus:border-[var(--noir-brass)]"
+          className="field min-w-0 flex-1"
         />
-        <button type="submit" disabled={sending || !draft.trim()} aria-label="Send" className="grid size-11 place-items-center rounded-sm bg-[var(--noir-brass)] text-[var(--noir-ink-1)] outline-none focus-visible:ring-2 focus-visible:ring-white">
+        <button type="submit" disabled={sending || !draft.trim()} aria-label="Send" className="btn btn-main btn-icon">
           <Send className="size-4" />
         </button>
       </form>

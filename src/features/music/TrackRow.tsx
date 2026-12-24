@@ -33,10 +33,10 @@ export function TrackRow({ track, index, note, playing, current, liked, playlist
   removeLabel?: string
 }) {
   return (
-    <div className={cn('group flex items-center gap-1 border-b border-line', current && 'bg-deep')}>
-      <button type="button" onClick={onPlay} aria-label={`${current && playing ? 'Pause' : 'Play'} ${track.title}`} className="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-1 text-left -outline-offset-2">
+    <div className={cn('group flex items-center gap-1 rounded-[0.9rem] pr-1.5 transition-colors hover:bg-deep', current && 'bg-deep')}>
+      <button type="button" onClick={onPlay} aria-label={`${current && playing ? 'Pause' : 'Play'} ${track.title}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-[0.9rem] py-2.5 pl-2.5 text-left -outline-offset-2">
         {index !== undefined && <span className="title w-7 shrink-0 text-center text-[1.3rem] tabular-nums">{index + 1}</span>}
-        <span className="relative grid size-13 shrink-0 place-items-center overflow-hidden border border-line bg-elevated">
+        <span className="relative grid size-13 shrink-0 place-items-center overflow-hidden rounded-[0.6rem] bg-elevated">
           {track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}
           <span className={cn('absolute inset-0 grid place-items-center bg-press text-bone opacity-0 transition-opacity', current ? 'opacity-85' : 'group-hover:opacity-85')}>{current && playing ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 translate-x-px fill-current" />}</span>
         </span>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { Check, X } from 'lucide-react'
 
-import { FaceOf } from '@/features/deck/Face'
 import { ClipPlayer, type ClipMedia, type ClipStatus } from '@/features/party/ClipPlayer'
+import { Answers, Question } from '@/features/party/Answers'
+import { Poster } from '@/features/play/Poster'
 import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'
 import { Floaters, Head, Reactions, Results, Scores, Seconds } from '@/features/party/Table'
@@ -86,8 +86,6 @@ const SONG_DIFFICULTIES: { id: SongDifficulty; label: string; hint: string }[] =
   { id: 'ramp', label: 'Gets harder', hint: 'Starts at 15 seconds, ends at 6' },
 ]
 
-/* The four answers, in four colours. Letters carry the meaning; colour is decoration. */
-const TILES = ['bg-hearts text-bone', 'bg-bone text-press', 'bg-candle text-press', 'bg-elevated text-bone']
 const CONFETTI = ['#d61a2c', '#f5eee1', '#f4b740', '#6d0f1a']
 const REACTIONS = ['🔥', '😂', '😱', '👏', '💀', '🤯', '❤️', '😭'] as const
 
@@ -223,11 +221,13 @@ export function QuizTable({
         if (playing) act('clip-failed', { round: view.round, ref, code })
       }} />}
 
-      <Head where={`${song ? 'Song' : 'Question'} ${view.round + 1} of ${view.rounds}`} share={(view.round + (revealed ? 1 : 0)) / view.rounds}>
-        <span className="flex items-center gap-4">
-          {view.phase === 'question' && <span className="hidden text-mist sm:inline">{view.answered.length} of {view.players.length} answered</span>}
-          <Seconds left={left} active={view.phase === 'question'} />
-        </span>
+      <Head
+        where={`${song ? 'Song' : 'Question'} ${view.round + 1} of ${view.rounds}`}
+        at={view.round + (revealed ? 1 : 0)}
+        of={view.rounds}
+        clock={<Seconds left={left} active={view.phase === 'question'} />}
+      >
+        {view.phase === 'question' && <span className="hidden text-mist sm:inline">{view.answered.length} of {view.players.length} answered</span>}
       </Head>
 
       <div className="sheet grid min-h-0 flex-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -235,69 +235,51 @@ export function QuizTable({
           <Floaters reactions={view.reactions ?? []} />
           <AnimatePresence mode="wait">
             {view.phase === 'ready' && !song ? (
-              <motion.div key={`next-${view.round}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="my-auto">
+              <motion.div key={`next-${view.round}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="@container my-auto flex w-full flex-col items-center text-center">
                 <p className="text-[1.2rem] text-mist">Next, a question about</p>
-                <p className="title title-xl mt-2">{item.tag}</p>
-                <p className="title mt-8 text-[4rem] tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</p>
+                <Poster as="p" text={item.tag} most={8} className="mt-3" />
+                <p key={Math.ceil(left / 1000)} className="title arrive mt-8 text-[5rem] tabular-nums text-signal-bright">{Math.max(1, Math.ceil(left / 1000))}</p>
               </motion.div>
             ) : (
               <motion.div key={`q-${view.round}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="my-auto">
                 {song ? <SongStage view={view} clip={clip} left={left} onUnlock={() => setUnlock((n) => n + 1)} onRetry={playing ? () => act('clip-retry', { round: view.round }) : undefined} /> : (
-                  <>
-                    <p className="text-mist">{item.tag}</p>
-                    <h2 className="title mt-2 text-[clamp(1.75rem,3.8vw,3.3rem)] leading-[1.06]">{item.prompt}</h2>
-                  </>
+                  <Question above={item.tag}>{item.prompt}</Question>
                 )}
                 {item.options.length > 0 && (
-                  <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                    {item.options.map((option, i) => (
-                      <Tile key={`${view.round}-${i}`} index={i} text={option} view={view} mine={mine?.option} locked={mine !== undefined || !playing || view.phase !== 'question'} onPick={() => act('answer', { option: i })} />
-                    ))}
-                  </div>
+                  <Answers
+                    hand={view.round}
+                    locked={mine !== undefined || !playing || view.phase !== 'question'}
+                    onPick={(option) => act('answer', { option })}
+                    answers={item.options.map((text, i) => {
+                      const [right, picked, out] = [item.answer === i, mine?.option === i, !!view.hidden?.includes(i)]
+                      return {
+                        text, picked, out,
+                        right: revealed ? right : undefined,
+                        pickers: revealed ? view.players.filter((p) => view.picks[p.id]?.option === i) : undefined,
+                        label: `${text}${revealed ? (right ? ', correct' : picked ? ', not this one' : '') : picked ? ', your answer' : ''}${out ? ', ruled out' : ''}`,
+                      }
+                    })}
+                  />
                 )}
                 {revealed && <Verdict view={view} playing={playing} gain={myGain ?? 0} skipped={mine?.option === -1} answered={mine !== undefined} streak={selfId ? (view.streaks[selfId] ?? 0) : 0} />}
-                {!revealed && mine && mine.option !== -1 && <p className="mt-5 text-mist">Your answer is in. Waiting for the others.</p>}
-                {song && view.phase === 'question' && !mine && playing && <p className="mt-5 hidden text-mist md:block">Press 1 to 4, or choose one.</p>}
-                {revealed && item.attribution && <p className="mt-4 text-[0.95rem] text-mist">Question from <a className="link" href={item.attribution.url} target="_blank" rel="noreferrer">{item.attribution.label}</a>, <a className="link" href={item.attribution.licenseUrl} target="_blank" rel="noreferrer">{item.attribution.license}</a></p>}
+                {!revealed && mine && mine.option !== -1 && <p className="mt-7 text-center text-mist">Your answer is in. Waiting for the others.</p>}
+                {song && view.phase === 'question' && !mine && playing && <p className="mt-7 hidden text-center text-mist md:block">Press 1 to 4, or choose one.</p>}
+                {revealed && item.attribution && <p className="mt-4 text-center text-[0.95rem] text-mist">Question from <a className="link" href={item.attribution.url} target="_blank" rel="noreferrer">{item.attribution.label}</a>, <a className="link" href={item.attribution.licenseUrl} target="_blank" rel="noreferrer">{item.attribution.license}</a></p>}
               </motion.div>
             )}
           </AnimatePresence>
-          {!playing && <button type="button" onClick={onJoin} className="btn btn-main mt-6 self-start">Join in</button>}
+          {!playing && <button type="button" onClick={onJoin} className="btn btn-main btn-big mt-6 self-center">Join in</button>}
           {error && <p role="alert" className="mt-4 font-medium text-signal-bright">{error}</p>}
           {playing && !song && <PowerUps view={view} act={act} answered={mine !== undefined} />}
           <details className="mt-5 border-t border-line pt-4 lg:hidden"><summary className="cursor-pointer font-semibold">Scores</summary><Scores players={view.players} scores={view.scores} gains={revealed ? view.gains : undefined} done={view.phase === 'question' ? view.answered : undefined} selfId={selfId} /></details>
         </div>
 
-        <aside data-lenis-prevent className="hidden min-h-0 flex-col justify-between gap-6 overflow-y-auto border-l border-line py-6 pl-7 lg:flex">
+        <aside data-lenis-prevent className="hidden min-h-0 flex-col justify-between gap-6 overflow-y-auto py-6 lg:flex">
           <Scores players={view.players} scores={view.scores} gains={revealed ? view.gains : undefined} done={view.phase === 'question' ? view.answered : undefined} selfId={selfId} />
           <Reactions emoji={REACTIONS} disabled={!playing} onReact={(emoji) => act('react', { emoji })} />
         </aside>
       </div>
     </div>
-  )
-}
-
-function Tile({ index, text, view, mine, locked, onPick }: { index: number; text: string; view: QuizView; mine: number | undefined; locked: boolean; onPick: () => void }) {
-  const revealed = view.phase === 'reveal'
-  const right = revealed && view.item?.answer === index
-  const picked = mine === index
-  const wrong = revealed && picked && !right
-  const ruledOut = (view.hidden ?? []).includes(index)
-  const pickers = revealed ? view.players.filter((p) => view.picks[p.id]?.option === index) : []
-  const live = !locked && !ruledOut
-  const dim = ruledOut || (revealed && !right) || (!revealed && mine !== undefined && !picked)
-  return (
-    <button
-      type="button"
-      disabled={!live}
-      onClick={onPick}
-      aria-label={`${'ABCD'[index]}: ${text}${right ? ', correct' : ''}${wrong ? ', not this one' : ''}${picked && !revealed ? ', your answer' : ''}${ruledOut ? ', ruled out' : ''}`}
-      className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] px-5 py-4 text-left transition-[opacity,transform] duration-200 enabled:hover:-translate-y-1 sm:min-h-28', TILES[index], dim && 'opacity-30', (picked || right) && 'outline-4 outline-offset-3 outline-chalk')}
-    >
-      <span aria-hidden className="title w-[1.1em] shrink-0 text-[2rem] opacity-75">{right ? <Check className="size-8" strokeWidth={3} /> : wrong ? <X className="size-8" strokeWidth={3} /> : 'ABCD'[index]}</span>
-      <span className={cn('min-w-0 flex-1 text-[clamp(1.05rem,1.7vw,1.35rem)] font-semibold leading-tight', ruledOut && 'line-through')}>{text}</span>
-      {pickers.length > 0 && <span className="flex -space-x-2">{pickers.slice(0, 4).map((p) => <FaceOf key={p.id} id={p.id} name={p.name} className="size-9" />)}</span>}
-    </button>
   )
 }
 
@@ -311,7 +293,7 @@ function Verdict({ view, playing, gain, skipped, answered, streak }: { view: Qui
   }, [])
   const title = gain > 0 ? `Right, plus ${gain}` : skipped ? 'Skipped' : answered ? 'Not that one' : 'Out of time'
   return (
-    <div ref={box} role="status" className="mt-7">
+    <div ref={box} role="status" className="mt-8 flex flex-col items-center text-center">
       {playing && <p className={cn('title title-m', gain > 0 && 'text-good')}>{title}{gain > 0 && streak >= 2 && <span className="text-chalk">. {streak} in a row</span>}</p>}
       {view.fact && <p className="mt-2 max-w-[60ch] text-[1.1rem] text-mist">{view.fact}</p>}
     </div>
@@ -322,7 +304,7 @@ function PowerUps({ view, act, answered }: { view: QuizView; act: Act; answered:
   const can = view.phase === 'question' && !answered
   const list: { kind: Power; label: string }[] = [{ kind: 'fifty', label: 'Remove two' }, { kind: 'time', label: '10 more seconds' }, { kind: 'skip', label: 'Skip it' }]
   return (
-    <div className="mt-6 flex shrink-0 flex-wrap items-center gap-2" role="group" aria-label="One use each">
+    <div className="mt-7 flex shrink-0 flex-wrap items-center justify-center gap-2" role="group" aria-label="One use each">
       {list.map(({ kind, label }) => {
         const has = (view.powers ?? []).includes(kind)
         return <button key={kind} type="button" disabled={!has || !can} onClick={() => act('power', { kind })} className={cn('btn btn-small', !has && 'line-through')}>{label}{!has && <span className="sr-only"> (used)</span>}</button>
@@ -347,7 +329,7 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
   else if (clip === 'blocked') below = <><p className="mt-3 max-w-[44ch] text-mist">Your browser wants you to say yes first.{view.phase === 'ready' ? ' The round hasn’t started.' : ''}</p><button type="button" onClick={onUnlock} className="btn btn-main mt-4">Turn the sound on</button></>
   else if (view.phase === 'question' && clip === 'error') below = <p role="status" className="mt-3 font-medium text-signal-bright">YouTube couldn’t play this clip.</p>
   return (
-    <div className="flex items-center gap-6 sm:gap-10">
+    <div className="flex items-center justify-center gap-6 sm:gap-10">
       <Disc spinning={(view.phase === 'question' || !!reveal) && clip === 'playing'} artwork={reveal?.artwork ?? null} count={counting ? Math.max(1, Math.ceil(left / 1000)) : null} />
       <div className="min-w-0"><h2 className="title title-l">{reveal ? reveal.title : heading}</h2>{below}</div>
     </div>
@@ -358,7 +340,7 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
 export function Disc({ spinning, artwork = null, count = null, className = 'size-[clamp(6.5rem,17vw,13rem)]' }: { spinning: boolean; artwork?: string | null; count?: number | null; className?: string }) {
   return (
     <div className={cn('relative shrink-0', className)} aria-hidden>
-      <div className="absolute inset-0 rounded-full border border-dusk" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a08 0 3px, #2b2721 3px 4px)', animation: 'music-spin 2.4s linear infinite', animationPlayState: spinning ? 'running' : 'paused' }}>
+      <div className="absolute inset-0 rounded-full border border-line" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a08 0 3px, #2b2721 3px 4px)', animation: 'music-spin 2.4s linear infinite', animationPlayState: spinning ? 'running' : 'paused' }}>
         <div className="absolute inset-[30%] overflow-hidden rounded-full bg-diamonds">
           {artwork ? <img src={artwork} alt="" className="size-full object-cover" /> : <span className="absolute left-1/2 top-[12%] h-[18%] w-[8%] -translate-x-1/2 rounded-full bg-press" />}
         </div>

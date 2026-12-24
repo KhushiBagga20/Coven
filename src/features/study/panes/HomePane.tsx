@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 
+import { Card } from '@/features/deck/Card'
+import { cn, type CSSVars } from '@/lib/utils'
 import * as studyApi from '@/features/study/api'
 import { Blank, Spinner, type PaneProps } from '@/features/study/panes/shared'
 
@@ -59,9 +61,16 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
   const next = suggestions.slice(0, weak.length >= 3 ? 3 : 5)
   return (
     <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto pb-12">
-      <ul className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4">
-        {figures.map(([tab, figure, label]) => (
-          <li key={tab}><button type="button" onClick={() => go(tab)} className="group w-full border-t border-line pt-3 text-left"><span className="title block text-[clamp(2.8rem,6vw,5rem)] tabular-nums group-hover:text-[var(--study-accent)]">{figure}</span><span className="mt-1 block text-mist">{label}</span></button></li>
+      <ul className="grid grid-cols-2 gap-3 pt-3 sm:gap-5 lg:grid-cols-4">
+        {figures.map(([tab, figure, label], i) => (
+          <li key={tab} className="arrive" style={{ '--i': i } as CSSVars}>
+            <button type="button" onClick={() => go(tab)} className="block h-full w-full rounded-[1.1rem] text-left outline-offset-4 transition-[translate] duration-300 ease-(--spring) hover:-translate-y-2">
+              <Card suit="clubs" rank={['A', '2', '3', '4'][i]!} className="h-full min-h-44 items-center justify-center px-5 py-12 text-center sm:min-h-56">
+                <span className="title text-[clamp(2.8rem,6vw,4.6rem)] tabular-nums">{figure}</span>
+                <span className="mt-2 text-bone/75">{label}</span>
+              </Card>
+            </button>
+          </li>
         ))}
       </ul>
 
@@ -86,8 +95,8 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
 
 function Row({ title, line, onClick }: { title: string; line: string; onClick: () => void }) {
   return (
-    <li className="border-b border-line">
-      <button type="button" onClick={onClick} className="group flex w-full items-center gap-4 py-3.5 text-left -outline-offset-2">
+    <li>
+      <button type="button" onClick={onClick} className="group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-4 rounded-[0.9rem] px-3 py-3 text-left -outline-offset-2 transition-colors hover:bg-deep">
         <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-mist">{line}</span></span>
         <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
       </button>
@@ -104,13 +113,15 @@ function FirstSteps({ go, canGenerate }: { go: (tab: string) => void; canGenerat
   ]
   return (
     <div data-lenis-prevent className="h-full overflow-y-auto pb-12">
-      <h2 className="title title-l max-w-[18ch]">Three things to get going</h2>
-      <ol className="mt-8 max-w-4xl border-t border-line">
+      <h2 className="title title-l pt-[clamp(0rem,3svh,2rem)] text-center">Three things to get going</h2>
+      <ol className="mx-auto mt-8 grid max-w-5xl gap-5 pt-2 md:grid-cols-3">
         {steps.map(([title, body, action, tab], i) => (
-          <li key={title} className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-line py-6">
-            <span aria-hidden className="title w-12 text-[3.4rem]">{i + 1}</span>
-            <span className="min-w-60 flex-1"><span className="title title-s block">{title}</span><span className="mt-1 block text-mist">{body}</span></span>
-            <button type="button" onClick={() => go(tab)} className="btn">{action}</button>
+          <li key={title} className="arrive" style={{ '--i': i * 2 } as CSSVars}>
+            <Card suit="clubs" rank={['A', '2', '3'][i]!} className={cn('h-full items-center justify-center px-8 py-14 text-center md:min-h-[min(25rem,50svh)]', i === 0 && 'md:-rotate-2', i === 2 && 'md:rotate-2')}>
+              <span className="title title-m">{title}</span>
+              <span className="mt-3 text-bone/75">{body}</span>
+              <button type="button" onClick={() => go(tab)} className={cn('btn mt-6', i === 0 && 'btn-main')}>{action}</button>
+            </Card>
           </li>
         ))}
       </ol>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
+import { Card } from '@/features/deck/Card'
+import { CardBack } from '@/features/deck/CourtCard'
 import { cn } from '@/lib/utils'
 import { Emblem } from './art'
 import { storyDate, useArc } from './arcs'
@@ -10,9 +12,10 @@ import { ROLE_TITLE, isFamily, type CaseEvent, type MafiaView, type Role, type W
 /* ── the role card ────────────────────────────────────────────────────── */
 
 /**
- * A playing card from a 1950s deck. Face down until you turn it — and at a
- * table, it only shows while you hold it, so the person beside you can't
- * read it over your shoulder.
+ * Your card, from the same deck as everybody's. Face down until you turn it,
+ * and at a table it only shows while you hold it, so the person beside you
+ * can't read it over your shoulder. Every role is printed on the same stock:
+ * a red card would give the Family away from across the room.
  */
 export function RoleCard({
   role,
@@ -35,7 +38,6 @@ export function RoleCard({
 }) {
   const [turned, setTurned] = useState(false)
   const shown = forced ?? turned
-  const arc = useArc()
   const red = isFamily(role)
   const reported = useRef(false)
   const pending = useRef(false)
@@ -78,15 +80,10 @@ export function RoleCard({
             animate={{ scaleX: 1 }}
             exit={{ scaleX: 0 }}
             transition={{ duration: 0.16, ease: 'easeIn' }}
-            className="absolute inset-0 grid place-items-center rounded-xl border border-[var(--noir-brass)]/60 bg-[repeating-linear-gradient(45deg,var(--noir-card-1)_0_10px,var(--noir-card-2)_10px_20px)] noir-frame"
+            className="absolute inset-0"
           >
-            <div className="grid size-[84%] place-items-center rounded-lg border-2 border-double border-[var(--noir-brass)]/80 bg-[var(--noir-card-3)]/60">
-              <div className="text-center">
-                <p className="font-deco text-[clamp(1rem,11cqw,1.6rem)] text-[var(--noir-brass)]">{arc.card[0]}</p>
-                <p className="font-type mt-1 text-[0.7rem] uppercase tracking-[0.4em] text-[var(--noir-paper-dim)]">{arc.card[1]}</p>
-                <p className="font-type mt-[8cqw] text-[0.72rem] text-[var(--noir-paper-dim)]/80">{hold ? 'hold to look' : 'tap to turn'}</p>
-              </div>
-            </div>
+            <span className="lift"><CardBack /></span>
+            <span className="absolute inset-x-0 bottom-[11%] mx-auto w-fit rounded-[0.5rem] bg-[var(--noir-paper)] px-[0.7em] py-[0.25em] text-[clamp(0.72rem,6.5cqw,1rem)] font-semibold text-[var(--noir-ink-1)]">{hold ? 'Hold to look' : 'Turn it over'}</span>
           </motion.div>
         ) : (
           <motion.div
@@ -95,19 +92,13 @@ export function RoleCard({
             animate={{ scaleX: 1 }}
             exit={{ scaleX: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="absolute inset-0 flex flex-col items-center justify-between rounded-xl px-[8cqw] py-[6cqw] noir-paper noir-paper-edge"
+            className="absolute inset-0"
           >
-            <div className="flex w-full justify-between font-deco text-[clamp(0.75rem,6.5cqw,1rem)]" style={{ color: red ? 'var(--noir-blood)' : 'var(--noir-ink-2)' }}>
-              <span>{ROLE_TITLE[role][0]}</span>
-              <span>{ROLE_TITLE[role][0]}</span>
-            </div>
-            <Emblem role={role} className={cn('min-h-0 w-[62%] shrink', line && 'w-[50%]', red ? 'text-[var(--noir-blood)]' : 'text-[var(--noir-ink-2)]')} />
-            <div className="text-center">
-              <p className="font-deco text-[clamp(0.85rem,9.5cqw,1.5rem)] leading-tight" style={{ color: red ? 'var(--noir-blood)' : 'var(--noir-ink-2)' }}>
-                {title}
-              </p>
-              {line && <p className="font-type mt-[3cqw] text-[clamp(0.58rem,5.2cqw,0.8rem)] leading-snug text-[var(--noir-ink-3)]">{line}</p>}
-            </div>
+            <Card suit={red ? 'hearts' : 'spades'} rank={ROLE_TITLE[role][0]!} className="h-full items-center justify-center gap-[4cqw] rounded-[7cqw] px-[9cqw] py-[12cqw] [&_.card-corner]:left-[5cqw] [&_.card-corner]:top-[5cqw] [&_.card-corner]:text-[max(0.85rem,11cqw)] [&_.card-corner+.card-corner]:inset-[auto_5cqw_5cqw_auto] [&_.card-corner_svg]:size-[max(0.6rem,7cqw)]">
+              <Emblem role={role} className={cn('min-h-0 w-[58%] shrink', line && 'w-[46%]', red ? 'text-[var(--noir-blood)]' : 'text-[var(--noir-ink-1)]')} />
+              <span className="font-deco text-center text-[clamp(0.9rem,12cqw,2rem)] leading-none" style={{ color: red ? 'var(--noir-blood)' : 'var(--noir-ink-1)' }}>{title}</span>
+              {line && <span className="text-center text-[clamp(0.62rem,5.6cqw,0.95rem)] font-medium leading-snug text-[var(--noir-ink-3)]">{line}</span>}
+            </Card>
           </motion.div>
         )}
       </AnimatePresence>
@@ -126,20 +117,20 @@ export function Newspaper({ round, headline, fact, story, photo }: { round: numb
       animate={{ rotate: -2, scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ type: 'spring', stiffness: 150, damping: 17 }}
-      className="noir-paper noir-paper-edge mx-auto w-[calc(100%-0.5rem)] max-w-[34rem] rounded-sm px-5 py-4 sm:px-7 sm:py-6"
+      className="noir-paper mx-auto w-[calc(100%-0.5rem)] max-w-[34rem] rounded-[0.8rem] px-5 py-4 sm:px-7 sm:py-6"
     >
-      <header className="border-b-[3px] border-double border-[var(--noir-ink-2)] pb-2 text-center">
-        <p className="font-old text-[2rem] font-black leading-none tracking-tight text-[var(--noir-ink-1)] sm:text-[2.6rem]">{arc.paper}</p>
-        <div className="font-type mt-2 flex justify-between text-[0.7rem] uppercase tracking-wider text-[var(--noir-ink-4)]">
+      <header className="border-b-[3px] border-[var(--noir-ink-2)] pb-2 text-center">
+        <p className="text-[2rem] font-[900] [font-stretch:72%] leading-none tracking-tight text-[var(--noir-ink-1)] sm:text-[2.6rem]">{arc.paper}</p>
+        <div className="mt-2 flex justify-between text-[0.88rem] text-[var(--noir-ink-4)]">
           <span>{storyDate(arc, round)}</span>
           <span>{arc.price}</span>
         </div>
       </header>
-      <h2 className="font-old mt-3 text-center text-[1.55rem] font-black uppercase leading-[1.05] text-[var(--noir-ink-1)] sm:text-[2rem]">{headline}</h2>
-      {fact && <p className="font-type mt-2 text-center text-[1rem] text-[var(--noir-blood)]">{fact}</p>}
+      <h2 className="mt-3 text-center text-[1.55rem] font-[900] [font-stretch:72%] uppercase leading-[1.05] text-[var(--noir-ink-1)] sm:text-[2rem]">{headline}</h2>
+      {fact && <p className="mt-2 text-center text-[1rem] text-[var(--noir-blood)]">{fact}</p>}
       <div className="mt-3 flex gap-4">
         {photo && <div className="hidden w-28 shrink-0 sm:block">{photo}</div>}
-        <p className="font-old text-[1rem] italic leading-relaxed text-[var(--noir-ink-2)] first-letter:float-left first-letter:mr-1.5 first-letter:font-deco first-letter:text-[2.6rem] first-letter:leading-[0.8]">
+        <p className="text-[1rem] leading-relaxed text-[var(--noir-ink-2)]">
           {story}
         </p>
       </div>
@@ -149,10 +140,9 @@ export function Newspaper({ round, headline, fact, story, photo }: { round: numb
 
 /* ── the clock ────────────────────────────────────────────────────────── */
 
-/** A brass clock face that empties as the time runs out; the last ten seconds tick. */
-export function Clock({ left, total, paused, onTick }: { left: number; total: number; paused: boolean; onTick?: () => void }) {
+/** The time left, the size it is in every other game. The last ten seconds tick. */
+export function Clock({ left, paused, onTick }: { left: number; paused: boolean; onTick?: () => void }) {
   const seconds = Math.ceil(left / 1000)
-  const share = total > 0 ? Math.min(1, Math.max(0, left / total)) : 0
   const last = useRef(seconds)
   useEffect(() => {
     if (seconds !== last.current && seconds <= 10 && seconds > 0 && !paused) onTick?.()
@@ -160,16 +150,9 @@ export function Clock({ left, total, paused, onTick }: { left: number; total: nu
   }, [seconds, paused, onTick])
   const label = seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : `${seconds}`
   return (
-    <div className="relative grid size-14 shrink-0 place-items-center rounded-full noir-brass shadow-[0_6px_18px_-6px_rgba(0,0,0,.8)] sm:size-16 [@media(max-height:520px)]:size-11" role="timer" aria-label={paused ? 'Paused' : `${seconds} seconds left`}>
-      <div
-        className="absolute inset-[3px] rounded-full"
-        style={{ background: `conic-gradient(${seconds <= 10 ? 'var(--noir-blood)' : 'var(--noir-panel-hi)'} ${share * 360}deg, var(--noir-panel-lo) 0deg)` }}
-      />
-      <div className="absolute inset-[7px] rounded-full bg-[var(--noir-paper)] shadow-[inset_0_2px_6px_rgba(0,0,0,.45)]" />
-      <span className={cn('font-deco relative text-[0.95rem] tracking-normal text-[var(--noir-ink-1)] sm:text-[1.15rem] [@media(max-height:520px)]:text-[0.78rem]', seconds <= 10 && !paused && 'text-[var(--noir-blood)]')}>
-        {paused ? '❚❚' : label}
-      </span>
-    </div>
+    <span key={seconds <= 10 ? seconds : 'steady'} role="timer" aria-label={paused ? 'Paused' : `${seconds} seconds left`} className={cn('font-deco shrink-0 text-[1.9rem] leading-none tabular-nums sm:text-[2.6rem]', seconds <= 10 && !paused && 'hop text-[var(--noir-blood-bright)]', paused && 'opacity-40')}>
+      {paused ? 'Paused' : label}
+    </span>
   )
 }
 
@@ -192,7 +175,7 @@ export function Subtitles({ id, text }: { id: string | null; text: string | null
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="font-old mx-auto max-w-3xl px-4 text-center text-[0.95rem] italic leading-snug text-[var(--noir-paper)] [text-shadow:0_2px_12px_rgba(0,0,0,.9)] sm:text-[1.15rem] sm:leading-relaxed [@media(max-height:520px)]:text-[0.85rem] [@media(max-height:520px)]:leading-snug"
+          className="mx-auto max-w-3xl px-4 text-center text-[1rem] leading-snug text-[var(--noir-paper)] [text-shadow:0_2px_12px_rgba(0,0,0,.9)] sm:text-[1.15rem] sm:leading-relaxed [@media(max-height:520px)]:text-[0.85rem] [@media(max-height:520px)]:leading-snug"
           aria-live="polite"
         >
           {text.slice(0, shown)}
@@ -272,14 +255,14 @@ export function CaseFile({
   const myBluff = selfId ? view.bluff?.[selfId] : undefined
 
   return (
-    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="noir-paper noir-paper-edge relative mx-auto w-full max-w-[46rem] rounded-sm px-5 pb-6 pt-5 sm:px-8">
-      <div className="absolute -top-3 left-6 rounded-t-md bg-[var(--noir-paper-dim)] px-4 py-1 font-type text-[0.74rem] uppercase tracking-[0.22em] text-[var(--noir-ink-4)]">{arc.caseFile}</div>
+    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="noir-paper relative mx-auto w-full max-w-[46rem] rounded-[0.8rem] px-5 pb-6 pt-5 sm:px-8">
+      <div className="absolute -top-3 left-6 rounded-[0.5rem] bg-[var(--noir-blood)] px-4 py-1 text-[0.95rem] font-semibold text-[var(--noir-on-accent)]">{arc.caseFile}</div>
       <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
         <div>
           <p className="font-deco text-[1.6rem] leading-tight text-[var(--noir-ink-1)] sm:text-[2.2rem]">The {view.round === 1 ? 'one-night' : `${view.round}-night`} affair</p>
-          <p className="font-type mt-1 text-[0.92rem] text-[var(--noir-ink-3)]">{verdictLine}</p>
+          <p className="mt-1 text-[1rem] text-[var(--noir-ink-3)]">{verdictLine}</p>
         </div>
-        <span className="noir-stamp shrink-0 rounded-sm px-3 py-1.5 text-[1rem] sm:text-[1.2rem]" style={{ color: v.color }}>
+        <span className="noir-stamp shrink-0 rounded-[0.8rem] px-3 py-1.5 text-[1rem] sm:text-[1.2rem]" style={{ color: v.color }}>
           {v.stamp}
         </span>
       </div>
@@ -287,9 +270,9 @@ export function CaseFile({
       <Heading>The cast</Heading>
       <ul className="mt-2 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3">
         {view.players.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-2 rounded-sm border border-[var(--noir-ink-2)]/20 bg-white/30 px-2.5 py-1.5">
-            <span className={cn('font-type truncate text-[0.88rem]', !p.alive && 'line-through decoration-[var(--noir-ink-2)]/50')}>{callName(p.name)}</span>
-            <span className="font-type shrink-0 text-[0.7rem] uppercase tracking-wider" style={{ color: isFamily(p.role) ? 'var(--noir-blood)' : 'var(--noir-ink-4)' }}>
+          <li key={p.id} className="flex items-center justify-between gap-2 rounded-[0.8rem] border border-[var(--noir-ink-2)]/20 bg-black/5 px-2.5 py-1.5">
+            <span className={cn('truncate text-[0.95rem]', !p.alive && 'line-through decoration-[var(--noir-ink-2)]/50')}>{callName(p.name)}</span>
+            <span className="shrink-0 text-[0.88rem]" style={{ color: isFamily(p.role) ? 'var(--noir-blood)' : 'var(--noir-ink-4)' }}>
               {p.role ? ROLE_TITLE[p.role] : '—'}
             </span>
           </li>
@@ -301,7 +284,7 @@ export function CaseFile({
         {[...rounds.entries()].map(([round, events]) => (
           <li key={round} className="flex gap-3">
             <span className="font-deco w-8 shrink-0 text-[1.1rem] text-[var(--noir-ink-6)]">{round}</span>
-            <p className="font-type text-[0.88rem] leading-relaxed text-[var(--noir-ink-2)]">
+            <p className="text-[0.95rem] leading-relaxed text-[var(--noir-ink-2)]">
               {events
                 .map((e) =>
                   e.kind === 'kill'
@@ -327,7 +310,7 @@ export function CaseFile({
       {(swings.length > 0 || saves.length > 0 || firstRight || fickle) && (
         <>
           <Heading>Turning points</Heading>
-          <ul className="font-type mt-2 space-y-1 text-[0.88rem] leading-relaxed text-[var(--noir-ink-2)]">
+          <ul className="mt-2 space-y-1 text-[0.95rem] leading-relaxed text-[var(--noir-ink-2)]">
             {swings.map(({ d, guilty, innocent }) => (
               <li key={`swing-${d.round}`}>
                 · Day {d.round}: {name(d.accused)} {d.outcome === 'hanged' ? `hanged by a single vote (${guilty}–${innocent})` : guilty === innocent ? `walked free on a tie (${guilty}–${innocent})` : `walked free by a single vote (${innocent}–${guilty})`}
@@ -370,7 +353,7 @@ export function CaseFile({
       <Heading>Best bluff · the table votes</Heading>
       {bluffLeader && (
         <p className="font-deco mt-1 text-[1.25rem] text-[var(--noir-ink-1)]">
-          {name(bluffLeader[0])} <span className="font-type text-[0.86rem] text-[var(--noir-ink-5)]">· {bluffLeader[1]} vote{bluffLeader[1] === 1 ? '' : 's'}</span>
+          {name(bluffLeader[0])} <span className="text-[0.95rem] text-[var(--noir-ink-5)]">· {bluffLeader[1]} vote{bluffLeader[1] === 1 ? '' : 's'}</span>
         </p>
       )}
       {playing ? (
@@ -384,7 +367,7 @@ export function CaseFile({
                 onClick={() => onBluff(p.id)}
                 aria-pressed={myBluff === p.id}
                 className={cn(
-                  'font-type min-h-10 rounded-sm border px-3 text-[0.86rem] outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]',
+                  'min-h-10 rounded-[0.8rem] border px-3 text-[0.95rem] outline-none focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]',
                   myBluff === p.id ? 'border-[var(--noir-ink-2)] bg-[var(--noir-ink-2)] text-[var(--noir-paper)]' : 'border-[var(--noir-ink-2)]/30 text-[var(--noir-ink-2)] hover:bg-black/5',
                 )}
               >
@@ -394,15 +377,15 @@ export function CaseFile({
             ))}
         </div>
       ) : (
-        !bluffLeader && <p className="font-type mt-1 text-[0.86rem] text-[var(--noir-ink-5)]">The players are voting.</p>
+        !bluffLeader && <p className="mt-1 text-[0.95rem] text-[var(--noir-ink-5)]">The players are voting.</p>
       )}
 
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onLeave} className="font-type min-h-11 rounded-sm border border-[var(--noir-ink-2)]/40 px-4 text-[0.9rem] text-[var(--noir-ink-2)] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]">
+        <button type="button" onClick={onLeave} className="btn">
           Back to games
         </button>
         {isHost && (
-          <button type="button" onClick={onPlayAgain} className="font-type min-h-11 rounded-sm bg-[var(--noir-blood)] px-5 text-[0.95rem] font-semibold tracking-wide text-[var(--noir-on-accent)] shadow-[0_6px_18px_-6px_rgba(120,20,15,.8)] outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-[var(--noir-ink-2)]">
+          <button type="button" onClick={onPlayAgain} className="btn btn-main">
             Deal again
           </button>
         )}
@@ -412,15 +395,15 @@ export function CaseFile({
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h3 className="font-type mt-5 text-[0.76rem] uppercase tracking-[0.22em] text-[var(--noir-ink-6)]">{children}</h3>
+  return <h3 className="mt-5 text-[0.88rem] text-[var(--noir-ink-6)]">{children}</h3>
 }
 
 function Honour({ title, who, note }: { title: string; who: string; note: string }) {
   return (
-    <div className="rounded-sm border border-[var(--noir-ink-2)]/25 bg-white/25 px-3 py-2">
-      <p className="font-type text-[0.72rem] uppercase tracking-[0.18em] text-[var(--noir-ink-6)]">{title}</p>
+    <div className="rounded-[0.8rem] border border-[var(--noir-ink-2)]/25 bg-black/5 px-3 py-2">
+      <p className="text-[0.88rem] text-[var(--noir-ink-6)]">{title}</p>
       <p className="font-deco text-[1.15rem] text-[var(--noir-ink-1)]">{who}</p>
-      <p className="font-type text-[0.78rem] text-[var(--noir-ink-4)]">{note}</p>
+      <p className="text-[0.88rem] text-[var(--noir-ink-4)]">{note}</p>
     </div>
   )
 }

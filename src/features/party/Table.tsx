@@ -1,34 +1,46 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-import { FaceOf } from '@/features/deck/Face'
+import { CardOf, FaceOf } from '@/features/deck/Face'
 import { BackToGames, EndGame } from '@/features/party/chrome'
+import { ripple } from '@/features/play/Board'
+import { Poster } from '@/features/play/Poster'
+import { Tilt } from '@/features/play/Tilt'
+import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /** What every game table shares: where we are, the clock, the scores, the end. */
 
 type Person = { id: string; name: string }
 
-/** The line across the top: which round, what's happening, how long is left. */
-export function Head({ where, share, children }: { where: ReactNode; /** How far through, 0 to 1. */ share?: number; children?: ReactNode }) {
+/**
+ * The line across the top of every game: the way out, which round, what's
+ * happening, how long is left, and the way to end it.
+ */
+export function Head({ where, at, of, children, clock }: { where: ReactNode; /** Rounds finished, of how many. */ at?: number; of?: number; children?: ReactNode; clock?: ReactNode }) {
   return (
-    <div className="shrink-0">
-      <div className="sheet flex min-h-16 items-center gap-3 py-2 sm:gap-5">
+    <div className="sheet grid min-h-18 max-w-none shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] md:gap-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <BackToGames />
-        <p className="shrink-0 font-semibold tabular-nums">{where}</p>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-4">{children}</div>
-        <EndGame />
+        <div className="min-w-0"><p className="truncate font-semibold tabular-nums">{where}</p>{!!of && of > 1 && <Trail at={at ?? 0} of={of} />}</div>
       </div>
-      <div aria-hidden className="h-[1.5px] bg-line">{share !== undefined && <div className="h-full origin-left bg-chalk transition-transform duration-500" style={{ transform: `scaleX(${share})` }} />}</div>
+      <div className="min-w-0 text-center">{children}</div>
+      <div className="flex items-center justify-end gap-3 sm:gap-5">{clock}<EndGame /></div>
     </div>
   )
+}
+
+/** How far through, as squares crossed on the board. */
+function Trail({ at, of }: { at: number; of: number }) {
+  if (of > 20) return <span aria-hidden className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-[2px] bg-line"><span className="block h-full origin-left bg-hearts transition-transform duration-500" style={{ transform: `scaleX(${at / of})` }} /></span>
+  return <span aria-hidden className="mt-1.5 flex max-sm:hidden">{Array.from({ length: of }, (_, i) => <span key={i} className={cn('size-2 transition-colors duration-500', i < at ? 'bg-hearts' : i % 2 ? 'bg-elevated' : 'bg-line')} />)}</span>
 }
 
 /** Seconds left, as a number you can read from across the room. Red for the last five. */
 export function Seconds({ left, active = true, className }: { left: number; active?: boolean; className?: string }) {
   const seconds = Math.ceil(left / 1000)
   return (
-    <span role="timer" aria-label={active ? `${seconds} seconds left` : 'Waiting'} className={cn('title min-w-[2ch] text-right text-[2.4rem] tabular-nums', active && seconds <= 5 && 'text-signal-bright', !active && 'opacity-25', className)}>{active ? seconds : '0'}</span>
+    <span role="timer" aria-label={active ? `${seconds} seconds left` : 'Waiting'} className={cn('title min-w-[2ch] text-right text-[2.6rem] tabular-nums transition-colors', active && seconds <= 5 && 'text-signal-bright', !active && 'opacity-25', className)}>{active ? seconds : '0'}</span>
   )
 }
 
@@ -39,9 +51,9 @@ export function Scores({ players, scores, selfId, gains, done, note, className }
     <ol className={className} aria-label="Scores">
       {ranked.map((person) => (
         <motion.li layout="position" key={person.id} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="flex items-center gap-3 border-b border-line py-2.5">
-          <span className="relative"><FaceOf id={person.id} className="size-10" />{done?.includes(person.id) && <span aria-label="has answered" className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-void bg-emerald-500" />}</span>
+          <span className="relative"><FaceOf id={person.id} className="size-10" />{done?.includes(person.id) && <span aria-label="has answered" className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-void bg-chalk" />}</span>
           <span className="min-w-0 flex-1"><span className={cn('block truncate', person.id === selfId && 'font-semibold')}>{person.id === selfId ? 'You' : person.name}</span>{note?.(person.id)}</span>
-          {!!gains?.[person.id] && <span className="font-semibold text-emerald-500">+{gains[person.id]}</span>}
+          {!!gains?.[person.id] && <span className="font-semibold text-good">+{gains[person.id]}</span>}
           <span className="title text-[1.45rem] tabular-nums">{scores[person.id] ?? 0}</span>
         </motion.li>
       ))}
@@ -49,21 +61,36 @@ export function Scores({ players, scores, selfId, gains, done, note, className }
   )
 }
 
-/** The end: who won, in type as large as it deserves, then everybody else. */
+/**
+ * The end. Everybody's card goes back on the table in the order they finished,
+ * and whoever won is standing up.
+ */
 export function Results({ title, line, players, scores, selfId, winner, note, children, onAgain, onLeave }: { title: string; line?: ReactNode; players: Person[]; scores?: Record<string, number>; selfId?: string; winner?: string | null; note?: (id: string) => ReactNode; children?: ReactNode; onAgain?: () => void; onLeave: () => void }) {
+  const ranked = [...players].sort((a, b) => Number(b.id === winner) - Number(a.id === winner) || (scores?.[b.id] ?? 0) - (scores?.[a.id] ?? 0))
+  const width = players.length > 6 ? 'w-[clamp(4.6rem,10cqw,7rem)]' : 'w-[clamp(5.6rem,14cqw,min(11rem,20svh))]'
+  useEffect(() => { if (winner) ripple(window.innerWidth / 2, window.innerHeight * 0.55, 12) }, [winner])
   return (
-    <div data-lenis-prevent className="h-full overflow-y-auto">
-      <div className="sheet grid min-h-full max-w-6xl content-center gap-x-16 gap-y-10 py-10 md:grid-cols-2">
-        <div className="flex flex-col items-start justify-center">
-          {winner && <FaceOf id={winner} className="mb-7 size-28 sm:size-40" />}
-          <h2 className="title title-xl">{title}</h2>
-          {line && <p className="mt-5 max-w-[40ch] text-[1.15rem] text-mist">{line}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            {onAgain && <button type="button" onClick={onAgain} className="btn btn-main">Play again</button>}
-            <button type="button" onClick={onLeave} className="btn">Back to the games</button>
-          </div>
+    <div data-lenis-prevent className="fade-end h-full overflow-y-auto">
+      <div className="sheet @container flex min-h-full max-w-none flex-col items-center justify-center gap-9 py-10 text-center">
+        <header className="w-full"><Poster as="h2" text={title} most={8} />{line && <p className="mx-auto mt-4 max-w-[46ch] text-[1.12rem] text-mist">{line}</p>}</header>
+        <ol aria-label="How everybody did" className="flex flex-wrap items-end justify-center gap-x-4 gap-y-7 pt-5 sm:gap-x-6">
+          {ranked.map((person, i) => {
+            const won = person.id === winner
+            return (
+              <motion.li key={person.id} className={width} initial={{ opacity: 0, y: 160, rotate: 20 }} animate={{ opacity: 1, y: won ? -18 : 0, rotate: won ? 0 : (i - (ranked.length - 1) / 2) * 1.8, scale: won ? 1.08 : 1 }} transition={{ ...SPRING.card, delay: 0.12 + i * 0.09 }}>
+                <Tilt><span className={cn('lift', !won && winner && 'brightness-75')}><CardOf id={person.id} /></span></Tilt>
+                <p className="title title-s mt-3.5 truncate">{person.id === selfId ? 'You' : person.name}</p>
+                {scores && <p className="title text-[1.7rem] tabular-nums">{scores[person.id] ?? 0}</p>}
+                {note?.(person.id)}
+              </motion.li>
+            )
+          })}
+        </ol>
+        <div className="flex flex-wrap justify-center gap-3">
+          {onAgain && <button type="button" onClick={onAgain} className="btn btn-main btn-big">Play again</button>}
+          <button type="button" onClick={onLeave} className={cn('btn btn-big', !onAgain && 'btn-main')}>Back to the games</button>
         </div>
-        <div className="self-center">{scores && <Scores players={players} scores={scores} selfId={selfId} note={note} className="rule" />}{children}</div>
+        {children}
       </div>
     </div>
   )
@@ -91,7 +118,7 @@ export function Floaters({ reactions }: { reactions: { id: number; by: string; e
         {flying.map((f) => (
           <motion.span key={f.id} className="absolute bottom-4 flex flex-col items-center gap-1" style={{ left: `${f.x}%` }} initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 1, 0], y: -240 }} transition={{ duration: 2.3, ease: 'easeOut' }} onAnimationComplete={() => setFlying((all) => all.filter((x) => x.id !== f.id))}>
             <span className="text-[2rem] leading-none">{f.emoji}</span>
-            <span className="rounded-full bg-chalk px-2 text-[0.85rem] font-semibold text-void">{f.by}</span>
+            <span className="rounded-[0.4rem] bg-chalk px-2 text-[0.85rem] font-semibold text-void">{f.by}</span>
           </motion.span>
         ))}
       </AnimatePresence>

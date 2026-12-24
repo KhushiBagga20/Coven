@@ -9,10 +9,9 @@ import { useLibrary } from '@/features/music/useLibrary'
 import { useLyrics } from '@/features/music/useLyrics'
 
 /**
- * Listen: the deck on the left, the crate on the right.
- *
- * What's playing and what could be are the same screen. The words, when a
- * song has them, take the crate's place, so the record never moves.
+ * Listen. With nothing on there's one thing to do, find a song, so that's the
+ * whole screen. Once something's playing the record comes out on the left and
+ * the songs move over; the words, when there are any, take the songs' place.
  */
 export function MusicStage({ insetRight = 0, selfId }: { insetRight?: number; selfId?: string }) {
   const { roomId, snapshot, connected, send } = useMusic()
@@ -36,8 +35,8 @@ export function MusicStage({ insetRight = 0, selfId }: { insetRight?: number; se
     <div className="stage" style={{ paddingRight: `${insetRight}rem` }}>
       {!connected && <p role="status" className="shrink-0 bg-chalk px-4 py-2 text-center font-semibold text-void">Reconnecting</p>}
       <div className="flex min-h-0 flex-1 flex-col max-[899px]:overflow-y-auto min-[900px]:flex-row" data-lenis-prevent>
-        <Deck liked={asTrack ? library.isLiked(asTrack) : false} onToggleLike={toggleLike} words={words} hasWords={!!available} onWords={() => setWords((on) => !on)} selfId={selfId} />
-        {words ? <LyricsPanel lyrics={lyrics} loading={loading} onSeek={(seconds) => send('music:control', { action: 'seek', position: seconds })} /> : <Crate key={roomId} library={library} />}
+        {track && <Deck liked={asTrack ? library.isLiked(asTrack) : false} onToggleLike={toggleLike} words={words} hasWords={!!available} onWords={() => setWords((on) => !on)} selfId={selfId} />}
+        {track && words ? <LyricsPanel lyrics={lyrics} loading={loading} onSeek={(seconds) => send('music:control', { action: 'seek', position: seconds })} /> : <Crate key={roomId} library={library} alone={!track} />}
       </div>
     </div>
   )

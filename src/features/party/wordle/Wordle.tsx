@@ -183,16 +183,19 @@ export function WordleTable({
     const won = top && (view.scores[top.id] ?? 0) > 0
     return (
       <Results title={won ? (top.id === selfId ? 'You win' : `${top.name} wins`) : 'Tough words'} winner={won ? top.id : null} players={view.players} scores={view.scores} selfId={selfId} onAgain={onRematch} onLeave={onLeaveTable}>
-        <div className="wd mt-7 space-y-1.5">{view.history.map((h) => <Tiles key={h.word} word={h.word} size="sm" />)}</div>
+        <div className="wd space-y-1.5">{view.history.map((h) => <Tiles key={h.word} word={h.word} size="sm" />)}</div>
       </Results>
     )
   }
 
   return (
     <div className="wd flex h-full flex-col">
-      <Head where={`Word ${view.round + 1} of ${view.rounds}`} share={(view.round + (reveal ? 1 : 0)) / view.rounds}>
-        <span role="timer" aria-label={reveal ? 'Round over' : `${Math.ceil(left / 1000)} seconds left`} className={cn('title text-[2.2rem] tabular-nums', !reveal && left <= 20000 && 'text-signal-bright', reveal && 'opacity-25')}>{reveal ? '0:00' : clock}</span>
-      </Head>
+      <Head
+        where={`Word ${view.round + 1} of ${view.rounds}`}
+        at={view.round + (reveal ? 1 : 0)}
+        of={view.rounds}
+        clock={<span role="timer" aria-label={reveal ? 'Round over' : `${Math.ceil(left / 1000)} seconds left`} className={cn('title text-[2.2rem] tabular-nums', !reveal && left <= 20000 && 'text-signal-bright', reveal && 'opacity-25')}>{reveal ? '0:00' : clock}</span>}
+      />
       <div className="sheet grid min-h-0 flex-1 gap-x-12 overflow-y-auto max-lg:content-start lg:grid-cols-[minmax(0,1fr)_17rem]" data-lenis-prevent>
         <div className="relative flex flex-col items-center justify-center gap-5 py-4 max-lg:order-2">
           {reveal ? <RoundResult view={view} selfId={selfId} left={left} /> : (
@@ -224,7 +227,7 @@ export function WordleTable({
                   )
                 })}
               </div>
-              {toast && <p role="alert" className="absolute top-3 z-10 rounded-full bg-chalk px-5 py-2 font-semibold text-void">{toast}</p>}
+              {toast && <p role="alert" className="absolute top-3 z-10 rounded-[0.75rem] bg-chalk px-5 py-2 font-semibold text-void">{toast}</p>}
               {!playing ? <p className="flex items-center gap-4">You’re watching this one.<button type="button" className="btn btn-main" onClick={onJoin}>Join in</button></p> : done ? <p className="max-w-[34ch] text-center text-mist" role="status">That was your last try. Whoever finds it first takes the round.</p> : (
         <div className="wd-keys" aria-label="Keyboard">
                   {KEYS.map((row, r) => (
@@ -255,7 +258,7 @@ export function WordleTable({
           )}
           {error && !toast && <p role="alert" className="font-medium text-signal-bright">{error}</p>}
         </div>
-        <aside className="border-line py-3 max-lg:border-b lg:border-l lg:py-6 lg:pl-7">
+        <aside className="border-line py-3 max-lg:border-b lg:py-6">
           <ul className="flex gap-6 overflow-x-auto lg:flex-col lg:gap-0 lg:overflow-visible" aria-label="Players">
             {[...view.players.filter((p) => p.id === selfId), ...others].map((p) => {
               const b = view.boards[p.id]

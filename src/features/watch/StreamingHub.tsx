@@ -3,6 +3,9 @@ import { ArrowUpRight, Search, X } from 'lucide-react'
 
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner } from '@/components/mobius/Spinner'
+import { PictureCard, rankOf } from '@/features/deck/Card'
+import { OnNow } from '@/features/play/OnNow'
+import { apiUrl } from '@/lib/config'
 import { StreamingSetup } from './StreamingSetup'
 import {
   catalogPage, discoverPage, netMirrorTitleUrl, openStreamingTitle, PROVIDERS, streamingDetails, streamingResume, streamKey,
@@ -25,12 +28,9 @@ const about = (item: StreamTitle) => [item.kind === 'series' ? 'Series' : 'Film'
 
 function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: StreamTitle) => void }) {
   return (
-    <button type="button" className="group block w-full min-w-0 rounded-[0.9rem] text-left outline-offset-4" onClick={() => onChoose(item)}>
-      <span className="relative flex aspect-[2/3] items-end overflow-hidden rounded-[0.9rem] border border-line bg-elevated p-3">
-        <span className="title title-s">{item.title}</span>
-        {item.poster && <img src={item.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.hidden = true }} />}
-      </span>
-      <strong className="mt-2 block truncate font-semibold" title={item.title}>{item.title}</strong>
+    <button type="button" className="group block w-full min-w-0 rounded-[1rem] text-left outline-offset-4" onClick={() => onChoose(item)}>
+      <PictureCard src={item.poster} suit="hearts" rank={rankOf(item.title)} className="aspect-[2/3]" fallback={<span className="title title-s line-clamp-5 px-3 text-center">{item.title}</span>} />
+      <strong className="title title-s mt-3 block truncate pb-0.5" title={item.title}>{item.title}</strong>
       <span className="block truncate text-[0.95rem] text-mist">{item.offers.map((offer) => PROVIDERS[offer.provider].name).join(', ')}</span>
     </button>
   )
@@ -40,14 +40,14 @@ function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: Str
 function Shelf({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section aria-label={label} className="mt-10">
-      <h3 className="title title-m mb-4">{label}</h3>
-      <div className="-mx-1 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:thin]" tabIndex={0}>{children}</div>
+      <h3 className="title title-m mb-2 text-center">{label}</h3>
+      <div className="mx-auto flex w-fit max-w-full snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-3 [scrollbar-width:thin]" tabIndex={0}>{children}</div>
     </section>
   )
 }
 
 function Titles({ items, onChoose }: { items: StreamTitle[]; onChoose: (item: StreamTitle) => void }) {
-  return <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-7">{items.map((item) => <TitleCard key={item.id} item={item} onChoose={onChoose} />)}</div>
+  return <div className="grid justify-center grid-cols-[repeat(auto-fill,minmax(9.5rem,12rem))] gap-x-4 gap-y-7">{items.map((item) => <TitleCard key={item.id} item={item} onChoose={onChoose} />)}</div>
 }
 
 function Resume({ label, items, busy, installed, onResume }: { label: string; items: Checkpoint[]; busy: boolean; installed: boolean; onResume: (item: Checkpoint) => void }) {
@@ -55,13 +55,13 @@ function Resume({ label, items, busy, installed, onResume }: { label: string; it
   return (
     <Shelf label={label}>
       {items.map((item) => {
-        const look = 'flex w-72 shrink-0 snap-start items-center gap-3 rounded-[0.9rem] border border-line p-2 text-left hover:border-chalk'
+        const look = 'group flex w-76 shrink-0 snap-start items-center gap-4 rounded-[1.1rem] bg-deep p-3 text-left transition-colors hover:bg-elevated'
         const content = <>
-          <span className="relative h-18 w-13 shrink-0 overflow-hidden rounded-[0.5rem] bg-elevated">{item.thumbnail && <img src={item.thumbnail} alt="" className="size-full object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}</span>
+          <PictureCard src={item.thumbnail} suit="hearts" rank={rankOf(item.title)} className="aspect-[2/3] w-18 shrink-0" />
           <span className="min-w-0 flex-1 pr-1">
             <strong className="block truncate font-semibold" title={item.title}>{item.title}</strong>
             <span className="block truncate text-[0.95rem] text-mist">From {formatTime(item.position)}, {PROVIDERS[providerOf(item.mediaKey)].name}</span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-spades" style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-hearts" style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
           </span>
         </>
         return installed
@@ -77,8 +77,10 @@ function Resume({ label, items, busy, installed, onResume }: { label: string; it
  * tab; the extension keeps the tabs in step. So this is a list to choose from
  * and a way in, never a player.
  */
-export function StreamingHub({ roomId, current, ready, visible }: {
+export function StreamingHub({ roomId, current, ready, visible, children }: {
   roomId: string; current: WatchItem | null; ready: boolean; visible: boolean
+  /** The other way to watch apart, which sits beside this one's. */
+  children?: ReactNode
 }) {
   const [page, setPage] = useState<CatalogPage | null>(null)
   const [discover, setDiscover] = useState<DiscoverPage | null>(null)
@@ -222,6 +224,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
   const roomProvider = roomKey ? providerOf(roomKey) : null
   const roomOpenUrl = current && roomKey && roomProvider === 'net77' && netMirrorInstalled
     ? netMirrorTitleUrl(roomKey.slice('net77:'.length), current.title) : current?.ref
+  const roomCard = { line: 'The room is watching', title: current?.title, card: <PictureCard src={current?.thumbnail && apiUrl(current.thumbnail)} suit="hearts" rank={rankOf(current?.title ?? '')} className="aspect-video w-32 sm:w-44" /> }
   const chosenOffers = selected?.offers.filter(offer => filter === 'all' || offer.provider === filter) ?? []
   const seasons = [...new Set((details?.episodes ?? []).filter(episode => episode.offers.some(offer => filter === 'all' || offer.provider === filter)).map(episode => episode.season))]
   const selectedSeason = seasons.includes(season) ? season : seasons[0]
@@ -241,38 +244,40 @@ export function StreamingHub({ roomId, current, ready, visible }: {
   }
 
   return (
-    <div className="mt-7">
-      <form className="flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(input.trim()) }}>
-        <input type="search" className="field min-h-14 text-[1.1rem]" aria-label="Find a film or series" placeholder="Find a film or series" maxLength={100} value={input} onChange={(event) => {
+    <div className="mt-4">
+      {/* Without a list there is nothing to search or sort, so nothing here pretends otherwise. */}
+      {page?.source !== 'unconfigured' && <>
+      <form className="mx-auto flex max-w-3xl gap-2" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(input.trim()) }}>
+        <input type="search" className="field min-h-14 px-5 text-[1.1rem]" aria-label="Find a film or series" placeholder="Find a film or series" maxLength={100} value={input} onChange={(event) => {
           setInput(event.target.value)
           if (!event.target.value) setQuery('')
         }} />
         <button type="submit" className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0" disabled={!input.trim()}><Search aria-hidden className="size-5" /><span className="max-sm:sr-only">Search</span></button>
       </form>
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Service">
+      <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2">
+        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Service">
           {(['all', ...SERVICES] as const).map((id) => <button key={id} type="button" className="choice" aria-pressed={id === filter} onClick={() => setFilter(id)}>{id === 'all' ? 'Both services' : PROVIDERS[id].name}</button>)}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Kind">
+        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Kind">
           {KINDS.map(([id, label]) => <button key={id} type="button" className="choice" aria-pressed={id === kind} onClick={() => setKind(id)}>{label}</button>)}
         </div>
       </div>
+      </>}
 
       {roomProvider && current && roomOpenUrl && (
-        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-hearts p-5 text-bone">
-          <span className="min-w-0 flex-1"><span className="block">The room is watching</span><strong className="title title-m block truncate pb-1">{current.title}</strong></span>
+        <div className="mt-8">
           {(roomProvider === 'net77' ? netMirrorInstalled : installed)
-            ? <button type="button" className="btn [--key:var(--color-bone)] text-press" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join them</button>
-            : <a className="btn [--key:var(--color-bone)] text-press" href={roomOpenUrl} target="_blank" rel="noopener noreferrer">Open on {PROVIDERS[roomProvider].name} <ArrowUpRight aria-hidden className="size-4.5" /></a>}
+            ? <OnNow {...roomCard} action="Join them" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })} />
+            : <OnNow {...roomCard} action={`Open ${PROVIDERS[roomProvider].name}`} href={roomOpenUrl} />}
         </div>
       )}
 
-      {!selected && launchError && <p className="mt-5 font-medium text-signal-bright" role="alert">{launchError}</p>}
-      {sourceMessage && <p className="mt-5 text-mist" role="status">{sourceMessage}</p>}
+      {!selected && launchError && <p className="mt-5 text-center font-medium text-signal-bright" role="alert">{launchError}</p>}
+      {sourceMessage && <p className="mx-auto mt-6 max-w-[56ch] text-center text-mist" role="status">{sourceMessage}</p>}
 
       {query ? (
         <section aria-label="Search results" className="mt-10">
-          <div className="mb-5 flex items-baseline justify-between gap-4"><h3 className="title title-m">“{query}”</h3><button type="button" className="link" onClick={() => { setInput(''); setQuery('') }}>Clear</button></div>
+          <div className="mb-5 flex items-baseline justify-center gap-4"><h3 className="title title-m">“{query}”</h3><button type="button" className="link" onClick={() => { setInput(''); setQuery('') }}>Clear</button></div>
           {!results && !searchError ? <CovenLoader line="Asking around" />
             : searchError ? <p className="font-medium text-signal-bright" role="alert">That search didn’t go through. <button type="button" className="link" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p>
             : visibleResults.length ? <Titles items={visibleResults} onChoose={choose} />
@@ -289,22 +294,25 @@ export function StreamingHub({ roomId, current, ready, visible }: {
           {!page && !browseError && <CovenLoader line="Seeing what’s on" className="py-12" />}
           {browseError && <p className="mt-8 font-medium text-signal-bright" role="alert">We couldn’t see what’s on. <button type="button" className="link" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p>}
           {shelves.map((shelf) => <Shelf key={shelf.id} label={shelf.label}>{shelf.titles.map((item) => <div key={item.id} className="w-38 shrink-0 snap-start sm:w-42"><TitleCard item={item} onChoose={choose} /></div>)}</Shelf>)}
-          {browse.length > 0 && <section aria-label="Everything" className="mt-10"><h3 className="title title-m mb-5">{discovering ? 'And everything else' : 'Popular just now'}</h3><Titles items={browse} onChoose={choose} /></section>}
+          {browse.length > 0 && <section aria-label="Everything" className="mt-10"><h3 className="title title-m mb-5 text-center">{discovering ? 'And everything else' : 'Popular just now'}</h3><Titles items={browse} onChoose={choose} /></section>}
           {page && page.titles.length > 0 && browse.length === 0 && <p className="mt-8 text-mist">Nothing like that on this list.</p>}
           {moreNotice && <p className="mt-5 text-mist" role="status">{moreNotice}</p>}
           {page?.next && <button type="button" className="btn mt-8" disabled={more} onClick={() => void loadMore()}>{more && <Spinner aria-hidden className="size-5" />}More</button>}
         </>
       )}
 
-      <section aria-labelledby="direct" className="hair mt-12 pt-8">
-        <h3 id="direct" className="title title-m">Or start from the service</h3>
+      <div className="mt-10 grid items-start gap-5 lg:grid-cols-2">
+      <section aria-labelledby="direct" className="panel p-6 sm:p-8">
+        <h3 id="direct" className="title title-m">Start from the service</h3>
         <p className="mt-2 max-w-[56ch] text-mist">Open it, play something, then choose “Start the room on this” in the panel the extension adds. Everybody needs their own subscription.</p>
         <div className="mt-5 flex flex-wrap gap-2">{OPEN.map((service) => <a key={service.name} className="btn btn-small" href={service.url} target="_blank" rel="noopener noreferrer">{service.name} <ArrowUpRight aria-hidden className="size-4.5" /></a>)}</div>
         <StreamingSetup />
         {(page?.titles.length || results?.titles.length) ? <p className="mt-6 text-[0.95rem] text-mist">Listings from <a className="link" href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener noreferrer">Movie of the Night</a>, some pictures from <a className="link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.</p> : null}
       </section>
+      {children}
+      </div>
 
-      <dialog ref={dialog} className="m-auto max-h-[min(50rem,calc(100%-2rem))] w-[min(44rem,calc(100%-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[1.25rem] border border-line bg-void p-0 text-chalk backdrop:bg-press/60" aria-labelledby="stream-title" data-lenis-prevent onCancel={(event) => {
+      <dialog ref={dialog} className="m-auto max-h-[min(50rem,calc(100%-2rem))] w-[min(44rem,calc(100%-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[1.25rem] bg-deep p-0 text-chalk shadow-[0_0_0_1px_var(--color-line)] backdrop:bg-press/75" aria-labelledby="stream-title" data-lenis-prevent onCancel={(event) => {
         event.preventDefault()
         setSelected(null)
       }}>

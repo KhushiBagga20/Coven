@@ -43,8 +43,8 @@ export function ExternalBeacon({
   const counting = playing && now < 3
 
   return (
-    <div data-lenis-prevent className="absolute inset-0 flex overflow-auto bg-hearts p-6 text-bone sm:p-12">
-      <div className="my-auto">
+    <div data-lenis-prevent className="absolute inset-0 flex overflow-auto bg-hearts p-6 text-center text-bone sm:p-12">
+      <div className="m-auto flex flex-col items-center">
         <p className="title tabular-nums text-[clamp(4.5rem,17vw,13rem)] leading-[0.9]" aria-live={counting ? 'assertive' : undefined}>{counting ? Math.max(1, Math.ceil(3 - now)) : formatTime(Math.max(0, now))}</p>
         <p className="mt-5 max-w-[44ch] text-[1.15rem]">{playing ? 'This is where everyone is. Match it in your own player.' : 'Open it in your own tab, then press play here and everyone counts in together.'}</p>
         {link && <a href={link} target="_blank" rel="noreferrer noopener" className="btn mt-7 [--key:var(--color-bone)] text-press">Open it <ExternalLink aria-hidden className="size-4.5" /></a>}

@@ -1,19 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
-
-import { GAMES, gameById, type Game, type GameId } from '@/components/coven/games'
-import { CardText } from '@/features/club/SpaceTile'
+import { GAMES, type Game, type GameId } from '@/components/coven/games'
 import { CourtCard } from '@/features/deck/CourtCard'
-import { cn, type CSSVars } from '@/lib/utils'
+import { HandScreen } from '@/features/play/HandScreen'
 
-/**
- * The shelf, inside a space.
- *
- * It knows how many of you there are, so it starts with what you can play
- * right now and puts the rest underneath with what they need.
- */
 export type { GameId }
 
+/**
+ * The shelf, inside a space. The same hand as the Games page, except it knows
+ * how many of you there are: what you can play now comes first, and a game
+ * that's already going is the card that's up when you sit down.
+ */
 export function GamePicker({ live, liveLabel, liveBy, members, onPick }: {
   live: string | null
   liveLabel: string | null
@@ -23,65 +18,26 @@ export function GamePicker({ live, liveLabel, liveBy, members, onPick }: {
 }) {
   const people = members.length
   const now = GAMES.filter((game) => game.lo <= people && game.hi >= people)
-  const later = GAMES.filter((game) => !now.includes(game))
-  const [held, setHeld] = useState<GameId | null>(null)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
-  const on = gameById(live)
-
-  /* Run a finger along the cards, slowing down, and open the one it stops at. */
-  const choose = () => {
-    let at = 0
-    let last: GameId | null = null
-    for (let k = 0; k < 12; k += 1) {
-      const options = now.length > 1 ? now.filter((game) => game.id !== last) : now
-      const next = options[Math.floor(Math.random() * options.length)]!.id
-      last = next
-      timers.current.push(window.setTimeout(() => setHeld(next), at))
-      at += 70 + k * k * 3
-    }
-    timers.current.push(window.setTimeout(() => { setHeld(null); onPick(last!) }, at + 450))
-  }
-
+  const hand = [...now, ...GAMES.filter((game) => !now.includes(game))]
+  const on = hand.findIndex((game) => game.id === live)
   return (
-    <div className="sheet pb-16 pt-10 lg:pt-14">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div>
-          <h2 className="title title-xl">What are we playing?</h2>
-          <p className="mt-3 text-[1.1rem] text-mist">{people === 1 ? 'You can play these on your own.' : `These work with the ${people} of you.`}</p>
-        </div>
-        <button type="button" onClick={choose} disabled={held !== null} className="btn">Choose for us</button>
-      </header>
-
-      {on && liveLabel && (
-        <button type="button" onClick={() => onPick(on.id)} className="mt-7 flex w-full items-center gap-5 rounded-[1.1rem] bg-hearts p-3 pr-6 text-left text-bone">
-          <span className="w-14 shrink-0"><CourtCard court={on.court} /></span>
-          <span className="min-w-0 flex-1"><span className="title title-s block">{liveLabel} is on</span><span className="block">{liveBy ? `${liveBy} started it.` : 'Somebody here started it.'}</span></span>
-          <span className="flex items-center gap-2 font-semibold">Join <ArrowRight aria-hidden className="size-5" /></span>
-        </button>
-      )}
-
-      <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {now.map((game, i) => (
-          <li key={game.id} className="arrive" style={{ '--i': i } as CSSVars}>
-            <button type="button" disabled={held !== null} onClick={() => onPick(game.id)} className={cn('group block w-full rounded-xl text-left outline-offset-8 transition-[transform,opacity] duration-200', held === game.id && '-translate-y-4', held && held !== game.id && 'opacity-40')}>
-              <span className="lift"><CourtCard court={game.court} /></span>
-              <CardText title={game.title}><span className="max-sm:hidden">{game.line}</span></CardText>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {later.length > 0 && (
-        <section aria-labelledby="later" className="mt-14 border-t border-line pt-7">
-          <h3 id="later" className="title title-m">{later.every((game) => game.lo > people) ? 'When more of you are here' : 'Not with this many'}</h3>
-          <ul className="mt-5 flex flex-wrap gap-x-10 gap-y-5">
-            {later.map((game) => <li key={game.id} className="flex items-center gap-4"><span className="w-12 shrink-0 opacity-60"><CourtCard court={game.court} /></span><span><span className="block font-semibold">{game.title}</span><span className="block text-mist">{needs(game, people)}</span></span></li>)}
-          </ul>
-        </section>
-      )}
-    </div>
+    <HandScreen
+      key={live ?? 'shelf'}
+      label="What are we playing?"
+      start={on < 0 ? 0 : on}
+      chooser={live ? undefined : { label: 'Choose for us', among: now.length }}
+      items={hand.map((game) => ({
+        id: game.id,
+        title: game.title,
+        card: <CourtCard court={game.court} />,
+        line: game.id === live
+          ? <span className="flex items-center gap-2.5 text-chalk"><span aria-hidden className="lit" />{liveLabel} is on. {liveBy ?? 'Somebody here'} started it.</span>
+          : <span>{game.line}{!now.includes(game) && <span className="block text-chalk">{needs(game, people)}</span>}</span>,
+        action: game.id === live ? 'Join in' : now.includes(game) ? 'Play this' : 'Have a look',
+        onPick: () => onPick(game.id),
+      }))}
+    />
   )
 }
 
-const needs = (game: Game, people: number) => (people < game.lo ? `Needs ${game.lo - people === 1 ? 'one more person' : `${game.lo - people} more people`}` : `Takes ${game.hi} at most`)
+const needs = (game: Game, people: number) => (people < game.lo ? `Needs ${game.lo - people === 1 ? 'one more person' : `${game.lo - people} more people`}.` : `Takes ${game.hi} at most.`)

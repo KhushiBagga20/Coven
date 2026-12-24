@@ -95,12 +95,24 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 .tile[aria-checked='true'] { background: var(--color-chalk); color: var(--color-void); }
 .tile:disabled { opacity: 0.25; }
 
+/* Where you are in a film or a song. The handle is a chip with the suit on it. */
+.scrub { --chip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5eee1'/%3E%3Cg transform='translate(9.2 9.4) scale(.9)'%3E%3Cpath d='M12 21.5C5 15.7 1.8 12 1.8 8 1.8 4.7 4.3 2.4 7.2 2.4c2 0 3.7 1.1 4.8 3 1.1-1.9 2.8-3 4.8-3 2.9 0 5.4 2.3 5.4 5.6 0 4-3.2 7.7-10.2 13.5Z' fill='%23d61a2c'/%3E%3C/g%3E%3C/svg%3E"); appearance: none; background: transparent; cursor: pointer; }
+.scrub-diamonds { --chip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5eee1'/%3E%3Cg transform='translate(9.2 9.4) scale(.9)'%3E%3Cpath d='M12 1 20.8 12 12 23 3.2 12Z' fill='%23d61a2c'/%3E%3C/g%3E%3C/svg%3E"); }
+.scrub:disabled { cursor: default; }
+.scrub::-webkit-slider-thumb { appearance: none; width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; background: var(--chip) center / 100% no-repeat; transition: scale 320ms var(--spring); }
+.scrub::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; background: var(--chip) center / 100% no-repeat; }
+.scrub:hover:not(:disabled)::-webkit-slider-thumb { scale: 1.22; }
+.scrub:disabled::-webkit-slider-thumb { visibility: hidden; }
+
 /* A panel: the ground, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }
 .rule, .hair { border-top: 1px solid var(--color-line); }
 
 /* The ground, woven as a chessboard. `--sq` is one square; Board.tsx sets it so they always fit. */
 .board { background: conic-gradient(rgb(245 238 225 / 0.032) 90deg, transparent 0 180deg, rgb(245 238 225 / 0.032) 0 270deg, transparent 0) 0 0 / calc(var(--sq, 72px) * 2) calc(var(--sq, 72px) * 2); }
+
+/* Where a screen scrolls under the dock, it fades out rather than stopping at a line nobody can see. */
+.fade-end { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2rem), transparent); }
 
 /* Somebody's in. */
 .lit { display: inline-block; width: 0.55em; height: 0.55em; flex-shrink: 0; border-radius: 50%; background: var(--color-candle); box-shadow: 0 0 0.7em 0.08em rgb(244 183 64 / 0.55); animation: flicker 3.4s ease-in-out infinite; }
@@ -112,6 +124,25 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 .playing-card { display: block; width: 100%; height: auto; border-radius: 8% / 5.7%; }
 .lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); transition: transform 420ms var(--spring), rotate 420ms var(--spring); }
 a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focus-visible > .lift, button:focus-visible > .lift { transform: translateY(-0.6rem) rotate(-1.6deg); }
+
+/* A card with something written on it: an answer, a dare, a word. The corners
+   carry the rank and suit, the same as on every other card. */
+.card { --ink: var(--color-press); position: relative; display: flex; flex-direction: column; border-radius: 1.1rem; background: var(--color-bone); color: var(--color-press); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
+.card[data-suit='hearts'] { --ink: var(--color-hearts); }
+.card[data-suit='diamonds'] { --ink: var(--color-bone); background: var(--color-hearts); color: var(--color-bone); }
+.card[data-suit='clubs'] { --ink: var(--color-bone); background: #1b1616; color: var(--color-bone); box-shadow: inset 0 0 0 1.5px #5c5452, 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
+.card-corner { position: absolute; left: 0.7rem; top: 0.65rem; display: grid; justify-items: center; gap: 0.2rem; color: var(--ink); font-family: var(--font-title); font-weight: 800; font-stretch: 80%; font-size: 1.35rem; line-height: 0.85; }
+.card-corner svg { width: 0.95rem; height: 0.95rem; }
+.card-corner + .card-corner { inset: auto 0.7rem 0.65rem auto; rotate: 180deg; }
+
+/* A card with a picture on it. The stock is the frame, and the corners are cut into the picture. */
+.picture-card { --stock: var(--color-bone); --ink: var(--color-hearts); position: relative; display: block; overflow: hidden; border: 0.4rem solid var(--stock); border-radius: 1rem; background: var(--stock); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
+.picture-card > .art { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 0.65rem; background: var(--color-hearts); color: var(--color-bone); }
+.picture-card > .notch { position: absolute; left: -1px; top: -1px; display: grid; justify-items: center; gap: 0.15rem; min-width: 1.75rem; padding: 0.1rem 0.4rem 0.4rem 0.15rem; border-end-end-radius: 0.75rem; background: var(--stock); color: var(--ink); font-family: var(--font-title); font-weight: 800; font-stretch: 80%; font-size: 1.15rem; line-height: 0.95; }
+.picture-card > .notch svg { width: 0.8rem; height: 0.8rem; }
+.picture-card > .notch + .notch { inset: auto -1px -1px auto; rotate: 180deg; }
+.group:hover .picture-card { transform: translateY(-0.45rem) rotate(-1.2deg); }
+.picture-card { transition: transform 420ms var(--spring); }
 
 /* A hand of cards, fanned from below. `--n` cards, each at `--i`. */
 .fan { position: relative; }
@@ -128,14 +159,18 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
 }
 @media (max-width: 767px) { :root { --tabs: calc(4.1rem + env(safe-area-inset-bottom)); } }
+/* The little player gets a strip of its own above the dock, so it never sits on
+   top of something you need. With room to spare it goes beside the dock instead. */
+:root:has([data-song]) { --song: 4.9rem; }
+@media (min-width: 1600px) { :root:has([data-song='corner']) { --song: 0rem; } }
 .stage {
   position: fixed;
-  inset: 0 0 var(--tabs) 0;
+  inset: 0 0 calc(var(--tabs) + var(--song, 0rem)) 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-void);
+  /* No ground of its own: the space's board is under everything, and stays put as you change section. */
   color: var(--color-chalk);
   transition: padding-right 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -154,6 +189,8 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
 @media (prefers-reduced-motion: reduce) {
   .lift, .fan > *, .btn, .choice, .tile { transition: none; }
   a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift { transform: none; }
+  .picture-card { transition: none; }
+  .group:hover .picture-card { transform: none; }
   .arrive, .hop, .lit, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
 }

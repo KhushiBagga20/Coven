@@ -1,4 +1,5 @@
 import { Spinner } from '@/components/mobius/Spinner'
+import { FaceOf } from '@/features/deck/Face'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, VolumeX } from 'lucide-react'
 
@@ -552,11 +553,11 @@ export function WatchStage({
         />
 
         {/* The player keeps its DOM and socket subscription while you choose. */}
-        <section className={cn(' watch-theater', !showPlayer && 'watch-theater-away')} inert={!showPlayer} data-lenis-prevent>
+        <section className={cn(' watch-theater', !showPlayer && 'watch-theater-away')} data-playing={!!snapshot?.playing && item?.source !== 'external'} inert={!showPlayer} data-lenis-prevent>
           <div className="watch-theater-inner">
             <div className="watch-theater-top">
-              <button type="button" className="btn btn-small" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> Choose something</button>
-              {item && <h1 ref={playerTitle} tabIndex={-1} className="title title-s min-w-0 flex-1 truncate pb-0.5 outline-none max-sm:order-3 max-sm:basis-full sm:text-[1.6rem]">{item.title}</h1>}
+              <button type="button" className="btn btn-small btn-quiet -ml-3" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> All films</button>
+              {item && <h1 ref={playerTitle} tabIndex={-1} className="title title-m min-w-0 flex-1 truncate pb-0.5 outline-none max-sm:order-3 max-sm:basis-full sm:text-[1.8rem]">{item.title}</h1>}
             </div>
             <div
               ref={stageRef}
@@ -622,7 +623,7 @@ export function WatchStage({
                   <div className="watch-player-message watch-player-center" role="alert"><span>{error}</span></div>
                 )}
                 {isFullscreen && (
-                  <button type="button" className="btn btn-small watch-fullscreen-back" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> Choose something</button>
+                  <button type="button" className="btn btn-small watch-fullscreen-back" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> All films</button>
                 )}
               </div>
 
@@ -678,7 +679,7 @@ export function WatchStage({
               )}
             </div>
             <div className="watch-theater-details">
-              <p>{snapshot?.viewers.length ? `${snapshot.viewers.length} watching` : ''}</p>
+              {!!snapshot?.viewers.length && <p className="flex items-center gap-3"><span className="flex -space-x-2">{snapshot.viewers.slice(0, 6).map((one) => <FaceOf key={one.id} id={one.id} name={one.name} className="size-8" />)}</span>{snapshot.viewers.length === 1 ? 'Just you so far' : `${snapshot.viewers.length} watching`}</p>}
               {next && <p className="min-w-0 truncate">Next: <strong className="font-semibold text-chalk">{next.title}</strong></p>}
             </div>
           </div>

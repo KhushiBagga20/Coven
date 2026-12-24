@@ -4,14 +4,15 @@ import { MessageCircleQuestion } from 'lucide-react'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import * as studyApi from '@/features/study/api'
 import { SubjectBar } from '@/features/study/SubjectBar'
-import { Pip } from '@/features/deck/pieces'
+import { Card } from '@/features/deck/Card'
+import { StageTitle } from '@/features/play/StageTitle'
 import { FocusTimer, TimerChip } from '@/features/study/FocusTimer'
 import { StudySettings } from '@/features/study/StudySettings'
 import { TutorContext, type Tutor as TutorHandle, type TutorAsk } from '@/features/study/tutorContext'
 import { gateReason, useCapabilities } from '@/features/study/useCapabilities'
 import { useStudyPreferences } from '@/features/study/useStudyPreferences'
 import { useStudySync, useStudyTimer } from '@/features/study/useStudyTimer'
-import { cn } from '@/lib/utils'
+import { cn, type CSSVars } from '@/lib/utils'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { petCue, useHoldPetScene } from '@/features/pet/petCues'
 
@@ -208,7 +209,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
   return (
     <TutorContext.Provider value={tutor}>
       <div className={cn('stage study-scope', theme === 'light' && 'stock')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
-        <header className="shrink-0 border-b border-line">
+        <header className={cn('shrink-0', subjects?.length !== 0 && 'border-b border-line')}>
           <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-7 sm:pt-5">
             <SubjectBar
               roomId={roomId}
@@ -231,7 +232,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
               <StudySettings preferences={preferences} update={update} />
             </div>
           </div>
-          {subjects?.length === 0 ? <div className="h-4" /> : <nav aria-label="In this subject" className="scrollbar-none mt-1 flex overflow-x-auto px-2 sm:mt-2 sm:px-4">
+          {subjects?.length === 0 ? <div className="h-3" /> : <nav aria-label="In this subject" className="scrollbar-none mt-1 flex overflow-x-auto px-2 sm:mt-2 sm:px-4">
             {TABS.map((entry) => (
               <button key={entry.id} type="button" onClick={() => go(entry.id)} aria-current={tab === entry.id ? 'page' : undefined} className={cn('relative shrink-0 px-3 pb-3 pt-2 text-[1.0625rem] font-semibold -outline-offset-2', tab === entry.id ? 'text-chalk after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:bg-[var(--study-accent)]' : 'text-mist hover:text-chalk')}>{entry.label}</button>
             ))}
@@ -251,13 +252,17 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
             )}
             <div className="min-h-0 flex-1">
               {tab === 'timer' ? <FocusTimer timer={timer} /> : subjects !== null && subjects.length === 0 ? (
-                <div className="grid h-full items-center gap-12 pb-12 lg:grid-cols-2">
-                  <div>
-                    <h2 className="title title-xl">What are you studying?</h2>
-                    <p className="mt-5 max-w-[46ch] text-[1.15rem] text-mist">Add a subject, then give it the course handout. Questions, notes and lessons are written from what your course actually covers.</p>
-                    <button type="button" onClick={() => setAdding(true)} className="btn btn-main mt-8 min-h-14 px-8 text-[1.1rem]">Add your first subject</button>
+                <div className="fade-end flex h-full flex-col items-center overflow-y-auto pt-[clamp(0.5rem,3svh,2rem)] text-center">
+                  <StageTitle text="What are you studying?">Add a subject, then give it the course handout. Questions, notes and lessons are written from what your course actually covers.</StageTitle>
+                  <button type="button" onClick={() => setAdding(true)} className="btn btn-main btn-big mt-7 shrink-0">Add your first subject</button>
+                  {/* What you get, held as a hand. */}
+                  <div aria-hidden className="mt-10 flex justify-center pb-10">
+                    {['Questions', 'Notes', 'Lessons', 'One clock'].map((word, i) => (
+                      <span key={word} className={cn('w-[min(24vw,min(11.5rem,22svh))]', i > 0 && '-ml-3')} style={{ rotate: `${(i - 1.5) * 5}deg`, translate: `0 ${Math.abs(i - 1.5) ** 2 * 5}px` }}>
+                        <span className="arrive block" style={{ '--i': i * 2 } as CSSVars}><Card suit={i === 1 ? 'diamonds' : 'clubs'} rank={['A', '2', '3', '4'][i]!} className="aspect-[5/7] items-center justify-center"><span className="title text-[clamp(0.95rem,2.6vw,1.6rem)]">{word}</span></Card></span>
+                      </span>
+                    ))}
                   </div>
-                  <Pip suit="clubs" className="mx-auto hidden size-[min(24rem,50vh)] text-clubs lg:block" />
                 </div>
               ) : (
                 <div key={tab} className="arrive h-full min-h-0">
@@ -278,7 +283,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
           {/* Beside the work wherever there is room, because every question it answers is about
               something still on screen. Over it on a narrow one. */}
           {tutorOpen && subject && (
-            <aside className="absolute inset-0 z-20 bg-void lg:relative lg:inset-auto lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-chalk">
+            <aside className="absolute inset-0 z-20 bg-void lg:relative lg:inset-auto lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-line">
               <Suspense fallback={<CovenLoader mood="content" className="h-full" />}>
                 <Tutor roomId={roomId} subjectId={subject.id} subjectName={subject.name} request={handover} onConsumed={() => setHandover(null)} onClose={() => setTutorOpen(false)} />
               </Suspense>

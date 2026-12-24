@@ -22,16 +22,16 @@ export function UpNext({ roomId, items, nowPlayingId, onQueueChange, onPlayNow }
     )
   }
 
-  if (items.length === 0) return <p className="max-w-[48ch] py-6 text-mist">Nothing lined up. Find a song above, then press the list button beside it and it waits its turn.</p>
+  if (items.length === 0) return <p className="mx-auto max-w-[48ch] py-6 text-center text-mist">Nothing lined up. Find a song above, then press the list button beside it and it waits its turn.</p>
   return (
     <ol>
       {items.map((track, index) => {
         const current = track.id === nowPlayingId
         return (
-          <li key={track.id} className={cn('flex items-center border-b border-line', current && 'bg-deep')}>
-            <button type="button" onClick={() => onPlayNow(track)} aria-label={`Play ${track.title} now`} className="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-1 text-left -outline-offset-2">
+          <li key={track.id} className={cn('flex items-center rounded-[0.9rem] pr-1.5 transition-colors hover:bg-deep', current && 'bg-deep')}>
+            <button type="button" onClick={() => onPlayNow(track)} aria-label={`Play ${track.title} now`} className="flex min-w-0 flex-1 items-center gap-4 rounded-[0.9rem] py-2.5 pl-2.5 text-left -outline-offset-2">
               <span className="title w-7 shrink-0 text-center text-[1.3rem] tabular-nums">{index + 1}</span>
-              <span className="grid size-13 shrink-0 place-items-center overflow-hidden border border-line bg-elevated">{track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}</span>
+              <span className="grid size-13 shrink-0 place-items-center overflow-hidden rounded-[0.6rem] bg-elevated">{track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}</span>
               <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{track.title}</span><span className="block truncate text-mist">{current ? 'On now' : [track.artist, `from ${track.addedBy.name}`].filter(Boolean).join(', ')}</span></span>
               {track.duration != null && <span className="hidden shrink-0 tabular-nums text-mist sm:block">{formatTime(track.duration)}</span>}
             </button>

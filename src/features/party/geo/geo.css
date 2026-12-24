@@ -12,12 +12,12 @@
 .geo-chip, .geo-health > div, .geo-loading-card, .geo-spectator, .geo-round-note span, .geo-return, .geo-open-map, .geo-map-centre, .geo-sound, .geo-end > button { background: var(--color-void); color: var(--color-chalk); border: 1px solid var(--color-line); }
 .geo-hud { position: absolute; inset: 1rem 1rem auto; z-index: 3; display: flex; align-items: center; gap: 0.6rem; pointer-events: none; }
 .geo-hud button { pointer-events: auto; }
-.geo-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 2.75rem; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.geo-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 2.75rem; padding: 0 1.1rem; border-radius: 0.75rem; font-weight: 600; white-space: nowrap; }
 .geo-round-button { width: 2.75rem; padding: 0; }
 .geo-compass svg { transition: transform 0.15s; }
-.geo-timer { font-family: var(--font-title); font-weight: 400; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.geo-timer { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .geo-timer.urgent { background: var(--color-diamonds); color: var(--color-bone); }
-.geo-sound { display: flex; border-radius: 999px; overflow: hidden; }
+.geo-sound { display: flex; border-radius: 0.75rem; overflow: hidden; }
 .geo-sound button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; }
 .geo-sound button:hover { background: var(--color-elevated); }
 .geo-sound button.off { opacity: 0.4; }
@@ -26,12 +26,12 @@
 .geo-health { position: absolute; inset: 4.6rem 1rem auto; z-index: 3; display: flex; justify-content: space-between; gap: 1rem; pointer-events: none; }
 .geo-health > div { width: min(18rem, 46%); padding: 0.6rem 0.9rem; border-radius: 0.9rem; }
 .geo-health span { display: flex; justify-content: space-between; gap: 0.6rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.geo-health i { display: block; margin-top: 0.35rem; height: 0.5rem; border-radius: 99px; background: var(--color-line); overflow: hidden; }
+.geo-health i { display: block; margin-top: 0.35rem; height: 0.5rem; border-radius:  2px; background: var(--color-line); overflow: hidden; }
 .geo-health b { display: block; height: 100%; transition: width 0.5s; }
 
-.geo-return { position: absolute; left: 1rem; bottom: 5.4rem; z-index: 2; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
+.geo-return { position: absolute; left: 1rem; bottom: 5.4rem; z-index: 2; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 0.75rem; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
 .geo-round-note { position: absolute; left: 1rem; bottom: 2.2rem; z-index: 2; display: flex; gap: 0.5rem; pointer-events: none; }
-.geo-round-note span { padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 500; }
+.geo-round-note span { padding: 0.35rem 0.9rem; border-radius: 0.75rem; font-weight: 500; }
 .geo-spectator { position: absolute; left: 50%; top: 5rem; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.2rem; border-radius: 1.2rem; }
 .geo-spectator button { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; white-space: nowrap; }
 .geo-loading-card { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; width: min(28rem, calc(100% - 2rem)); padding: 2rem; border-radius: 1.25rem; }
@@ -39,7 +39,7 @@
 .geo-loading-card p { margin: 0.7rem 0; color: var(--color-mist); }
 .geo-inline-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.2rem 0 0.8rem; }
 
-.geo-countin { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1.5rem; background: color-mix(in srgb, var(--color-spades) 92%, transparent); color: var(--color-press); pointer-events: none; }
+.geo-countin { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1.5rem; background: color-mix(in srgb, var(--color-hearts) 94%, transparent); color: var(--color-bone); pointer-events: none; }
 .geo-countin p { font-size: 1.2rem; margin-bottom: 0.6rem; }
 .geo-countin-count { position: relative; display: grid; place-items: center; height: 11rem; margin-top: 1rem; }
 .geo-countin-count strong { position: absolute; font-size: 9rem; color: var(--color-press); }
@@ -49,15 +49,15 @@
 .geo-map-panel { position: absolute; right: 1rem; bottom: 2.2rem; z-index: 4; width: clamp(20rem, 27vw, 27rem); height: clamp(17rem, 36vh, 23rem); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line); border-radius: 1.1rem; background: var(--color-void); transition: width 0.2s, height 0.2s; }
 .geo-map-panel.expanded { width: min(46rem, calc(100% - 8rem)); height: min(34rem, calc(100% - 8rem)); }
 .geo-map-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-shrink: 0; min-height: 2.9rem; padding: 0 0.4rem 0 1rem; font-weight: 600; }
-.geo-map-heading > button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 99px; }
+.geo-map-heading > button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 0.75rem; }
 .geo-map-heading > button:hover { background: var(--color-elevated); }
 .geo-map-surface { position: relative; flex: 1; min-height: 6rem; overflow: hidden; border-block: 1px solid var(--color-line); background: var(--color-sky); }
 .geo-map-canvas { position: absolute; inset: 0; color: #0c0a0a; }
-.geo-map-centre { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; align-items: center; gap: 0.4rem; min-height: 2.4rem; padding: 0 0.9rem; border-radius: 99px; font-weight: 600; }
+.geo-map-centre { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; align-items: center; gap: 0.4rem; min-height: 2.4rem; padding: 0 0.9rem; border-radius: 0.75rem; font-weight: 600; }
 .geo-map-footer { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; padding: 0.55rem 0.6rem 0.55rem 1rem; }
 .geo-map-footer > span { display: flex; align-items: center; gap: 0.4rem; flex: 1; line-height: 1.25; }
 .geo-map-footer > .btn { min-height: 2.6rem; padding-inline: 1.1rem; }
-.geo-distance-pill { position: absolute; top: 0.8rem; left: 50%; translate: -50% 0; z-index: 3; padding: 0.4rem 1.2rem; border-radius: 99px; background: var(--color-press); color: var(--color-bone); font-family: var(--font-title); font-size: 1.5rem; white-space: nowrap; pointer-events: none; }
+.geo-distance-pill { position: absolute; top: 0.8rem; left: 50%; translate: -50% 0; z-index: 3; padding: 0.4rem 1.2rem; border-radius: 0.75rem; background: var(--color-press); color: var(--color-bone); font-family: var(--font-title); font-size: 1.5rem; white-space: nowrap; pointer-events: none; }
 
 /* Afterwards: the map on the left, what it meant on the right. */
 .geo-revealing > .geo-panorama, .geo-revealing > .geo-return { visibility: hidden; }
@@ -75,7 +75,7 @@
 .geo-score-name small { margin-left: 0.4rem; font-size: 0.95rem; font-weight: 400; color: var(--color-mist); }
 .geo-score-name > span { color: var(--color-mist); }
 .geo-score-points { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
-.geo-score-points strong { font-family: var(--font-title); font-weight: 400; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.geo-score-points strong { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .geo-score-points small { font-size: 0.95rem; color: var(--color-mist); }
 .geo-recap > .btn { width: 100%; }
 .geo-stops { display: flex; gap: 0.4rem; margin-bottom: 1.2rem; overflow-x: auto; }
@@ -98,7 +98,7 @@
   .geo-sound button { width: 2.2rem; height: 2.35rem; }
   .geo-end > button { min-height: 2.5rem; padding-inline: 0.8rem; }
   .geo-health { inset: 3.8rem 0.7rem auto; gap: 0.5rem; }
-  .geo-open-map { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 2.2rem; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3.4rem; border-radius: 99px; background: var(--color-spades); border-color: var(--color-spades); color: var(--color-press); font-weight: 600; font-size: 1.1rem; }
+  .geo-open-map { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 2.2rem; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3.4rem; border-radius: 0.75rem; background: var(--color-hearts); border-color: var(--color-hearts); color: var(--color-bone); font-weight: 600; font-size: 1.1rem; }
   .geo-round-note { bottom: 6.3rem; left: 0.8rem; }
   .geo-return { left: 0.8rem; bottom: 9.2rem; }
   /* The map is a sheet that comes up when asked for. */

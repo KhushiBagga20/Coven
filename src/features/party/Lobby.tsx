@@ -5,6 +5,7 @@ import { Spinner } from '@/components/mobius/Spinner'
 import { CourtCard } from '@/features/deck/CourtCard'
 import { Tilt } from '@/features/play/Tilt'
 import { FaceOf } from '@/features/deck/Face'
+import { cn } from '@/lib/utils'
 import { BackToGames } from '@/features/party/chrome'
 
 /**
@@ -42,7 +43,7 @@ export function Lobby({ game, title, lead, players, selfId, children, error, rea
         </ul>
         {children && <fieldset disabled={busy} aria-busy={busy} className="rule mt-8 min-w-0 disabled:opacity-60">{children}</fieldset>}
         {error && <p role="alert" className="mt-5 font-medium text-signal-bright">{error}</p>}
-        <div className="sticky bottom-0 -mx-1 mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 bg-void px-1 pb-4 pt-6">
+        <div className={cn('sticky bottom-0 -mx-1 mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 px-1 pb-4 pt-9', children && 'bg-linear-to-t from-void from-65% to-transparent')}>
           <button type="button" disabled={!ready || busy} onClick={onStart} className="btn btn-main btn-big max-sm:w-full">{busy && <Spinner aria-hidden className="size-5" />}{label}</button>
           {note && <p className="max-w-[40ch] text-mist">{note}</p>}
         </div>

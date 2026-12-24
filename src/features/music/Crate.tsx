@@ -10,6 +10,8 @@ import { TrackRow } from '@/features/music/TrackRow'
 import { UpNext } from '@/features/music/UpNext'
 import { isExternalPlaylistLink, trackKey, type LibraryTrack, type Playlist, type TrackSearchResult } from '@/features/music/types'
 import type { useLibrary } from '@/features/music/useLibrary'
+import { StageTitle } from '@/features/play/StageTitle'
+import { cn } from '@/lib/utils'
 
 type View = 'next' | 'played' | 'liked' | 'playlists'
 
@@ -45,12 +47,12 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * The crate beside the deck: one box to find anything, and four piles.
+ * The crate: one box to find anything, and four piles.
  *
  * Every pile is the same list of the same rows. There is no home page of
  * shelves, because the thing people come here for is the box at the top.
  */
-export function Crate({ library }: { library: ReturnType<typeof useLibrary> }) {
+export function Crate({ library, alone }: { library: ReturnType<typeof useLibrary>; /** Nothing's playing, so this is the whole screen. */ alone: boolean }) {
   const { roomId, snapshot, canSearch, onQueued, queue, setQueue, send, playPause, playLoose } = useMusic()
 
   const [view, setView] = useState<View>(queue.length > 0 ? 'next' : 'played')
@@ -235,7 +237,7 @@ export function Crate({ library }: { library: ReturnType<typeof useLibrary> }) {
   const piles: [View, string][] = [['next', queue.length ? `Up next, ${queue.length}` : 'Up next'], ['played', 'Played here'], ['liked', 'Liked'], ['playlists', 'Playlists']]
 
   return (
-    <div className="min-w-0 flex-1 min-[900px]:overflow-y-auto" data-lenis-prevent>
+    <div className="fade-end min-w-0 flex-1 min-[900px]:overflow-y-auto" data-lenis-prevent>
       <input ref={filePicker} type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/opus,audio/wav,audio/flac" className="hidden" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }} />
       <Sheet open={newListFor !== null} onClose={() => setNewListFor(null)} title="A new playlist" lead={newListFor ? `“${newListFor.title}” goes in first. Everyone in the space can see it.` : undefined}>
         <NameForm action="Make it" onSubmit={(name) => {
@@ -245,23 +247,24 @@ export function Crate({ library }: { library: ReturnType<typeof useLibrary> }) {
         }} />
       </Sheet>
 
-      <div className="mx-auto max-w-4xl px-5 pb-16 pt-6 min-[900px]:px-10 min-[900px]:pt-10">
+      {alone && <div className="sheet pt-[clamp(1.6rem,6svh,3.75rem)]"><StageTitle text="What are we listening to?" /></div>}
+      <div className={cn('mx-auto px-5 pb-16', alone ? 'max-w-3xl pt-6' : 'max-w-4xl pt-6 min-[900px]:px-10 min-[900px]:pt-10')}>
         <form className="flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); void runSearch() }}>
-          <input className="field min-h-14 text-[1.1rem]" aria-label={canSearch ? 'Find a song, or paste a link' : 'Paste a link to a song'} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={canSearch ? 'Find a song, or paste a link' : 'Paste a YouTube or audio link'} spellCheck={false} autoComplete="off" />
+          <input className="field min-h-14 px-5 text-[1.1rem]" aria-label={canSearch ? 'Find a song, or paste a link' : 'Paste a link to a song'} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={canSearch ? 'Find a song, or paste a link' : 'Paste a YouTube or audio link'} spellCheck={false} autoComplete="off" />
           <button type="submit" disabled={busy || !query.trim()} className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0">{busy ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Play'}</span></button>
         </form>
-        <p className="mt-2.5 text-mist">Spotify and Apple Music playlist links work too. Or <button type="button" className="link text-chalk" onClick={() => filePicker.current?.click()} disabled={uploadProgress !== null}><Upload aria-hidden className="mr-1 inline size-4.5 align-[-0.15em]" />{uploadProgress === null ? 'upload a file' : `uploading, ${Math.round(uploadProgress * 100)}%`}</button>.</p>
+        <p className={cn('mt-3 text-mist', alone && 'text-center')}>Spotify and Apple Music playlist links work too. Or <button type="button" className="link text-chalk" onClick={() => filePicker.current?.click()} disabled={uploadProgress !== null}><Upload aria-hidden className="mr-1 inline size-4.5 align-[-0.15em]" />{uploadProgress === null ? 'upload a file' : `uploading, ${Math.round(uploadProgress * 100)}%`}</button>.</p>
         {error && <p role="alert" className="mt-4 font-medium text-signal-bright">{error}</p>}
 
         {results ? (
           <section aria-label="Search results" className="mt-8">
-            <div className="rule flex items-baseline justify-between gap-4 pb-2 pt-4"><h2 className="title title-m">What we found</h2><button type="button" className="link" onClick={() => setResults(null)}>Clear</button></div>
+            <div className="flex items-baseline justify-between gap-4 pb-2"><h2 className="title title-m">What we found</h2><button type="button" className="link" onClick={() => setResults(null)}>Clear</button></div>
             {results.length === 0 ? <p className="py-5 text-mist">Nothing by that name. Try fewer words.</p> : results.map((result) => <TrackRow key={result.id} {...rowProps(fromSearch(result))} note={result.kind ?? undefined} />)}
           </section>
         ) : (
           <>
-            <div role="group" aria-label="Songs" className="scrollbar-none -mx-5 mt-8 flex gap-2 overflow-x-auto px-5 min-[900px]:mx-0 min-[900px]:flex-wrap min-[900px]:px-0">
-              {piles.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => go(id)} className="choice shrink-0">{label}</button>)}
+            <div role="group" aria-label="Songs" className={cn('scrollbar-none -mx-5 mt-7 flex gap-2 overflow-x-auto px-5 min-[900px]:mx-0 min-[900px]:flex-wrap min-[900px]:px-0', alone && 'sm:justify-center')}>
+              {piles.filter(([id]) => !alone || id !== 'next' || queue.length > 0).map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => go(id)} className="choice shrink-0">{label}</button>)}
             </div>
             <div className="mt-5">
               {openPlaylist ? (
@@ -281,10 +284,10 @@ export function Crate({ library }: { library: ReturnType<typeof useLibrary> }) {
                   {recentFailed && <p role="alert" className="py-3 font-medium text-signal-bright">We couldn’t fetch what’s been played. <button type="button" className="link" onClick={() => setRecentRefresh((value) => value + 1)}>Try again</button></p>}
                   {!recent && recentLoading && <CovenLoader line="Flicking through" className="py-10" />}
                   {recent?.map((track) => <TrackRow key={trackKey(track)} {...rowProps(track)} />)}
-                  {recent?.length === 0 && <p className="py-5 text-mist">Nothing’s been played here yet.</p>}
+                  {recent?.length === 0 && <p className={cn('py-5 text-mist', alone && 'text-center')}>Nothing’s been played here yet.</p>}
                 </>
               ) : view === 'liked' ? (
-                library.liked.length === 0 ? <p className="max-w-[48ch] py-5 text-mist">Press the heart on any song and it’s kept here. Only you see this pile.</p> : library.liked.map((track) => <TrackRow key={trackKey(track)} {...rowProps(track)} />)
+                library.liked.length === 0 ? <p className={cn('py-5 text-mist', alone && 'text-center')}>Press the heart on any song and it’s kept here. Only you see this pile.</p> : library.liked.map((track) => <TrackRow key={trackKey(track)} {...rowProps(track)} />)
               ) : (
                 <Playlists library={library} onOpen={(playlist) => setOpenPlaylistId(playlist.id)} onImport={importLink} />
               )}
@@ -369,7 +372,7 @@ function Playlists({ library, onOpen, onImport }: { library: ReturnType<typeof u
             return (
               <li key={playlist.id} className="flex items-center border-b border-line">
                 <button type="button" onClick={() => onOpen(playlist)} className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-1 text-left -outline-offset-2">
-                  <span className="size-16 shrink-0 overflow-hidden border border-line bg-elevated">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
+                  <span className="size-16 shrink-0 overflow-hidden rounded-[0.6rem] bg-elevated">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
                   <span className="min-w-0"><span className="title title-s block truncate pb-0.5">{playlist.name}</span><span className="block truncate text-mist">{importing ? `Finding songs, ${importing.done} of ${importing.total}` : `${songs(playlist.tracks.length)}, by ${playlist.createdBy.name}`}</span></span>
                 </button>
                 <button type="button" onClick={() => void library.removePlaylist(playlist.id)} aria-label={`Delete ${playlist.name}`} className="btn btn-icon btn-quiet"><Trash2 aria-hidden className="size-5" /></button>

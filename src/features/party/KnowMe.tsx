@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check } from 'lucide-react'
 
 import { FaceOf } from '@/features/deck/Face'
+import { Answers, Question } from '@/features/party/Answers'
 import { Lobby, Option } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'
 import { Head, Results, Scores, Seconds } from '@/features/party/Table'
 import { remaining, type PartyState } from '@/features/party/useParty'
-import { cn } from '@/lib/utils'
+import { SPRING } from '@/lib/motion'
 
 /**
  * How well do you know me, on screen. The person in the hot seat picks the
@@ -95,47 +95,30 @@ export function KnowMeTable({
   const prompt = hotSeat ? (revealed ? 'Here’s how well they know you.' : 'You’re in the hot seat. Be honest, they’re guessing.') : revealed ? `${subject.name}’s answer:` : `What will ${subject.name} pick?`
   return (
     <div className="flex h-full flex-col">
-      <Head where={`Question ${view.turn + 1} of ${view.turns}`} share={(view.turn + (revealed ? 1 : 0)) / view.turns}>
-        <span className="flex items-center gap-4">
-          {!revealed && <span className="hidden text-mist sm:inline">{view.answered.length} of {view.players.length} answered</span>}
-          <Seconds left={left} active={!revealed} />
-        </span>
+      <Head where={`Question ${view.turn + 1} of ${view.turns}`} at={view.turn + (revealed ? 1 : 0)} of={view.turns} clock={<Seconds left={left} active={!revealed} />}>
+        {!revealed && <span className="hidden text-mist sm:inline">{view.answered.length} of {view.players.length} answered</span>}
       </Head>
       <div className="sheet grid min-h-0 flex-1 gap-x-12 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_17rem]" data-lenis-prevent>
         <motion.div key={view.turn} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="my-auto py-6">
-          <div className="flex items-center gap-5 sm:gap-8">
-            <FaceOf id={subject.id} name={subject.name} className="size-20 sm:size-36" />
-            <div className="min-w-0">
-              <p role="status" aria-live="polite" className="text-[1.1rem] text-mist">{prompt}</p>
-              <h2 className="title mt-2 text-[clamp(1.75rem,3.8vw,3.3rem)] leading-[1.05]">{view.question.q}</h2>
-            </div>
-          </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {view.question.options.map((option, i) => {
-              const truth = revealed && view.truth === i
-              const picked = mine === i
-              const guessers = revealed ? view.players.filter((p) => p.id !== subject.id && view.guesses[p.id] === i) : []
-              return (
-                <button
-                  key={`${view.turn}-${i}`}
-                  type="button"
-                  disabled={revealed}
-                  onClick={() => act('answer', { option: i })}
-                  aria-pressed={picked}
-                  className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] border px-5 py-4 text-left text-[1.15rem] font-semibold leading-tight transition-colors', truth ? 'border-good bg-good text-press' : picked ? 'border-chalk bg-chalk text-void' : 'border-chalk bg-deep enabled:hover:bg-elevated', revealed && !truth && 'opacity-45')}
-                >
-                  <span className="min-w-0 flex-1">{option}</span>
-                  {truth && <><Check aria-hidden className="size-6" strokeWidth={3} /><span className="sr-only">the true answer</span></>}
-                  {picked && !revealed && <span className="font-medium opacity-80">{hotSeat ? 'Your answer' : 'Your guess'}</span>}
-                  {guessers.length > 0 && <span className="flex -space-x-2" aria-label={`Guessed by ${guessers.map((g) => g.name).join(', ')}`}>{guessers.map((g) => <FaceOf key={g.id} id={g.id} className="size-9" />)}</span>}
-                </button>
-              )
-            })}
-          </div>
-          <p role="status" className="title title-s mt-6 min-h-8">{revealed ? verdict(view, selfId, subject) : mine !== undefined && mine !== null ? <span className="font-sans text-[1.0625rem] tracking-normal text-mist">You can still change it.</span> : null}</p>
+          <motion.div initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={SPRING.toss} className="mb-4 flex justify-center"><FaceOf id={subject.id} name={subject.name} className="size-16 sm:size-20" /></motion.div>
+          <Question above={<span role="status" aria-live="polite">{prompt}</span>}>{view.question.q}</Question>
+          <Answers
+            hand={view.turn}
+            locked={revealed}
+            mine={hotSeat ? 'Your answer' : 'Your guess'}
+            onPick={(option) => act('answer', { option })}
+            answers={view.question.options.map((text, i) => ({
+              text,
+              picked: mine === i,
+              right: revealed ? view.truth === i : undefined,
+              pickers: revealed ? view.players.filter((p) => p.id !== subject.id && view.guesses[p.id] === i) : undefined,
+              label: `${text}${revealed && view.truth === i ? ', the true answer' : ''}`,
+            }))}
+          />
+          <p role="status" className="title title-s mt-9 min-h-8 text-center">{revealed ? verdict(view, selfId, subject) : mine !== undefined && mine !== null ? <span className="font-sans text-[1.0625rem] tracking-normal text-mist">You can still change it.</span> : null}</p>
           {error && <p role="alert" className="mt-2 font-medium text-signal-bright">{error}</p>}
         </motion.div>
-        <aside className="border-line pb-6 lg:border-l lg:py-6 lg:pl-7"><Scores players={view.players} scores={view.scores} selfId={selfId} done={revealed ? undefined : view.answered} className="max-lg:border-t max-lg:border-line" /></aside>
+        <aside className="pb-6 lg:py-6"><Scores players={view.players} scores={view.scores} selfId={selfId} done={revealed ? undefined : view.answered} className="max-lg:border-t max-lg:border-line" /></aside>
       </div>
     </div>
   )

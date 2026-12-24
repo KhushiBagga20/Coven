@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
+import { PictureCard } from '@/features/deck/Card'
 import * as watchApi from '@/features/watch/api'
+import { PlayMark } from '@/features/watch/PosterCard'
 import { formatTime, type QueueItem } from '@/features/watch/types'
 import { apiUrl } from '@/lib/config'
+import type { CSSVars } from '@/lib/utils'
 
+/** What's coming, dealt out in a row. The rank is the order. */
 export function QueuePanel({
   roomId, items, nowPlayingId, disabled, onQueueChange, onPlayNow,
 }: {
@@ -43,26 +47,26 @@ export function QueuePanel({
     void change(() => watchApi.reorderQueue(roomId, next))
   }
 
-  if (items.length === 0) return <p className="py-4 text-mist">Nothing lined up. Add something with the list button under it.</p>
+  const coming = items.filter((item) => item.id !== nowPlayingId)
   return (
     <>
-      {error && <p className="py-3 font-medium text-signal-bright" role="alert">{error}</p>}
-      <ol aria-label="Up next" aria-busy={busy}>
+      {error && <p className="pb-3 text-center font-medium text-signal-bright" role="alert">{error}</p>}
+      <ol aria-label="Up next" aria-busy={busy} className="mx-auto flex w-fit max-w-full snap-x gap-5 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-4 [scrollbar-width:thin]">
         {items.map((item, index) => {
-          const current = item.id === nowPlayingId
+          /* What's on is still first in line on the server, but it has its own place on the screen. */
+          if (item.id === nowPlayingId) return null
+          const place = coming.indexOf(item)
           return (
-            <li key={item.id} className="group border-b border-line py-3">
-              <button type="button" className="flex w-full items-center gap-3 text-left" disabled={disabled} onClick={() => onPlayNow(item)} aria-label={current ? `Back to ${item.title}` : `Play ${item.title} for everyone`}>
-                <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-[0.5rem] border border-line bg-elevated">{item.thumbnail && <img src={apiUrl(item.thumbnail)} alt="" loading="lazy" className="size-full object-cover" />}</span>
-                <span className="min-w-0">
-                  <strong className="line-clamp-2 font-semibold leading-snug">{item.title}</strong>
-                  <span className="block truncate text-[0.95rem] text-mist">{current ? 'On now' : `From ${item.addedBy.name}`}{item.duration ? `, ${formatTime(item.duration)}` : ''}</span>
-                </span>
+            <li key={item.id} className="arrive w-52 shrink-0 snap-start" style={{ '--i': Math.min(place, 12) } as CSSVars}>
+              <button type="button" className="group block w-full rounded-[1rem] outline-offset-4 disabled:opacity-50" disabled={disabled} onClick={() => onPlayNow(item)} aria-label={`Play ${item.title} for everyone`}>
+                <PictureCard src={item.thumbnail && apiUrl(item.thumbnail)} suit="hearts" rank={place === 0 ? 'A' : String(place + 1)} className="aspect-video"><PlayMark /></PictureCard>
               </button>
-              <div className="-ml-2 mt-1 flex">
-                <button type="button" className="btn btn-icon btn-quiet size-9 min-h-9" onClick={() => move(index, -1)} disabled={busy || disabled || index === 0} aria-label={`Move ${item.title} up`}><ChevronUp aria-hidden className="size-5" /></button>
-                <button type="button" className="btn btn-icon btn-quiet size-9 min-h-9" onClick={() => move(index, 1)} disabled={busy || disabled || index === items.length - 1} aria-label={`Move ${item.title} down`}><ChevronDown aria-hidden className="size-5" /></button>
-                <button type="button" className="btn btn-icon btn-quiet size-9 min-h-9" onClick={() => void change(() => watchApi.removeFromQueue(roomId, item.id))} disabled={busy || disabled} aria-label={`Remove ${item.title}`}><X aria-hidden className="size-5" /></button>
+              <p className="mt-3 truncate font-semibold" title={item.title}>{item.title}</p>
+              <div className="flex items-center">
+                <span className="min-w-0 flex-1 truncate text-[0.95rem] text-mist">From {item.addedBy.name}{item.duration ? `, ${formatTime(item.duration)}` : ''}</span>
+                <button type="button" className="btn btn-icon btn-quiet size-8 min-h-8" onClick={() => move(index, -1)} disabled={busy || disabled || place === 0} aria-label={`Move ${item.title} earlier`}><ChevronLeft aria-hidden className="size-5" /></button>
+                <button type="button" className="btn btn-icon btn-quiet size-8 min-h-8" onClick={() => move(index, 1)} disabled={busy || disabled || index === items.length - 1} aria-label={`Move ${item.title} later`}><ChevronRight aria-hidden className="size-5" /></button>
+                <button type="button" className="btn btn-icon btn-quiet size-8 min-h-8" onClick={() => void change(() => watchApi.removeFromQueue(roomId, item.id))} disabled={busy || disabled} aria-label={`Remove ${item.title}`}><X aria-hidden className="size-4.5" /></button>
               </div>
             </li>
           )

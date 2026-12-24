@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react'
  *
  * The server holds the words (narration, the AIs, the morning paper's lines);
  * this holds what the screens need to dress for it: names on the masthead and
- * the case file, the date, the lettering. Colours and weather live in
+ * the case file, the date. The weather and the light live in
  * `noir.css` under `data-arc`, and the skyline in `art.tsx`.
  */
 
@@ -37,8 +37,6 @@ export type ArcLook = {
   takeover: string
   /** Who the AI players are, on the setup screen. */
   regulars: string
-  /** The story's own lettering (Google Fonts families), loaded only when it's played. */
-  fonts: string | null
 }
 
 export const ARCS: Record<ArcId, ArcLook> = {
@@ -57,7 +55,6 @@ export const ARCS: Record<ArcId, ArcLook> = {
     caseFile: 'Case file · Bombay police',
     takeover: 'Bombay belongs to them now.',
     regulars: 'Bombay regulars',
-    fonts: null,
   },
   shimla: {
     id: 'shimla',
@@ -74,7 +71,6 @@ export const ARCS: Record<ArcId, ArcLook> = {
     caseFile: 'Case file · Grand Cedar Hotel',
     takeover: 'The hotel belongs to them now.',
     regulars: 'stranded guests',
-    fonts: 'Cinzel:wght@600;800',
   },
   goa: {
     id: 'goa',
@@ -91,7 +87,6 @@ export const ARCS: Record<ArcId, ArcLook> = {
     caseFile: 'Case file · Panjim police',
     takeover: 'The carnival belongs to them now.',
     regulars: 'carnival regulars',
-    fonts: 'Shrikhand',
   },
   neo: {
     id: 'neo',
@@ -108,7 +103,6 @@ export const ARCS: Record<ArcId, ArcLook> = {
     caseFile: 'Case file · Precinct 9',
     takeover: 'The grid belongs to them now.',
     regulars: 'Level Nine regulars',
-    fonts: 'Orbitron:wght@600;800&family=Share+Tech+Mono&family=Exo+2:ital,wght@0,600;0,800;0,900;1,500',
   },
   jaisalmer: {
     id: 'jaisalmer',
@@ -125,7 +119,6 @@ export const ARCS: Record<ArcId, ArcLook> = {
     caseFile: 'Case file · The royal guard',
     takeover: 'The throne belongs to them now.',
     regulars: 'courtiers',
-    fonts: 'Rozha+One',
   },
 }
 

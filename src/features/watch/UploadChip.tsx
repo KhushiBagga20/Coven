@@ -15,7 +15,7 @@ export function UploadChip() {
   const percent = Math.round(job.fraction * 100)
 
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-[calc(var(--tabs)+0.5rem)] left-4 z-[140] flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-[1.1rem] border border-line bg-void py-3 pl-5 pr-3">
+    <div role="status" aria-live="polite" className="fixed bottom-[calc(var(--tabs)+0.5rem)] left-4 z-[140] flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-[1.1rem] bg-deep py-3 shadow-[0_1.2rem_2.5rem_-0.8rem_#000,0_0_0_1px_var(--color-line)] pl-5 pr-3">
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{job.status === 'sending' ? `Uploading ${job.name}` : job.status === 'done' ? `${job.name} is up next` : 'That upload didn’t finish'}</p>
         {job.status === 'sending' ? <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-label={`${percent}%`}><div className="h-full bg-hearts transition-[width] duration-300" style={{ width: `${percent}%` }} /></div> : <p className="truncate text-mist">{job.status === 'done' ? 'It may need a minute to get ready.' : job.error}</p>}

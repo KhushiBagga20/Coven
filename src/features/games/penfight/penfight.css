@@ -1,4 +1,4 @@
-/* Pen Fight. The desk fills the frame; scores and controls are slips of paper round its edge. */
+/* Pen Fight. The desk fills the frame; scores and controls are slips round its edge. */
 .pf-world { position: relative; width: 100%; height: 100%; overflow: hidden; background: #2a0c10; isolation: isolate; container-type: inline-size; }
 .pf-world button { touch-action: manipulation; }
 .pf-scene { position: absolute; inset: 0; }
@@ -6,27 +6,27 @@
 .pf-bar { position: absolute; inset: 1rem 1rem auto; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; pointer-events: none; }
 .pf-bar button { pointer-events: auto; background: var(--color-void); }
 .pf-tools { display: flex; gap: 0.5rem; }
-.pf-scoreboard { display: flex; border: 1px solid var(--color-line); border-radius: 1.1rem; overflow: hidden; }
+.pf-scoreboard { display: flex; background: var(--color-deep); border-radius: 1.1rem; overflow: hidden; }
 .pf-scoreboard > div { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.35rem 1.1rem; }
 .pf-scoreboard > div + div { border-left: 1px solid var(--color-line); }
 .pf-scoreboard > div.is-turn { background: var(--color-chalk); color: var(--color-void); }
 .pf-player-name { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.pf-scoreboard strong { font-family: var(--font-title); font-weight: 400; font-size: 1.7rem; line-height: 1; }
+.pf-scoreboard strong { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; font-size: 1.9rem; line-height: 1; }
 .pf-ink { width: 0.8rem; height: 0.8rem; border-radius: 50%; flex-shrink: 0; border: 1.5px solid currentColor; }
 .pf-ink-0 { background: #f5eee1; }
 .pf-ink-1 { background: #d61a2c; }
 .pf-turn-strip { position: absolute; top: 5.2rem; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 1rem; max-width: calc(100% - 2rem); pointer-events: none; }
-.pf-turn-strip p { font-family: var(--font-title); font-size: clamp(1.5rem, 3cqw, 2.4rem); line-height: 1.1; text-align: center; }
+.pf-turn-strip p { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; font-size: clamp(1.6rem, 3.4cqw, 2.8rem); line-height: 1.05; text-align: center; }
 .pf-clock { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pf-clock.urgent { color: #8e2415; }
-.pf-paper { background: var(--color-void); border: 1px solid var(--color-line); border-radius: 1.25rem; }
-.pf-paper h2 { font-family: var(--font-title); font-size: clamp(2rem, 5cqw, 3rem); line-height: 1.02; overflow-wrap: anywhere; }
+.pf-clock.urgent { color: var(--color-signal-bright); }
+.pf-paper { background: var(--color-deep); box-shadow: 0 1.5rem 3rem -1rem #000; border-radius: 1.25rem; }
+.pf-paper h2 { font-family: var(--font-title); font-weight: 800; font-stretch: 74%; font-size: clamp(2.2rem, 5cqw, 3.4rem); line-height: 0.95; overflow-wrap: anywhere; }
 .pf-paper > p { margin: 0.8rem 0; color: var(--color-mist); }
-.pf-footer { position: absolute; bottom: 1.2rem; left: 50%; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; justify-content: center; width: min(34rem, calc(100% - 2rem)); min-height: 3.4rem; padding: 0.5rem 0.6rem 0.5rem 1.3rem; border: 1px solid var(--color-line); border-radius: 99px; background: var(--color-void); }
+.pf-footer { position: absolute; bottom: 1.2rem; left: 50%; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; justify-content: center; width: min(34rem, calc(100% - 2rem)); min-height: 3.4rem; padding: 0.5rem 0.6rem 0.5rem 1.3rem; border-radius: 1.1rem; background: var(--color-void); }
 .pf-power { flex: 1; min-width: 0; font-weight: 500; }
 .pf-power > div { height: 0.45rem; margin-top: 0.25rem; border-radius: 99px; background: var(--color-line); overflow: hidden; }
 .pf-power i { display: block; height: 100%; background: var(--color-diamonds); }
-.pf-precision-toggle { display: flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 99px; font-weight: 600; }
+.pf-precision-toggle { display: flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 0.75rem; font-weight: 600; }
 .pf-precision-toggle:hover { background: var(--color-elevated); }
 .pf-precision { position: absolute; bottom: 5.6rem; left: 50%; transform: translateX(-50%); width: min(30rem, calc(100% - 2rem)); padding: 1.1rem 1.3rem; }
 .pf-precision label { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; font-weight: 600; }
@@ -38,7 +38,7 @@
 .pf-result { width: min(30rem, 100%); padding: 2rem; pointer-events: auto; }
 .pf-result-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.3rem; }
 .pf-next-round { font-weight: 600; }
-.pf-help-wrap { background: rgb(22 19 15 / 0.6); }
+.pf-help-wrap { background: rgb(6 5 5 / 0.7); }
 .pf-help { position: relative; width: min(36rem, 100%); padding: 2rem; }
 .pf-help ol { margin: 1.1rem 0; display: grid; gap: 0.9rem; }
 .pf-close { position: absolute; top: 0.8rem; right: 0.8rem; }

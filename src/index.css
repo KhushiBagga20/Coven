@@ -681,9 +681,10 @@ body::-webkit-scrollbar {
   --study-caption: var(--color-deep);
   --study-accent: #ff4b55;
   --study-accent-soft: rgb(255 75 85 / 0.2);
-  background: var(--study-bg);
   color: var(--study-text);
 }
+/* The light theme is a sheet of bone laid over the board. The dark one is the board. */
+.study-scope.stock { background: var(--study-bg); }
 .study-scope[data-study-accent='amber'] { --study-accent: #f4b740; --study-accent-soft: rgb(244 183 64 / 0.2); }
 .study-scope[data-study-accent='emerald'] { --study-accent: #5fba85; --study-accent-soft: rgb(95 186 133 / 0.2); }
 .study-scope[data-study-accent='violet'] { --study-accent: #bfb0a8; --study-accent-soft: rgb(191 176 168 / 0.2); }

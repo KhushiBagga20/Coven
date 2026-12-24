@@ -68,7 +68,7 @@ export function FightKaroStage({ roomId }: { roomId: string }) {
       <div className="relative min-h-0 flex-1">
         {!loaded && !failed && <CovenLoader mood="game" className="absolute inset-0" />}
         <iframe key={attempt} ref={frame} title="Sansad Showdown fighting game" src={src} className="h-full w-full border-0" allow="autoplay; fullscreen; clipboard-write" onLoad={() => frame.current?.contentWindow?.focus()} />
-        {failed && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center bg-void p-6 text-center"><p className="title title-l">The ring didn’t load</p><p className="mt-4 text-mist">Check your connection, then try again.</p><button className="btn btn-ink mt-6" onClick={() => { setFailed(false); setLoaded(false); setAttempt(a => a + 1) }}>Try again</button></div>}
+        {failed && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center bg-void p-6 text-center"><p className="title title-l">The ring didn’t load</p><p className="mt-4 text-mist">Check your connection, then try again.</p><button className="btn btn-main mt-6" onClick={() => { setFailed(false); setLoaded(false); setAttempt(a => a + 1) }}>Try again</button></div>}
       </div>
     </section>
   )

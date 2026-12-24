@@ -26,7 +26,7 @@ export type HandItem = {
  * comes up, its name fills the screen, and there is one button. Arrow keys
  * work, and so does throwing the card up the table.
  */
-export function HandScreen({ label, items, start = 0, corner, note }: { label: string; items: HandItem[]; start?: number; corner?: ReactNode; note?: ReactNode }) {
+export function HandScreen({ label, items, start = 0, corner, note, chooser }: { label: string; items: HandItem[]; start?: number; corner?: ReactNode; note?: ReactNode; /** A button that picks for you, from the first so many cards. */ chooser?: { label: string; among: number } }) {
   const [at, setAt] = useState(start)
   const chosen = Math.min(at, items.length - 1)
   const stage = useRef<HTMLUListElement>(null)
@@ -61,6 +61,22 @@ export function HandScreen({ label, items, start = 0, corner, note }: { label: s
     if (edge && !quiet) ripple(edge.left + edge.width / 2 + (to - middle) * gap + (narrow ? 0 : slide), edge.top + 40, 2)
   }
   const pick = (item: HandItem) => (item.onPick ? item.onPick() : stage.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(item.id)}"]`)?.click())
+
+  /* Run a finger along the hand, slowing down, and pick the one it stops at. */
+  const [choosing, setChoosing] = useState(false)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])
+  const choose = (among: number) => {
+    setChoosing(true)
+    let [wait, last] = [0, chosen]
+    for (let step = 0; step < 12; step += 1) {
+      const next = among > 1 ? (last + 1 + Math.floor(Math.random() * (among - 1))) % among : 0
+      last = next
+      timers.current.push(window.setTimeout(() => { setAt(next); ripple(window.innerWidth / 2, window.innerHeight * 0.7, 2) }, wait))
+      wait += 70 + step * step * 3
+    }
+    timers.current.push(window.setTimeout(() => { setChoosing(false); pick(items[last]!) }, wait + 450))
+  }
 
   /* The arrows move along the hand from anywhere on the page that isn't already using them. */
   const keys = useRef({ look, chosen })
@@ -97,9 +113,12 @@ export function HandScreen({ label, items, start = 0, corner, note }: { label: s
           </AnimatePresence>
         </div>
         <div className="mt-4 flex min-h-13 max-w-[62ch] items-start justify-center text-pretty text-[1.08rem] text-mist">{item.line}</div>
-        {item.to
-          ? <Go to={item.to} className="btn btn-main btn-big pointer-events-auto mt-4">{item.action}</Go>
-          : <button type="button" onClick={item.onPick} className="btn btn-main btn-big pointer-events-auto mt-4">{item.action}</button>}
+        <div className="pointer-events-auto mt-4 flex flex-wrap justify-center gap-3">
+          {item.to
+            ? <Go to={item.to} className="btn btn-main btn-big">{item.action}</Go>
+            : <button type="button" onClick={item.onPick} disabled={choosing} className="btn btn-main btn-big">{item.action}</button>}
+          {chooser && chooser.among > 1 && <button type="button" onClick={() => choose(chooser.among)} disabled={choosing} className="btn btn-big">{chooser.label}</button>}
+        </div>
         {note && <p className="pointer-events-auto mt-4">{note}</p>}
       </div>
 
@@ -107,7 +126,7 @@ export function HandScreen({ label, items, start = 0, corner, note }: { label: s
         ref={stage}
         className="relative mt-auto h-[calc(44svh+var(--tabs)*0.6)] w-full shrink-0"
         onPointerMove={(event) => {
-          if (event.pointerType !== 'mouse' || narrow || event.buttons || !gap) return
+          if (event.pointerType !== 'mouse' || narrow || event.buttons || !gap || choosing) return
           const edge = event.currentTarget.getBoundingClientRect()
           look(Math.round((event.clientX - edge.left - edge.width / 2 - (spare ? slide : 0)) / gap + middle))
         }}

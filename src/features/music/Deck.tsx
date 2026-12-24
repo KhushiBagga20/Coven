@@ -9,7 +9,7 @@ import { formatTime } from '@/features/music/types'
 import { cn } from '@/lib/utils'
 
 /**
- * The deck: what the room is hearing, always on the table.
+ * The deck: what the room is hearing.
  *
  * Split by who a control belongs to. Play, seek and skip are the room's, and
  * move the song for everybody. The row underneath (volume, singing, the words)
@@ -37,13 +37,13 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
   }
   const trouble = error ?? singalong.error
   return (
-    <section aria-label="On the deck" className="flex shrink-0 flex-col bg-deep min-[900px]:w-[min(29rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
+    <section aria-label="On the deck" className="flex shrink-0 flex-col min-[900px]:w-[min(31rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
       <div className="m-auto w-full px-5 py-5 min-[900px]:max-w-[27rem] min-[900px]:px-8 min-[900px]:py-8">
         <div className="flex items-center gap-5 min-[900px]:block">
-          <Record artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--tabs)-21rem)*1.42)]" />
+          <Record title={track?.title ?? ''} artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--tabs)-21rem)*1.42)]" />
           <div className="min-w-0 flex-1 min-[900px]:mt-9">
-            <h2 className="title line-clamp-3 pb-1 text-[clamp(1.4rem,2.5vw,2.3rem)] leading-[1.04]">{track?.title ?? 'Nothing on the deck'}</h2>
-            <p className="mt-1 truncate text-[1.05rem] font-medium">{track ? ([track.artist, track.album].filter(Boolean).join(', ') || ' ') : 'Find a song and it plays for everyone.'}</p>
+            <h2 className="title line-clamp-3 pb-1 text-[clamp(1.5rem,2.8vw,2.7rem)] leading-[1]">{track?.title}</h2>
+            <p className="mt-1 truncate text-[1.05rem] text-mist">{[track?.artist, track?.album].filter(Boolean).join(', ') || ' '}</p>
           </div>
         </div>
 
@@ -53,21 +53,21 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
             <span className="sr-only">Where in the song</span>
             <span aria-hidden className="absolute inset-x-0 h-1.5 rounded-full bg-line" />
             <span aria-hidden className="absolute h-1.5 rounded-full bg-hearts" style={{ width: `${percent}%` }} />
-            <input type="range" min={0} max={Math.max(1, duration)} step={0.5} value={shown} aria-valuetext={formatTime(shown)} disabled={!track || duration === 0} onChange={(event) => setScrubbing(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={() => setScrubbing(null)} className="absolute inset-x-0 h-9 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-default [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-chalk [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-chalk" />
+            <input type="range" min={0} max={Math.max(1, duration)} step={0.5} value={shown} aria-valuetext={formatTime(shown)} disabled={!track || duration === 0} onChange={(event) => setScrubbing(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={() => setScrubbing(null)} className="scrub scrub-diamonds absolute inset-x-0 h-9 w-full" />
           </label>
           <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
         </div>
 
         <div className="mt-1 flex items-center gap-2">
           <button type="button" onClick={() => snapshot && send('music:previous', { seq: snapshot.seq })} disabled={queue.length === 0} aria-label="The one before" className="btn btn-icon btn-quiet"><SkipBack aria-hidden className="size-5 fill-current" /></button>
-          <button type="button" onClick={playPause} disabled={!track} aria-label={snapshot?.playing ? 'Pause for everyone' : 'Play for everyone'} className="btn btn-ink btn-icon size-15 hover:bg-bone hover:text-press">{snapshot?.playing ? <Pause aria-hidden className="size-6 fill-current" /> : <Play aria-hidden className="size-6 translate-x-px fill-current" />}</button>
+          <button type="button" onClick={playPause} disabled={!track} aria-label={snapshot?.playing ? 'Pause for everyone' : 'Play for everyone'} className="btn btn-main btn-icon size-15">{snapshot?.playing ? <Pause aria-hidden className="size-6 fill-current" /> : <Play aria-hidden className="size-6 translate-x-px fill-current" />}</button>
           <button type="button" onClick={() => snapshot && send('music:next', { seq: snapshot.seq })} disabled={queue.length === 0} aria-label="The next one" className="btn btn-icon btn-quiet"><SkipForward aria-hidden className="size-5 fill-current" /></button>
           <LoopButton />
           <span className="flex-1" />
-          <button type="button" onClick={onToggleLike} disabled={!track} aria-label={liked ? 'Take it off your liked songs' : 'Like this song'} aria-pressed={liked} className="btn btn-icon btn-quiet"><Heart aria-hidden className={cn('size-6', liked && 'fill-current')} /></button>
+          <button type="button" onClick={onToggleLike} disabled={!track} aria-label={liked ? 'Take it off your liked songs' : 'Like this song'} aria-pressed={liked} className="btn btn-icon btn-quiet"><Heart aria-hidden className={cn('size-6', liked && 'fill-hearts text-hearts')} /></button>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           {hasWords && <button type="button" onClick={onWords} aria-pressed={words} className={cn('btn btn-small', words && 'btn-ink')}><Quote aria-hidden className="size-4.5" /> Words</button>}
           <button type="button" onClick={singalong.toggleSinging} aria-pressed={singalong.singing} className={cn('btn btn-small', singalong.singing && 'btn-ink')}><Mic aria-hidden className="size-4.5" /> {singalong.singing ? 'Stop singing' : 'Sing along'}</button>
           {/* Only while a microphone is open: recording the music on its own is just copying the file. */}

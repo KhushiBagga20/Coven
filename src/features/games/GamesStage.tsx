@@ -19,7 +19,9 @@ import type { useMeshCall } from '@/features/room-panel/useMeshCall'
 import type { Character } from '@/lib/characters'
 import { EndGameButton } from '@/features/party/EndGameButton'
 import { FightKaroStage } from '@/features/fightkaro/FightKaroStage'
-import { BackToGames, EndGame, GameChrome } from '@/features/party/chrome'
+import { Lobby } from '@/features/party/Lobby'
+import { Poster } from '@/features/play/Poster'
+import { GameChrome } from '@/features/party/chrome'
 import { cn } from '@/lib/utils'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { petCue } from '@/features/pet/petCues'
@@ -60,7 +62,10 @@ export function GamesStage({
   const { snapshot, connected, error: penError, send } = useGameSession(roomId, true)
   const party = useParty(roomId)
   const [screen, setScreen] = useState<GameId | 'picker'>(isGameId(initialGame) ? initialGame : 'picker')
-  useEffect(() => { onFightActive?.(screen === 'fightkaro'); return () => onFightActive?.(false) }, [screen, onFightActive])
+  /* FightKaro is a whole game of its own in a frame, so nothing of it loads until somebody steps in. */
+  const [fighting, setFighting] = useState(false)
+  useEffect(() => { if (screen !== 'fightkaro') setFighting(false) }, [screen])
+  useEffect(() => { onFightActive?.(fighting); return () => onFightActive?.(false) }, [fighting, onFightActive])
   const [songQuizStarting, setSongQuizStarting] = useState(false)
   const [geoStarting, setGeoStarting] = useState(false)
   const startGeo = async (options: GeoOptions) => {
@@ -140,14 +145,14 @@ export function GamesStage({
             />
           ) : null
   /* These draw edge to edge and manage their own scrolling. */
-  const fills = screen === 'fightkaro' || screen === 'penfight' || (screen !== 'picker' && party.party?.game === screen)
+  const fills = screen === 'picker' || screen === 'penfight' || (screen === 'fightkaro' && fighting) || party.party?.game === screen
 
   return (
-    <div className="stage" style={{ paddingRight: `${insetRight}rem` }}>
+    <div className={cn('stage', (screen === 'picker' || (screen === 'mafia' && party.party?.game === 'mafia')) && 'bottom-0')} style={{ paddingRight: `${insetRight}rem` }}>
       <GameChrome value={{ onBack: () => setScreen('picker'), end }}>
       {!connected && <p role="status" className="shrink-0 bg-chalk px-4 py-2 text-center font-semibold text-void">Reconnecting</p>}
       {/* Marked so the page's smooth scrolling hands the wheel to this panel. */}
-      <div data-lenis-prevent className={cn('min-h-0 flex-1', fills ? 'overflow-hidden' : 'overflow-y-auto')}>
+      <div data-lenis-prevent className={cn('min-h-0 flex-1', fills ? 'overflow-hidden' : 'fade-end overflow-y-auto')}>
         {screen === 'picker' && (
           <GamePicker
             live={partyRunning ? party.party!.game : null}
@@ -158,7 +163,17 @@ export function GamesStage({
           />
         )}
 
-        {screen === 'fightkaro' && <FightKaroStage roomId={roomId} />}
+        {screen === 'fightkaro' && (fighting ? <FightKaroStage roomId={roomId} /> : (
+          <Lobby
+            game="fightkaro"
+            lead="Sansad Showdown. Pick your politician and settle it in the ring, against the computer or somebody here."
+            players={members}
+            ready
+            label="Step into the ring"
+            note="It’s satire, with big cartoon punches. Your music pauses while you fight."
+            onStart={() => setFighting(true)}
+          />
+        ))}
 
         {screen === 'geo' && <Suspense fallback={<CovenLoader mood="game" />}>
           {party.party?.game === 'geo' ? <GeoTable
@@ -181,9 +196,6 @@ export function GamesStage({
 
         {screen === 'mafia' &&
           (party.party?.game === 'mafia' ? (
-            <div className="flex h-full flex-col">
-            <div className="flex shrink-0 items-center justify-between bg-press px-3 py-1.5 text-bone"><BackToGames label className=" btn btn-small btn-quiet" /><span className=""><EndGame /></span></div>
-            <div className="min-h-0 flex-1">
             <MafiaTable
               key={(party.party.view as MafiaView).game}
               party={party.party as PartyState<MafiaView>}
@@ -203,8 +215,6 @@ export function GamesStage({
               onJoin={() => void party.join()}
               error={party.error}
             />
-            </div>
-            </div>
           ) : party.party && partyRunning ? (
             <Busy label={party.party.label} onOpen={() => setScreen(party.party!.game as GameId)} />
           ) : (
@@ -360,10 +370,10 @@ export function GamesStage({
 /** Another party game is already on — one table per room. */
 function Busy({ label, onOpen }: { label: string; onOpen: () => void }) {
   return (
-    <div className="sheet flex h-full flex-col items-start justify-center">
-      <h2 className="title title-l">{label} is already on</h2>
+    <div className="sheet @container flex h-full max-w-none flex-col items-center justify-center text-center">
+      <Poster as="h2" text={`${label} is on`} most={7} />
       <p className="mt-4 max-w-[42ch] text-[1.1rem] text-mist">A space plays one game at a time. Join that one, or end it first.</p>
-      <button type="button" onClick={onOpen} className="btn btn-main mt-7">Go to {label}</button>
+      <button type="button" onClick={onOpen} className="btn btn-main btn-big mt-7">Go to {label}</button>
     </div>
   )
 }
