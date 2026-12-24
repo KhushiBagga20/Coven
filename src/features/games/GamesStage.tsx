@@ -145,10 +145,10 @@ export function GamesStage({
             />
           ) : null
   /* These draw edge to edge and manage their own scrolling. */
-  const fills = screen === 'picker' || screen === 'penfight' || (screen === 'fightkaro' && fighting) || party.party?.game === screen
+  const fills = screen === 'penfight' || (screen === 'fightkaro' && fighting) || party.party?.game === screen
 
   return (
-    <div className={cn('stage', (screen === 'picker' || (screen === 'mafia' && party.party?.game === 'mafia')) && 'bottom-0')} style={{ paddingRight: `${insetRight}rem` }}>
+    <div className={cn('stage', screen === 'mafia' && party.party?.game === 'mafia' && 'bottom-0')} style={{ paddingRight: `${insetRight}rem` }}>
       <GameChrome value={{ onBack: () => setScreen('picker'), end }}>
       {!connected && <p role="status" className="shrink-0 bg-chalk px-4 py-2 text-center font-semibold text-void">Reconnecting</p>}
       {/* Marked so the page's smooth scrolling hands the wheel to this panel. */}

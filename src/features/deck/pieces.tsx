@@ -46,6 +46,19 @@ export function Head({ piece, light, shade, line, collar = light }: { piece: Pie
   )
 }
 
+/** The whole piece, standing on its base, in two tones. Drawn for scenes, inside somebody else's svg. */
+export function Figure({ piece, light, shade, line }: { piece: Piece; light: string; shade: string; line: string }) {
+  return (
+    <g>
+      <path d="M38 66h24c1 17 5 28 12 38H26c7-10 11-21 12-38Z" fill={light} />
+      <path d="M54 66h8c1 17 5 28 12 38H54Z" fill={shade} />
+      <path d="M22 102h56a6 6 0 0 1 6 6v12a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3v-12a6 6 0 0 1 6-6Z" fill={light} />
+      <path d="M54 102h24a6 6 0 0 1 6 6v12a3 3 0 0 1-3 3H54Z" fill={shade} />
+      <Head piece={piece} light={light} shade={shade} line={line} />
+    </g>
+  )
+}
+
 /** The whole piece, in one colour. For icons, where detail would only be noise. */
 export function PieceIcon({ piece, className }: { piece: Piece; className?: string }) {
   return (

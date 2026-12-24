@@ -1,0 +1,164 @@
+/*
+ * The wall of games. How the scenes move: a breath of it while a tile rests,
+ * the whole act while it's awake (`.awake`: under the pointer, in focus, being
+ * flicked past by "Choose for us", or taking its turn when nobody's pointing).
+ * Transforms and opacity only.
+ */
+.wall { display: grid; gap: 0.9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 11rem; }
+.wall > [data-game='mafia'] { grid-column: 1 / -1; grid-row: span 2; }
+.wall > [data-game='fightkaro'] { grid-column: 1 / -1; }
+@container wall (min-width: 40rem) {
+  .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 13rem; }
+  .wall > *, .wall > [data-game='mafia'] { grid-column: span 2; }
+  .wall > [data-game='penfight'], .wall > [data-game='fightkaro'] { grid-column: span 3; }
+}
+/* Wide enough for all ten at once: three rows, sized to what's left above the dock. */
+@container wall (min-width: 62rem) {
+  .wall { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(11.5rem, calc((100svh - var(--tabs) - var(--song, 0rem) - 15.2rem) / 3), 18rem); }
+  .wall > *, .wall > [data-game='mafia'] { grid-column: span 3; }
+  .wall > [data-game='knowme'], .wall > [data-game='penfight'], .wall > [data-game='fightkaro'] { grid-column: span 4; }
+}
+
+.game-tile { height: 100%; transition: translate 420ms var(--spring), scale 420ms var(--spring); }
+.game-tile > .art { display: flex; flex-direction: column; place-items: stretch; }
+.game-tile[data-field='red'] > .art { background: var(--color-hearts); color: var(--color-bone); }
+.game-tile[data-field='black'] > .art { background: #1b1616; color: var(--color-bone); }
+.game-tile[data-field='bone'] > .art { background: var(--color-bone); color: var(--color-press); }
+.game-tile[data-suit='diamonds'] { --stock: var(--color-hearts); --ink: var(--color-bone); }
+.game-tile[data-suit='clubs'] { --stock: #1b1616; --ink: var(--color-bone); box-shadow: 0 0 0 1.5px #5c5452, 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
+.game-tile[data-suit='spades'] { --ink: var(--color-press); }
+.wall button:hover > .game-tile, .wall button:focus-visible > .game-tile, .game-tile.picked { translate: 0 -0.4rem; scale: 1.015; }
+.wall button:active > .game-tile { scale: 0.975; transition-duration: 90ms; }
+
+/* The picture takes whatever the words leave it, so a long name never runs over it. */
+.game-tile .act { flex: 1; min-height: 0; padding-top: 0.5rem; }
+.wall > [data-game='mafia'] .act { padding-top: 0; }
+/* On a tablet the tiles are narrow enough for the picture to reach the count. */
+@container wall (min-width: 40rem) and (max-width: 61.99rem) { .wall > :not([data-game='mafia']) .act { padding-top: 1.8rem; } }
+
+/* A handful of suits thrown up when a game is chosen for you. */
+.pips > * { position: absolute; left: 50%; top: 50%; width: 1.5rem; opacity: 0; animation: pip-throw 720ms cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes pip-throw { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1); } }
+
+.scene { overflow: visible; }
+
+/* Mafia: the lamp swings, the boss leans in, and somebody goes over. */
+.s-lamp { transform-origin: 130px -60px; animation: s-lamp 7s ease-in-out infinite; }
+.awake .s-lamp { animation-duration: 2.8s; }
+@keyframes s-lamp { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+.s-boss { transition: transform 700ms var(--spring); }
+.awake .s-boss { transform: translateY(-14px); }
+.s-eyes { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity 300ms; }
+.awake .s-eyes { opacity: 1; animation: s-blink 2.8s ease-in-out infinite; }
+@keyframes s-blink { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(0.1); } }
+.s-victim { transform-origin: 75px 256px; }
+.awake .s-victim { animation: s-fall 2.8s cubic-bezier(0.5, 0, 0.75, 0) infinite; }
+@keyframes s-fall { 0%, 30% { transform: rotate(0); } 36% { transform: rotate(-3deg); } 50% { transform: rotate(90deg); animation-timing-function: ease-out; } 54% { transform: rotate(83deg); } 58%, 86% { transform: rotate(90deg); animation-timing-function: ease-in-out; } 100% { transform: rotate(0); } }
+
+/* Trivia: the clock runs, the wrong ones dim, the right one comes up. */
+.awake .s-time { animation: s-drain 2.8s linear infinite; }
+@keyframes s-drain { from { stroke-dashoffset: 0; } 60%, 100% { stroke-dashoffset: 78; } }
+.s-wrong, .s-right { animation: s-bob 4.5s ease-in-out infinite; }
+@keyframes s-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.awake .s-wrong { animation: s-dim 2.8s ease-in-out infinite; animation-delay: 0ms !important; }
+@keyframes s-dim { 0%, 55% { opacity: 1; transform: none; } 65%, 92% { opacity: 0.3; transform: translateY(5px); } 100% { opacity: 1; transform: none; } }
+.awake .s-right { animation: s-up 2.8s var(--spring) infinite; animation-delay: 0ms !important; }
+@keyframes s-up { 0%, 55% { transform: none; } 65%, 92% { transform: translateY(-9px); } 100% { transform: none; } }
+.s-tick { transform-origin: 125px 34px; transform: scale(0); }
+.awake .s-tick { animation: s-stamp 2.8s ease-out infinite; }
+@keyframes s-stamp { 0%, 60% { transform: scale(0); } 68% { transform: translateY(-9px) scale(1.25); } 73%, 92% { transform: translateY(-9px) scale(1); } 100% { transform: scale(0); } }
+
+/* Draw: the pencil goes round the crown, and somebody gets it. Percentages are the lengths of its sides. */
+.s-line { stroke-dasharray: 100; }
+.awake .s-line { animation: s-line 3.6s linear infinite; }
+@keyframes s-line { 0% { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: 0; } }
+.s-pencil { transform: translate(88px, 96px); }
+.awake .s-pencil { animation: s-pencil 3.6s linear infinite; }
+@keyframes s-pencil { 0% { transform: translate(88px, 96px); } 9.6% { transform: translate(80px, 44px); } 15.1% { transform: translate(101px, 66px); } 22.6% { transform: translate(120px, 30px); } 30.1% { transform: translate(139px, 66px); } 35.6% { transform: translate(160px, 44px); } 48.2% { transform: translate(152px, 96px); } 60%, 100% { transform: translate(88px, 96px); } }
+.s-guess1 { transform-origin: 20px 78px; animation: s-bob 5s ease-in-out infinite; }
+.s-guess2 { transform-origin: 236px 92px; animation: s-bob 5s ease-in-out -2s infinite; }
+.awake .s-guess1 { animation: s-say1 3.6s ease-out infinite; }
+.awake .s-guess2 { animation: s-say2 3.6s ease-out infinite; }
+@keyframes s-say1 { 0%, 24% { transform: scale(0); } 30% { transform: scale(1.12); } 34%, 94% { transform: scale(1); } 100% { transform: scale(0); } }
+@keyframes s-say2 { 0%, 60% { transform: scale(0); } 66% { transform: scale(1.18) rotate(-4deg); } 71%, 94% { transform: scale(1); } 100% { transform: scale(0); } }
+
+/* Song: it's always turning. Awake, it's playing. */
+.s-disc { transform-origin: 96px 60px; animation: s-turn 14s linear infinite; }
+.awake .s-disc { animation-duration: 2.4s; }
+@keyframes s-turn { to { transform: rotate(360deg); } }
+.s-arm { transform-origin: 168px 14px; transform: rotate(-16deg); transition: transform 500ms var(--spring); }
+.awake .s-arm { transform: none; }
+.s-bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.35); }
+.awake .s-bar { animation: s-bar 620ms ease-in-out infinite alternate; }
+@keyframes s-bar { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+
+/* Somewhere: drop a guess, then see how far off you were. */
+.s-pin { animation: s-bob 4s ease-in-out infinite; }
+.awake .s-pin { animation: s-drop 3s ease-in infinite; }
+@keyframes s-drop { 0% { transform: translateY(-46px); opacity: 0; } 6% { opacity: 1; } 16% { transform: none; animation-timing-function: ease-out; } 22% { transform: translateY(-9px); animation-timing-function: ease-in; } 28%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+.awake .s-far { animation: s-far 3s linear infinite; }
+@keyframes s-far { 0%, 30% { clip-path: inset(-10px 100% -10px 0); } 58%, 94% { clip-path: inset(-10px 0 -10px 0); opacity: 1; } 100% { opacity: 0; } }
+.s-flag { transform-origin: 182px 52px; }
+.awake .s-flag { animation: s-flag 3s ease-out infinite; }
+@keyframes s-flag { 0%, 56% { transform: scale(0); } 64% { transform: scale(1.3); } 70%, 94% { transform: scale(1); } 100% { transform: scale(0); } }
+
+/* Truth or Dare: it spins, slows, and picks. */
+.s-bottle { transform-origin: 130px 62px; animation: s-sway 4.5s ease-in-out infinite; }
+@keyframes s-sway { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } }
+.awake .s-bottle { animation: s-spin 3.4s cubic-bezier(0.12, 0.7, 0.15, 1) infinite; }
+@keyframes s-spin { 0% { transform: rotate(-14deg); } 72%, 100% { transform: rotate(1170deg); } }
+.s-truth, .s-dare { transform-box: fill-box; transform-origin: center; }
+.awake .s-dare { animation: s-chosen 3.4s ease-out infinite; }
+@keyframes s-chosen { 0%, 60% { transform: none; } 70% { transform: translateY(-8px) scale(1.14); } 90% { transform: translateY(-6px) scale(1.1); } 100% { transform: none; } }
+
+/* Know Me: they try one, then another, then get you. */
+.s-nod { transform-origin: 50px 128px; animation: s-nod 5s ease-in-out infinite; }
+.s-nod2 { transform-origin: 208px 128px; animation: s-nod 5s ease-in-out -2.5s infinite; }
+.awake .s-nod, .awake .s-nod2 { animation-duration: 1.7s; }
+@keyframes s-nod { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.s-try1, .s-try2 { opacity: 0; }
+.awake .s-try1 { animation: s-try1 3.4s step-end infinite; }
+.awake .s-try2 { animation: s-try2 3.4s step-end infinite; }
+.awake .s-try3 { animation: s-try3 3.4s step-end infinite; }
+@keyframes s-try1 { 0% { opacity: 1; } 28%, 100% { opacity: 0; } }
+@keyframes s-try2 { 0% { opacity: 0; } 28% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes s-try3 { 0% { opacity: 0; } 56%, 100% { opacity: 1; } }
+.s-match { transform-origin: 184px 46px; }
+.awake .s-match { animation: s-flag 3.4s ease-out infinite; }
+
+/* Wordle: the second row turns over, one letter at a time. */
+.s-flip { transform-origin: 14px 14px; }
+.awake .s-flip { animation: s-flip 3.2s ease-in-out infinite; }
+.awake .s-face { animation: s-face 3.2s step-end infinite; animation-delay: inherit; }
+@keyframes s-flip { 0%, 14% { transform: none; } 20% { transform: scaleY(0); } 26%, 100% { transform: none; } }
+@keyframes s-face { 0% { fill: #1b1616; } 20%, 100% { fill: #5fba85; } }
+
+/* Pen Fight: pulled back, let go, and off the desk it goes. */
+.awake .s-flick { animation: s-flick 2.6s ease-in infinite; }
+@keyframes s-flick { 0% { transform: none; animation-timing-function: ease-out; } 28% { transform: translateX(-20px); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); } 40% { transform: translateX(34px); animation-timing-function: ease-out; } 52%, 88% { transform: translateX(42px) rotate(5deg); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+.awake .s-loser { animation: s-loser 2.6s linear infinite; }
+@keyframes s-loser { 0%, 40% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.6, 0.6, 0.8); } 58% { transform: translate(56px, -14px) rotate(200deg); animation-timing-function: ease-in; } 74% { transform: translate(74px, 80px) rotate(400deg); opacity: 1; } 75%, 88% { transform: translate(74px, 80px) rotate(400deg); opacity: 0; } 89% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+.s-bump, .s-pow { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.awake .s-bump { animation: s-hit 2.6s ease-out infinite; }
+@keyframes s-hit { 0%, 38% { opacity: 0; transform: scale(0.3); } 43% { opacity: 1; transform: scale(1.2) rotate(12deg); } 56%, 100% { opacity: 0; transform: scale(1.5) rotate(30deg); } }
+
+/* FightKaro: one swings, then the other. */
+.s-left { animation: s-guard 2.6s ease-in-out infinite; }
+.s-rightman { animation: s-guard 2.6s ease-in-out -1.3s infinite; }
+@keyframes s-guard { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+.awake .s-left { animation: s-lunge 1.7s ease-in-out infinite; }
+.awake .s-rightman { animation: s-lunge2 1.7s ease-in-out infinite; }
+@keyframes s-lunge { 0%, 100% { transform: none; } 14% { transform: translateX(-8px); } 25%, 32% { transform: translateX(15px) rotate(3deg); } 50% { transform: none; } 75%, 84% { transform: translateX(-13px) rotate(-5deg); } }
+@keyframes s-lunge2 { 0%, 100% { transform: none; } 25%, 34% { transform: translateX(13px) rotate(5deg); } 50% { transform: none; } 64% { transform: translateX(8px); } 75%, 82% { transform: translateX(-15px) rotate(-3deg); } }
+.awake .s-jab { animation: s-jab 1.7s ease-in-out infinite; }
+.awake .s-jab2 { animation: s-jab2 1.7s ease-in-out infinite; }
+@keyframes s-jab { 0%, 14%, 42%, 100% { transform: none; } 25%, 32% { transform: translateX(24px); } }
+@keyframes s-jab2 { 0%, 64%, 92%, 100% { transform: none; } 75%, 82% { transform: translateX(-24px); } }
+.awake .s-pow { animation: s-pow 0.85s ease-out infinite; }
+@keyframes s-pow { 0%, 46% { opacity: 0; transform: scale(0.3); } 54% { opacity: 1; transform: scale(1.1) rotate(8deg); } 78%, 100% { opacity: 0; transform: scale(1.35) rotate(20deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall [class*='s-'], .awake [class*='s-'] { animation: none !important; transition: none; }
+  .game-tile, .wall button:hover > .game-tile { transition: none; translate: none; scale: none; }
+  .pips { display: none; }
+}
