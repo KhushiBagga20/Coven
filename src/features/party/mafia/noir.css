@@ -10,36 +10,14 @@
  * Motion is transform and opacity only; nothing here blurs.
  */
 .noir {
-  /* Surfaces */
-  --noir-ink: var(--color-void);
-  --noir-smoke: var(--color-deep);
-  --noir-panel: var(--color-deep);
-  --noir-panel-hi: var(--color-elevated);
-  --noir-panel-lo: #100d0d;
-  /* Bone, and the ink on it, darkest first */
+  /* Bone, and the ink on it */
   --noir-paper: var(--color-bone);
-  --noir-paper-dim: var(--color-mist);
   --noir-ink-1: var(--color-press);
-  --noir-ink-2: #1b1616;
-  --noir-ink-3: #2c2423;
-  --noir-ink-4: #3d3331;
-  --noir-ink-5: #4f4340;
-  --noir-ink-6: #63554f;
-  --noir-sepia: #63554f;
   /* The accent on black */
   --noir-brass: var(--color-bone);
-  /* Sides: the Family is red, the town is black on bone and bone on black */
-  --noir-blood: var(--color-hearts);
+  /* The Family's red, for things on black */
   --noir-blood-bright: var(--color-signal-bright);
-  --noir-blood-soft: #ff9a9e;
-  --noir-town: #1b1616;
-  --noir-town-mid: var(--color-bone);
-  --noir-town-soft: var(--color-bone);
-  --noir-jester: var(--color-wine);
-  --noir-on-accent: var(--color-bone);
-  --noir-card-3: var(--color-press);
   /* The night, and the sky over the city */
-  --noir-moon: var(--color-mist);
   --noir-moon-disc: var(--color-bone);
   --noir-moon-glow: rgb(245 238 225 / 0.22);
   --noir-horizon: rgb(214 26 44 / 0.3);
@@ -59,8 +37,6 @@
 .noir[data-arc='neo'] { --noir-moon-disc: var(--color-hearts); --noir-moon-glow: rgb(214 26 44 / 0.4); --noir-window: var(--color-signal-bright); --noir-weather-1: rgb(255 92 99 / 0.26); --noir-weather-2: rgb(245 238 225 / 0.08); }
 /* Jaisalmer, 1890: the fort, and blown sand. */
 .noir[data-arc='jaisalmer'] { --noir-horizon: rgb(244 183 64 / 0.14); --noir-sky-2: #6d2a18; --noir-weather-1: rgb(245 238 225 / 0.5); --noir-weather-2: rgb(245 238 225 / 0.3); }
-
-.noir .font-deco { font-family: var(--font-title); font-weight: 800; font-stretch: 78%; letter-spacing: -0.012em; }
 
 /* The room. By day it's the same board as everywhere else. At night the
    lights go down and all you have is the glow over the rooftops. */
@@ -176,14 +152,11 @@
     radial-gradient(ellipse 4px 1px at 220px 40px, var(--noir-weather-2) 0 60%, transparent 100%);
 }
 
-/* Bone stock, for the paper, the dossier and everything else that's printed. */
+/* Bone stock, for the newspaper and anything else that's printed. */
 .noir-paper { color: var(--noir-ink-1); background: var(--noir-paper); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1.4rem 2.4rem -1.2rem #000; }
 
 /* A picture, framed the way every card is. */
 .noir-frame { box-shadow: 0 0 0 0.35rem var(--noir-paper), 0 1.4rem 2.4rem -0.8rem #000; }
-
-/* A rubber stamp, slightly crooked. */
-.noir-stamp { border: 3px solid currentColor; font-family: var(--font-title); font-weight: 900; font-stretch: 72%; line-height: 1.1; transform: rotate(-8deg); }
 
 @media (prefers-reduced-motion: reduce) {
   .noir-rain::before, .noir-rain::after { animation: none; }

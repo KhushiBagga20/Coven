@@ -1,69 +1,56 @@
+import { useId, type ReactNode } from 'react'
+
 import type { ArcId } from './arcs'
 import type { Role } from './types'
 
-/**
- * Engraved emblems for the role cards and each story's skyline for the night —
- * drawn as line art so they print like an old playing card at any size.
+/*
+ * What each role is known by. Cut the same way as the chess pieces: one flat
+ * shape, the right half in shade, and a few details cut out of it. `body` is
+ * the shape; `cut` is what shows through.
  */
+const EMBLEMS: Record<Role, { body: ReactNode; cut: ReactNode }> = {
+  /* A fedora. */
+  mafia: {
+    body: <><path d="M27 57C28 34 33 22 42 22c4 0 5 4 8 4s4-4 8-4c9 0 14 12 15 35Z" /><path d="M6 59c15-7 73-7 88 0-4 14-24 19-44 19S10 73 6 59Z" /></>,
+    cut: <path d="M28 47c14 5 30 5 44 0l1 9c-15 5-31 5-46 0Z" />,
+  },
+  /* The ring, and the crown on it. */
+  godfather: {
+    body: <><path fillRule="evenodd" d="M50 42a25 25 0 1 0 0 50 25 25 0 1 0 0-50Zm0 11a14 14 0 1 1 0 28 14 14 0 1 1 0-28Z" /><path d="M27 48 21 17l17 12L50 7l12 22 17-12-6 31Z" /></>,
+    cut: <><circle cx="50" cy="36" r="4.5" /><path d="M28 42.500h44l-.8 4H28.800Z" /></>,
+  },
+  /* The bag. */
+  doctor: {
+    body: <><path fillRule="evenodd" d="M31 34v-8c0-7 5-12 12-12h14c7 0 12 5 12 12v8H59v-7c0-2-1-3-3-3H44c-2 0-3 1-3 3v7Z" /><rect x="9" y="32" width="82" height="54" rx="10" /></>,
+    cut: <path d="M44 43h12v10h10v12H56v10H44V65H34V53h10Z" />,
+  },
+  /* A magnifying glass with an eye in it. */
+  detective: {
+    body: <><path fillRule="evenodd" d="M42 8a34 34 0 1 0 0 68 34 34 0 1 0 0-68Zm0 11a23 23 0 1 1 0 46 23 23 0 1 1 0-46Z" /><path d="m62 71 9-9 22 22c5 6-3 14-9 9Z" /><path d="M23 42c10-14 28-14 38 0-10 14-28 14-38 0Z" /></>,
+    cut: <circle cx="42" cy="42" r="6" />,
+  },
+  /* A lantern. */
+  villager: {
+    body: <><path fillRule="evenodd" d="M50 5c8 0 13 6 13 13v7h-7v-7c0-4-2-6-6-6s-6 2-6 6v7h-7v-7c0-7 5-13 13-13Z" /><path d="M36 23h28l9 14H27Z" /><rect x="30" y="39" width="40" height="40" rx="4" /><rect x="25" y="81" width="50" height="11" rx="4" /></>,
+    cut: <path d="M50 45c-10 12-10 22 0 28 10-6 10-16 0-28Z" />,
+  },
+  /* The cap and its bells. */
+  jester: {
+    body: <><path d="M20 76c1-18 1-26-10-38 14-3 24 3 30 15-1-16 3-28 10-38 7 10 11 22 10 38 6-12 16-18 30-15-11 12-11 20-10 38Z" /><circle cx="10" cy="36" r="7" /><circle cx="50" cy="13" r="7" /><circle cx="90" cy="36" r="7" /><rect x="17" y="79" width="66" height="11" rx="4" /></>,
+    cut: <path d="M50 44l7 12-7 12-7-12Z" />,
+  },
+}
+
+/** A role's emblem. Coloured by `currentColor`; `--cut` is the colour of what it's printed on. */
 export function Emblem({ role, className }: { role: Role; className?: string }) {
-  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  const id = useId().replace(/:/g, '')
+  const { body, cut } = EMBLEMS[role]
   return (
-    <svg viewBox="0 0 120 120" className={className} aria-hidden>
-      <circle cx="60" cy="60" r="54" {...common} strokeWidth={1.2} opacity={0.5} />
-      <circle cx="60" cy="60" r="49" {...common} strokeWidth={0.8} opacity={0.35} strokeDasharray="2 4" />
-      {role === 'mafia' && (
-        <g {...common}>
-          {/* A fedora, and a rose under its brim. */}
-          <path d="M28 62 Q60 48 92 62 Q80 68 60 68 Q40 68 28 62 Z" />
-          <path d="M40 60 Q42 38 60 36 Q78 38 80 60" />
-          <path d="M41 54 Q60 50 79 54" strokeWidth={4} opacity={0.8} />
-          <path d="M60 74 C55 74 52 78 54 82 C56 86 64 86 66 82 C68 78 65 74 60 74 Z" />
-          <path d="M60 86 L60 100 M60 92 Q66 90 70 94 M60 95 Q54 93 50 97" />
-        </g>
-      )}
-      {role === 'godfather' && (
-        <g {...common}>
-          {/* A signet ring with a crown. */}
-          <circle cx="60" cy="70" r="20" />
-          <circle cx="60" cy="70" r="13" />
-          <path d="M46 52 L50 38 L57 46 L60 34 L63 46 L70 38 L74 52 Z" />
-          <path d="M50 56 L70 56" />
-        </g>
-      )}
-      {role === 'doctor' && (
-        <g {...common}>
-          {/* The doctor's bag. */}
-          <rect x="32" y="46" width="56" height="40" rx="6" />
-          <path d="M48 46 Q48 34 60 34 Q72 34 72 46" />
-          <path d="M60 56 L60 76 M50 66 L70 66" strokeWidth={4} />
-        </g>
-      )}
-      {role === 'detective' && (
-        <g {...common}>
-          {/* A magnifying glass over a fingerprint. */}
-          <circle cx="54" cy="54" r="20" />
-          <path d="M68 68 L88 88" strokeWidth={5} />
-          <path d="M46 56 Q54 42 62 56 M49 60 Q54 50 59 60 M44 52 Q54 34 64 52" strokeWidth={1.4} />
-        </g>
-      )}
-      {role === 'villager' && (
-        <g {...common}>
-          {/* A lantern. */}
-          <path d="M50 36 L70 36 L74 44 L46 44 Z" />
-          <rect x="46" y="44" width="28" height="38" rx="3" />
-          <path d="M52 82 L68 82 L66 90 L54 90 Z" />
-          <path d="M60 28 Q60 22 66 22" />
-          <path d="M60 54 C56 60 56 66 60 70 C64 66 64 60 60 54 Z" />
-        </g>
-      )}
-      {role === 'jester' && (
-        <g {...common}>
-          {/* A theatre mask, grinning. */}
-          <path d="M34 42 Q60 30 86 42 Q86 76 60 90 Q34 76 34 42 Z" />
-          <path d="M44 54 Q49 49 54 54 M66 54 Q71 49 76 54" />
-          <path d="M46 68 Q60 82 74 68" />
-        </g>
-      )}
+    <svg viewBox="0 0 100 100" className={className} aria-hidden>
+      <clipPath id={`e${id}`}><rect x="50" width="50" height="100" /></clipPath>
+      <g fill="currentColor">{body}</g>
+      <g clipPath={`url(#e${id})`} style={{ fill: 'var(--cut, var(--color-bone))' }} opacity="0.3">{body}</g>
+      <g style={{ fill: 'var(--cut, var(--color-bone))' }}>{cut}</g>
     </svg>
   )
 }

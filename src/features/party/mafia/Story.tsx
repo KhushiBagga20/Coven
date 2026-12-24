@@ -1,100 +1,25 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight, Gavel, Hand, MessagesSquare, Moon, Newspaper, Scale } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 import type { Character } from '@/lib/characters'
 import { CardBack } from '@/features/deck/CourtCard'
+import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { Emblem, Skyline } from './art'
-import { useArc } from './arcs'
-import { PHASE_GUIDE, ROLE_GUIDE, rolesInPlay } from './guide'
+import { useArc, type ArcLook } from './arcs'
+import { ROLE_GUIDE, rolesInPlay } from './guide'
 import { callName, sayRange, showRange } from './helpers'
 import { Portrait } from './Seat'
-import { ROLE_TITLE, isFamily, type MafiaView, type Phase, type Role, type StoryKey } from './types'
+import { ROLE_TITLE, isFamily, type MafiaView, type Role, type StoryKey } from './types'
 
 
 /* ── the opening story ────────────────────────────────────────────────── */
 
-/**
- * Before the cards: the city, the people at the table, the Family among
- * them, what the town can do, and how a day goes — each a page with its own
- * picture, read aloud. The rules arrive as the story, so the first night
- * makes sense before it starts.
- */
-export function Prologue({
-  view,
-  selfId,
-  isHost,
-  progress,
-  character,
-  onNext,
-  onSkip,
-}: {
-  view: MafiaView
-  selfId: string | undefined
-  isHost: boolean
-  /** How much of this page's time is left, 1 → 0. */
-  progress: number
-  character: (id: string) => Character | undefined
-  onNext: () => void
-  onSkip: () => void
-}) {
-  const story = view.story
-  if (!story) return null
-  const read = !!selfId && view.next.includes(selfId)
-  const playing = !!selfId && view.players.some((p) => p.id === selfId)
-  const last = story.at === story.of - 1
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 sm:gap-4">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={story.key}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="flex flex-col gap-3 sm:gap-4"
-        >
-          <Picture page={story.key} view={view} selfId={selfId} character={character} />
-          <div className="noir-paper rounded-[0.8rem] px-4 py-3 sm:px-6 sm:py-4">
-            <Typed id={`${view.game}-${story.key}`} text={view.narration?.text ?? ''} />
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Where we are in the story, and the way on. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5" aria-label={`Page ${story.at + 1} of ${story.of}`}>
-          {Array.from({ length: story.of }, (_, i) => (
-            <span key={i} className={cn('h-1.5 rounded-full transition-all', i === story.at ? 'w-6 bg-[var(--noir-blood)]' : i < story.at ? 'w-1.5 bg-[var(--noir-blood)]' : 'w-1.5 bg-[var(--noir-paper-dim)]/30')} />
-          ))}
-        </div>
-        <div className="h-0.5 min-w-12 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-          <div className="h-full bg-[var(--noir-blood)] transition-[width] duration-300 ease-linear" style={{ width: `${Math.round(progress * 100)}%` }} />
-        </div>
-        {isHost && (
-          <button type="button" onClick={onSkip} className="btn btn-small btn-quiet">
-            Skip the story
-          </button>
-        )}
-        {playing && (
-          <button
-            type="button"
-            onClick={onNext}
-            disabled={read}
-            className="btn btn-main"
-          >
-            {read ? 'Waiting for the others…' : last ? 'Deal the cards' : 'Next'}
-            {!read && <ChevronRight aria-hidden className="size-4" />}
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
+/** What each page of the story is called. */
+export const storyTitle = (page: StoryKey, arc: ArcLook) => ({ city: arc.heading, cast: 'Who’s at the table', family: 'The Family', town: 'The town', days: 'How it goes' })[page]
 
 /** The words of the page, typed out at about the pace they are read aloud. */
-function Typed({ id, text }: { id: string; text: string }) {
+export function Typed({ id, text }: { id: string; text: string }) {
   const [shown, setShown] = useState(0)
   useEffect(() => {
     setShown(0)
@@ -102,59 +27,38 @@ function Typed({ id, text }: { id: string; text: string }) {
     const timer = window.setInterval(() => setShown((n) => (n >= text.length ? n : n + 1)), 1000 / 20)
     return () => window.clearInterval(timer)
   }, [id, text])
-  return (
-    /* Too slow for you? Tap it and the whole page is there. */
-    <p onClick={() => setShown(text.length)} className="cursor-default text-[1.02rem] leading-relaxed text-[var(--noir-ink-1)] sm:text-[1.15rem]" aria-live="polite">
-      {text.slice(0, shown)}
-      <span className="opacity-0">{text.slice(shown)}</span>
-    </p>
-  )
+  /* Too slow for you? Tap it and the whole page is there. */
+  return <span onClick={() => setShown(text.length)} className="cursor-default">{text.slice(0, shown)}<span className="opacity-0">{text.slice(shown)}</span></span>
 }
 
-function Picture({ page, view, selfId, character }: { page: StoryKey; view: MafiaView; selfId: string | undefined; character: (id: string) => Character | undefined }) {
+/**
+ * Before the cards: the city, the people at the table, the Family among them,
+ * what the town can do, and how a round goes. Each page is a picture under
+ * the words, read aloud, so the first night makes sense before it starts.
+ */
+export function StoryPicture({ page, view, selfId, character }: { page: StoryKey; view: MafiaView; selfId: string | undefined; character: (id: string) => Character | undefined }) {
   const n = view.players.length
   const cards = rolesInPlay(n, view.options)
   const arc = useArc()
   if (page === 'city') {
     return (
-      <div className="relative aspect-[16/8] max-h-[38vh] w-full overflow-hidden rounded-[0.8rem] bg-[linear-gradient(180deg,var(--noir-sky-1)_20%,var(--noir-sky-2))] noir-frame sm:aspect-[16/7]">
+      <div className="relative aspect-[16/11] max-h-[46vh] w-full overflow-hidden rounded-[1.1rem] bg-[linear-gradient(180deg,var(--noir-sky-1)_20%,var(--noir-sky-2))] noir-frame sm:aspect-[16/7]">
         <div className="noir-rain" data-on="true" aria-hidden />
-        <div className="absolute right-[12%] top-[14%] size-14 rounded-full bg-[var(--noir-moon-disc)] opacity-80 shadow-[0_0_60px_20px_var(--noir-moon-glow)] sm:size-20" aria-hidden />
-        <Skyline arc={arc.id} className="absolute inset-x-0 bottom-0 h-[58%] w-full text-[var(--noir-skyline)]" />
-        <div className="absolute left-4 top-4 sm:left-6 sm:top-6">
-          <p className="text-[0.88rem] text-[var(--noir-paper-dim)]">{arc.season}</p>
-          <p className="font-deco text-[clamp(2.2rem,min(9vw,11vh),5rem)] uppercase leading-none text-[var(--noir-paper)] [text-shadow:0_4px_24px_rgba(0,0,0,.9)]">{arc.heading}</p>
-        </div>
-        <motion.p
-          initial={{ opacity: 0, rotate: 6, y: 20 }}
-          animate={{ opacity: 1, rotate: -3, y: 0 }}
-          transition={{ delay: 1.2, type: 'spring', stiffness: 120, damping: 14 }}
-          className="absolute bottom-3 left-4 max-w-[70%] bg-[var(--noir-paper)] [@media(max-height:520px)]:hidden px-2.5 py-1 text-[0.88rem] rounded-[0.4rem] font-bold leading-tight text-[var(--noir-ink-1)] shadow-[0_6px_18px_-6px_rgba(0,0,0,.9)] sm:bottom-5 sm:text-[0.9rem]"
-        >
-          {arc.clipping}
-        </motion.p>
+        <div className="absolute right-[12%] top-[12%] size-16 rounded-full bg-[var(--noir-moon-disc)] shadow-[0_0_60px_20px_var(--noir-moon-glow)] sm:size-24" aria-hidden />
+        <Skyline arc={arc.id} className="absolute inset-x-0 bottom-0 h-[62%] w-full text-[var(--noir-skyline)]" />
+        <motion.p initial={{ opacity: 0, rotate: 6, y: 20 }} animate={{ opacity: 1, rotate: -3, y: 0 }} transition={{ delay: 1.2, ...SPRING.toss }} className="title title-s absolute left-5 top-6 max-w-[60%] rounded-[0.6rem] bg-bone px-3.5 py-2.5 text-press shadow-[0_6px_18px_-6px_#000] sm:left-8 sm:top-9 sm:max-w-[24rem]">{arc.clipping}</motion.p>
       </div>
     )
   }
   if (page === 'cast') {
     return (
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
         {view.players.map((p, i) => (
-          <motion.li
-            key={p.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 + i * 0.12 }}
-            className={cn('flex items-center gap-2.5 rounded-[0.8rem] border px-2 py-2', p.id === selfId ? 'border-[var(--noir-brass)] bg-[var(--noir-brass)]/10' : 'border-line bg-[var(--noir-panel)]')}
-          >
-            <Portrait name={p.name} character={character(p.id)} className="size-11 shrink-0 rounded-full ring-1 ring-[var(--noir-brass)]/60 sm:size-12" />
+          <motion.li key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }} className="flex items-center gap-3.5 border-b border-line py-2.5">
+            <Portrait name={p.name} character={character(p.id)} className="size-11 shrink-0 rounded-[0.75rem] sm:size-13" />
             <span className="min-w-0">
-              {/* The badge sits beside the name, not in it, so a long name can't cut it off. */}
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-[1rem] text-[var(--noir-paper)]">{p.id === selfId ? 'You' : callName(p.name)}</span>
-                {p.bot && <span className="shrink-0 rounded-[0.35rem] bg-[var(--noir-brass)] px-1 text-[0.8rem] font-bold text-[var(--noir-ink-1)]">AI</span>}
-              </span>
-              <span className="block text-[0.88rem] leading-snug text-[var(--noir-paper-dim)]">{p.cover}</span>
+              <span className="title title-s block truncate">{p.id === selfId ? 'You' : callName(p.name)}</span>
+              <span className="mt-0.5 block truncate text-mist">{p.cover}</span>
             </span>
           </motion.li>
         ))}
@@ -163,189 +67,89 @@ function Picture({ page, view, selfId, character }: { page: StoryKey; view: Mafi
   }
   if (page === 'family') {
     return (
-      <div className="flex flex-col items-center gap-3 py-2">
-        <div className="flex items-center gap-2">
-          {/* As many as there might be: the ones there might not be are only faint. */}
+      <div className="flex flex-col items-start gap-8 pt-2">
+        {/* As many as there might be: the ones there might not be are only faint. */}
+        <div className="flex gap-4 sm:gap-6">
           {Array.from({ length: cards.family[1] }, (_, i) => (
-            <motion.div key={i} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + i * 0.25, type: 'spring' }} className={i >= cards.family[0] ? 'opacity-35' : undefined}>
-              <Emblem role="mafia" className="size-14 text-[var(--noir-blood-bright)] sm:size-16" />
+            <motion.div key={i} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.3 + i * 0.2, ...SPRING.toss }} className={i >= cards.family[0] ? 'opacity-35' : undefined}>
+              <Emblem role="mafia" className="size-20 text-signal-bright [--cut:var(--color-void)] sm:size-28" />
             </motion.div>
           ))}
         </div>
-        <div className="flex max-w-full flex-wrap justify-center gap-1.5">
-          {view.players.map((p, i) => (
-            <motion.div
-              key={p.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.06 }}
-              className="w-10 sm:w-13"
-            >
-              <CardBack />
-            </motion.div>
-          ))}
+        <div className="flex flex-wrap gap-2 sm:gap-3">
+          {view.players.map((p, i) => <motion.div key={p.id} initial={{ opacity: 0, y: 30, rotate: 12 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.1 + i * 0.05, ...SPRING.card }} className="w-12 sm:w-20"><CardBack /></motion.div>)}
         </div>
-        <p className="text-center text-[0.95rem] text-[var(--noir-paper-dim)]">
-          {sayRange(cards.family)} of these {n} cards {cards.family[1] === 1 ? 'belongs' : 'belong'} to the Family. {cards.family[0] === cards.family[1] ? 'Nobody knows which — except the Family.' : 'How many, and which — only the Family know.'}
-        </p>
       </div>
     )
   }
   if (page === 'town') {
     const tiles: { role: Role; count?: [number, number]; note: string }[] = [
-      ...(cards.doctors[1] ? [{ role: 'doctor' as Role, count: cards.doctors, note: 'Saves one person each night' }] : []),
-      ...(cards.inspectors[1] ? [{ role: 'detective' as Role, count: cards.inspectors, note: cards.inspectors[1] > 1 ? 'Share one case file' : 'Checks one person each night' }] : []),
-      { role: 'villager' as Role, note: 'Eyes, ears — and a vote' },
-      ...(cards.godfather ? [{ role: 'godfather' as Role, note: 'Runs the Family; checks out clean' }] : []),
-      ...(cards.jester ? [{ role: 'jester' as Role, note: 'Wins only if hanged' }] : []),
+      ...(cards.doctors[1] ? [{ role: 'doctor' as Role, count: cards.doctors, note: 'Protects one person a night' }] : []),
+      ...(cards.inspectors[1] ? [{ role: 'detective' as Role, count: cards.inspectors, note: cards.inspectors[1] > 1 ? 'They share what they find' : 'Checks one person a night' }] : []),
+      { role: 'villager' as Role, note: 'No power, but a vote' },
+      ...(cards.godfather ? [{ role: 'godfather' as Role, note: 'Runs the Family, and looks innocent' }] : []),
+      ...(cards.jester ? [{ role: 'jester' as Role, note: 'Wins only if voted out' }] : []),
     ]
     return (
-      <ul className={cn('grid gap-2', tiles.length > 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3')}>
+      <ul className="flex flex-wrap gap-3 sm:gap-4">
         {tiles.map((t, i) => (
-          <motion.li
-            key={t.role}
-            initial={{ opacity: 0, rotateY: 90 }}
-            animate={{ opacity: 1, rotateY: 0 }}
-            transition={{ delay: 0.2 + i * 0.35 }}
-            className="noir-paper flex flex-col items-center rounded-[1rem] px-2 py-3 text-center"
-          >
-            <Emblem role={t.role} className={cn('size-12 sm:size-14', isFamily(t.role) ? 'text-[var(--noir-blood)]' : t.role === 'jester' ? 'text-[var(--noir-jester)]' : 'text-[var(--noir-ink-2)]')} />
-            <span className="font-deco mt-1 text-[1rem] leading-tight text-[var(--noir-ink-1)]">
-              {ROLE_TITLE[t.role]}
-              {t.count && t.count[1] > 1 ? ` ×${showRange(t.count)}` : ''}
-            </span>
-            <span className="text-[0.88rem] leading-snug text-[var(--noir-ink-5)]">{t.note}</span>
+          <motion.li key={t.role} initial={{ opacity: 0, rotateY: 90 }} animate={{ opacity: 1, rotateY: 0 }} transition={{ delay: 0.15 + i * 0.25 }} className="flex w-[calc(50%-0.375rem)] flex-col rounded-[1.1rem] bg-bone p-4 text-press shadow-[0_1rem_1.8rem_-0.8rem_#000] sm:w-48 sm:p-5">
+            <Emblem role={t.role} className={cn('size-14 sm:size-20', isFamily(t.role) ? 'text-hearts' : 'text-press')} />
+            <span className="title title-s mt-4">{ROLE_TITLE[t.role]}{t.count && t.count[1] > 1 ? ` ×${showRange(t.count)}` : ''}</span>
+            <span className="mt-1 leading-snug text-[#63554f]">{t.note}</span>
           </motion.li>
         ))}
       </ul>
     )
   }
-  return <RoundFlow />
+  return <div className="max-w-2xl"><RoundFlow /></div>
 }
 
-/** One round, start to finish — and how it ends. */
-export function RoundFlow({ compact = false }: { compact?: boolean }) {
-  const steps = [
-    { icon: Moon, title: 'Night', note: 'The Family kill. The Doctor saves. The Inspector checks.' },
-    { icon: Newspaper, title: 'Morning', note: 'The paper names the dead.' },
-    { icon: MessagesSquare, title: 'Talk', note: 'Argue. Question. Accuse.' },
-    { icon: Hand, title: 'Nominate', note: 'Name a suspect.' },
-    { icon: Gavel, title: 'Trial', note: 'They defend themselves.' },
-    { icon: Scale, title: 'Verdict', note: 'Guilty or innocent.' },
-  ]
+const STEPS: [title: string, note: string][] = [
+  ['Night', 'The Family kill someone. The Doctor protects, the Inspector checks.'],
+  ['Morning', 'The paper says who died.'],
+  ['Talk', 'Ask questions. Somebody is lying.'],
+  ['Vote', 'Name who should stand trial.'],
+  ['Trial', 'They defend themselves, then it’s guilty or innocent.'],
+]
+
+/** One round, start to finish, and how it ends. */
+export function RoundFlow() {
   return (
-    <div className="flex flex-col gap-3">
-      <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-        {steps.map((s, i) => (
-          <motion.li
-            key={s.title}
-            initial={compact ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 + i * 0.3 }}
-            className={cn('flex flex-col items-center rounded-[0.35rem] border px-1.5 py-2 text-center', compact ? 'border-[var(--noir-ink-2)]/20' : 'border-line bg-[var(--noir-panel)]')}
-          >
-            <s.icon aria-hidden className={cn('size-5', compact ? 'text-[var(--noir-ink-6)]' : 'text-[var(--noir-brass)]')} />
-            <span className={cn('font-deco mt-1 text-[1rem]', compact ? 'text-[var(--noir-ink-1)]' : 'text-[var(--noir-paper)]')}>
-              {i + 1}. {s.title}
-            </span>
-            <span className={cn('text-[0.88rem] leading-snug', compact ? 'text-[var(--noir-ink-5)]' : 'text-[var(--noir-paper-dim)]')}>{s.note}</span>
+    <div>
+      <ol>
+        {STEPS.map(([title, note], i) => (
+          <motion.li key={title} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.12 }} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-3">
+            <span className="title title-s">{title}</span>
+            <span className="leading-snug text-mist">{note}</span>
           </motion.li>
         ))}
       </ol>
-      <div className="grid grid-cols-2 gap-2">
-        <div className={cn('rounded-[0.8rem] border px-3 py-2', compact ? 'border-[var(--noir-town)]/40' : 'border-line bg-[var(--noir-panel)]')}>
-          <p className={cn('text-[0.88rem]', compact ? 'text-[var(--noir-town)]' : 'text-[var(--noir-town-soft)]')}>The town wins</p>
-          <p className={cn('text-[0.95rem] leading-snug', compact ? 'text-[var(--noir-ink-2)]' : 'text-[var(--noir-paper)]')}>when every member of the Family is hanged.</p>
-        </div>
-        <div className={cn('rounded-[0.8rem] border px-3 py-2', compact ? 'border-[var(--noir-blood)]/40' : 'border-[var(--noir-blood-bright)]/50 bg-[var(--noir-blood)]/20')}>
-          <p className={cn('text-[0.88rem]', compact ? 'text-[var(--noir-blood)]' : 'text-[var(--noir-blood-soft)]')}>The Family wins</p>
-          <p className={cn('text-[0.95rem] leading-snug', compact ? 'text-[var(--noir-ink-2)]' : 'text-[var(--noir-paper)]')}>when they equal the town in number.</p>
-        </div>
-      </div>
+      <p className="mt-4 leading-snug text-mist"><span className="font-semibold text-chalk">The town wins</span> when everyone in the Family is voted out. <span className="font-semibold text-signal-bright">The Family wins</span> when they equal the town in number.</p>
     </div>
   )
 }
 
-/* ── your card, explained ─────────────────────────────────────────────── */
-
-/** Under the turned card: what you do at night, how you win, a tip — then Ready. */
-export function RoleBrief({ role, title, friends, ready, waiting, onReady }: { role: Role; title: string; friends: string | null; ready: boolean; waiting: boolean; onReady: () => void }) {
+/** A role in three lines: what it does, how it wins, and a tip. */
+export function RoleFacts({ role, className }: { role: Role; className?: string }) {
   const guide = ROLE_GUIDE[role]
+  const facts: [string, string][] = [['At night', guide.night], ['You win', guide.win], ['A tip', guide.tip]]
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="noir-paper w-full max-w-md rounded-[0.8rem] px-4 py-3 sm:px-5">
-      <p className="text-[0.88rem] text-[var(--noir-ink-6)]">You are</p>
-      <p className="font-deco text-[1.35rem] leading-tight" style={{ color: isFamily(role) ? 'var(--noir-blood)' : 'var(--noir-ink-1)' }}>
-        {title}
-      </p>
-      {friends && <p className="mt-1 text-[0.95rem] text-[var(--noir-blood)]">{friends}</p>}
-      <dl className="mt-2 space-y-1.5 text-[0.95rem] leading-snug text-[var(--noir-ink-2)]">
-        <div>
-          <dt className="inline font-semibold">At night: </dt>
-          <dd className="inline">{guide.night}</dd>
+    <dl className={className}>
+      {facts.map(([term, text]) => (
+        <div key={term} className="grid grid-cols-[5.2rem_minmax(0,1fr)] gap-3 border-b border-line py-3 last:border-0">
+          <dt className="text-dusk">{term}</dt>
+          <dd className="leading-snug">{text}</dd>
         </div>
-        <div>
-          <dt className="inline font-semibold">You win </dt>
-          <dd className="inline">{guide.win}</dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">Tip: </dt>
-          <dd className="inline">{guide.tip}</dd>
-        </div>
-      </dl>
-      <div className="mt-3 flex items-center justify-end gap-3">
-        {ready && <span className="text-[0.95rem] text-[var(--noir-ink-6)]">{waiting ? 'Waiting for the others to read their cards…' : 'The table is ready…'}</span>}
-        {!ready && (
-          <button
-            type="button"
-            onClick={onReady}
-            className="btn btn-main"
-          >
-            I’m ready
-          </button>
-        )}
-      </div>
-    </motion.div>
+      ))}
+    </dl>
   )
 }
-
-/* ── the first time each part of a round comes up ─────────────────────── */
-
-export function PhaseGuide({ phase, role, accused, withAIs, onClose }: { phase: Phase; role: Role | null; accused: boolean; withAIs: boolean; onClose: () => void }) {
-  const guide = PHASE_GUIDE[phase]
-  if (!guide) return null
-  return (
-    <motion.aside
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      className="mx-auto w-full max-w-4xl rounded-[0.8rem] bg-[var(--noir-panel-hi)] px-4 py-3 shadow-[0_14px_30px_-14px_rgba(0,0,0,.9)] sm:px-5"
-      aria-label={`How it works: ${guide.title}`}
-    >
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.88rem] text-[var(--noir-paper-dim)]">First time · {guide.title}</p>
-          <p className="mt-0.5 text-[1rem] leading-snug text-[var(--noir-paper)]">{guide.story}</p>
-          <p className="mt-1 text-[0.95rem] leading-snug text-[var(--noir-paper-dim)]">{guide.plain({ role, accused, withAIs })}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn btn-small shrink-0"
-        >
-          Got it
-        </button>
-      </div>
-    </motion.aside>
-  )
-}
-
-/* ── how to play, any time ────────────────────────────────────────────── */
 
 export function HowToPlay({ view }: { view: MafiaView }) {
-  const arc = useArc()
   const cards = rolesInPlay(view.players.length, view.options)
   const roles: Role[] = [
-    'villager' as Role,
+    'villager',
     ...(cards.doctors[1] ? ['doctor' as Role] : []),
     ...(cards.inspectors[1] ? ['detective' as Role] : []),
     'mafia',
@@ -353,38 +157,30 @@ export function HowToPlay({ view }: { view: MafiaView }) {
     ...(cards.jester ? ['jester' as Role] : []),
   ]
   return (
-    <div className="flex flex-col gap-5">
-      <p className="text-[1rem] leading-relaxed text-[var(--noir-ink-2)]">
-        {arc.heading}. {sayRange(cards.family)} of the {view.players.length} people at this table secretly {cards.family[1] === 1 ? 'works' : 'work'} for the Family, a gang that kills one
-        person every night. Everyone else is the town. Work out who the Family are — and hang them — before they take over.
+    <>
+      <p className="leading-relaxed">
+        {sayRange(cards.family)} of the {view.players.length} people here {cards.family[1] === 1 ? 'is' : 'are'} secretly in the Family, who kill someone every night. Everyone else is the town. Find the Family and vote them out before they take over.
       </p>
-      <section>
-        <h4 className="mb-2 text-[0.88rem] text-[var(--noir-ink-6)]">Each round</h4>
-        <RoundFlow compact />
-      </section>
-      <section>
-        <h4 className="mb-2 text-[0.88rem] text-[var(--noir-ink-6)]">The cards in this game</h4>
-        <ul className="space-y-2.5">
-          {roles.map((role) => (
-            <li key={role} className="flex gap-3">
-              <Emblem role={role} className={cn('size-10 shrink-0', isFamily(role) ? 'text-[var(--noir-blood)]' : 'text-[var(--noir-ink-2)]')} />
-              <div>
-                <p className="font-deco text-[1rem] text-[var(--noir-ink-1)]">{ROLE_TITLE[role]}</p>
-                <p className="text-[0.95rem] leading-snug text-[var(--noir-ink-3)]">
-                  {ROLE_GUIDE[role].night} Wins {ROLE_GUIDE[role].win}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h4 className="mb-1.5 text-[0.88rem] text-[var(--noir-ink-6)]">Playing with the AIs</h4>
-        <p className="text-[0.95rem] leading-snug text-[var(--noir-ink-3)]">
-          The AI players only know what a real player in their seat would know. Talk to them in Table talk — say a name and that person answers. They notice
-          contradictions and remember how everyone voted, so watch what you say. Tap “Ready to vote” when you want to move on; they follow your lead.
-        </p>
-      </section>
-    </div>
+      <h3 className="title title-s mt-7">Every round</h3>
+      <div className="mt-1"><RoundFlow /></div>
+      <h3 className="title title-s mt-8">The cards in this game</h3>
+      <ul className="mt-1">
+        {roles.map((role) => (
+          <li key={role} className="flex gap-4 border-b border-line py-3.5 last:border-0">
+            <Emblem role={role} className={cn('mt-0.5 size-9 shrink-0 [--cut:var(--color-deep)]', isFamily(role) ? 'text-signal-bright' : 'text-bone')} />
+            <div>
+              <p className="font-semibold">{ROLE_TITLE[role]}</p>
+              <p className="leading-snug text-mist">{ROLE_GUIDE[role].night}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {view.players.some((p) => p.bot) && (
+        <>
+          <h3 className="title title-s mt-8">The AI players</h3>
+          <p className="mt-2 leading-snug text-mist">They only know what a person in their seat would. Say someone’s name in table talk and they’ll answer. They remember how everyone voted, and they vote when you’re ready to.</p>
+        </>
+      )}
+    </>
   )
 }
