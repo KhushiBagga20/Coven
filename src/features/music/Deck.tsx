@@ -60,7 +60,7 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
 
         <div className="mt-1 flex items-center gap-2">
           <button type="button" onClick={() => snapshot && send('music:previous', { seq: snapshot.seq })} disabled={queue.length === 0} aria-label="The one before" className="btn btn-icon btn-quiet"><SkipBack aria-hidden className="size-5 fill-current" /></button>
-          <button type="button" onClick={playPause} disabled={!track} aria-label={snapshot?.playing ? 'Pause for everyone' : 'Play for everyone'} className="btn btn-ink btn-icon size-15 hover:border-press hover:bg-bone hover:text-press">{snapshot?.playing ? <Pause aria-hidden className="size-6 fill-current" /> : <Play aria-hidden className="size-6 translate-x-px fill-current" />}</button>
+          <button type="button" onClick={playPause} disabled={!track} aria-label={snapshot?.playing ? 'Pause for everyone' : 'Play for everyone'} className="btn btn-ink btn-icon size-15 hover:bg-bone hover:text-press">{snapshot?.playing ? <Pause aria-hidden className="size-6 fill-current" /> : <Play aria-hidden className="size-6 translate-x-px fill-current" />}</button>
           <button type="button" onClick={() => snapshot && send('music:next', { seq: snapshot.seq })} disabled={queue.length === 0} aria-label="The next one" className="btn btn-icon btn-quiet"><SkipForward aria-hidden className="size-5 fill-current" /></button>
           <LoopButton />
           <span className="flex-1" />

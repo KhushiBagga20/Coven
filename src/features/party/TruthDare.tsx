@@ -53,7 +53,7 @@ const MODES = [
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
 /* A truth is always blue and a dare is always red, everywhere in the game. */
-const INK: Record<Kind, string> = { truth: 'bg-spades text-press', dare: 'bg-diamonds text-press' }
+const INK: Record<Kind, string> = { truth: 'dots bg-spades text-press', dare: 'dots bg-diamonds text-press' }
 const WORD: Record<Kind, string> = { truth: 'Truth', dare: 'Dare' }
 
 // ── setup ─────────────────────────────────────────────────────────────────────

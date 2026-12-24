@@ -188,7 +188,7 @@ export function DrawTable({
                             setPicking(false)
                           }
                         }}
-                        className="btn border-bone bg-bone capitalize text-press hover:bg-clubs hover:text-press"
+                        className="btn [--key:var(--color-bone)] capitalize text-press hover:bg-clubs"
                       >
                         {choice}
                       </button>

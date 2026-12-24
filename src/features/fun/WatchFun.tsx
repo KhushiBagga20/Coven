@@ -263,7 +263,7 @@ function ArrivalToast({
                   onJump(moment.position)
                   onDismiss()
                 }}
-                className="btn btn-small border-press bg-press text-bone"
+                className="btn btn-small [--key:var(--color-press)] text-bone"
               >
                 Jump there
               </button>

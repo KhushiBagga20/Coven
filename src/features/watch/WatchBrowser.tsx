@@ -179,7 +179,7 @@ export function WatchBrowser({
       <div className="sheet grid min-h-full gap-x-12 pb-14 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 pt-8 lg:pt-12">
           <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <h2 className="title title-l">What are we watching?</h2>
+            <h2 className="title title-l">What are we <span className="marked [--mark:var(--color-hearts)]">watching?</span></h2>
             <div className="flex gap-2" role="group" aria-label="Where to look">
               <button type="button" className="choice" aria-pressed={place === 'videos'} onClick={() => setPlace('videos')}>Videos</button>
               <button type="button" className="choice" aria-pressed={place === 'services'} onClick={() => setPlace('services')}>Streaming services</button>

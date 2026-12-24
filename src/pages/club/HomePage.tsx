@@ -12,12 +12,14 @@ import { useClub, type Person } from '@/features/club/useClubState'
 import { ago, readVisits } from '@/features/club/visits'
 import { CardBack, CourtCard } from '@/features/deck/CourtCard'
 import { Face } from '@/features/deck/Face'
+import { SUITS } from '@/features/deck/inks'
+import { Disc } from '@/features/play/Disc'
 import type { Room } from '@/features/rooms/api'
 import { CLUB, dashboardPath } from '@/lib/routes'
 import type { CSSVars } from '@/lib/utils'
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
-const DECK = 'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
+const DECK = 'dealt grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
 
 /**
  * Home is your hand: whoever is in right now, then every space you hold.
@@ -58,7 +60,7 @@ export default function HomePage() {
         <>
           {lively && <Lively room={lively} people={people.filter((person) => person.at?.id === lively.id)} />}
           <section aria-labelledby="yours" className="mt-12">
-            <h2 id="yours" className="title title-l mb-6">Your spaces</h2>
+            <h2 id="yours" className="title title-l mb-6"><span className="marked [--mark:var(--color-hearts)]">Your spaces</span></h2>
             <div className={DECK}>
               {spaces.map((room, i) => <SpaceCard key={room.id} room={room} i={i} note={visits[room.id] ? `Last in ${ago(visits[room.id]!)}` : kindLabel(room.type)} />)}
               <button type="button" onClick={() => setParams({ new: '' })} className="group block rounded-xl text-left outline-offset-8">
@@ -71,7 +73,7 @@ export default function HomePage() {
       )}
 
       <section aria-labelledby="play" className="mt-16">
-        <div className="mb-6 flex items-baseline justify-between gap-4"><h2 id="play" className="title title-l">Play something</h2><Link to={CLUB.games} className="link">All {GAMES.length} games</Link></div>
+        <div className="mb-6 flex items-baseline justify-between gap-4"><h2 id="play" className="title title-l"><span className="marked [--mark:var(--color-spades)]">Play something</span></h2><Link to={CLUB.games} className="link">All {GAMES.length} games</Link></div>
         <div className={DECK}>
           {GAMES.slice(0, 5).map((game) => (
             <Link key={game.id} to={`${CLUB.games}?pick=${game.id}`} className="group block rounded-xl outline-offset-8 last:max-lg:hidden">
@@ -91,12 +93,14 @@ export default function HomePage() {
 
 /** The space with people in it, big enough that you can't miss it. */
 function Lively({ room, people }: { room: Room; people: Person[] }) {
+  const court = spaceCourt(room.type, room.id)
   const names = people.map((person) => first(person.name))
   const line = names.length === 0 ? 'Somebody’s in there now' : names.length === 1 ? `${names[0]} is in there now` : names.length === 2 ? `${names[0]} and ${names[1]} are in there now` : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more are in there now`
   return (
-    <section aria-label="Happening now" className="panel mt-8 flex items-center gap-6 overflow-hidden p-5 sm:gap-10 sm:p-0 sm:pl-10">
-      <span aria-hidden className="w-24 shrink-0 -rotate-6 sm:-mb-16 sm:mt-7 sm:w-44"><span className="lift"><CourtCard court={spaceCourt(room.type, room.id)} /></span></span>
-      <div className="min-w-0 flex-1 sm:py-9 sm:pr-10">
+    <section aria-label="Happening now" className="panel relative isolate mt-8 flex items-center gap-6 overflow-hidden rounded-[1.75rem] p-5 sm:gap-12 sm:p-0 sm:pl-14">
+      <Disc ink={SUITS[court.suit].ink} className="absolute -left-20 top-1/2 -z-10 w-52 -translate-y-1/2 sm:-left-10 sm:w-[25rem]" />
+      <span aria-hidden className="w-24 shrink-0 -rotate-6 sm:-mb-16 sm:mt-7 sm:w-48"><span className="lift"><CourtCard court={court} /></span></span>
+      <div className="min-w-0 flex-1 sm:py-10 sm:pl-24 sm:pr-10">
         <h2 className="title title-l line-clamp-2 pb-1">{room.name}</h2>
         <p className="mt-1.5 flex items-baseline gap-2.5 text-[1.05rem] text-mist"><span aria-hidden className="size-2.5 shrink-0 rounded-full bg-mint" />{line}</p>
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">

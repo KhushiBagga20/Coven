@@ -34,7 +34,7 @@ export function LoopButton({ className, iconClassName = 'size-5' }: { className?
       aria-label={SAYS[mode]}
       title={SAYS[mode]}
       aria-pressed={on}
-      className={cn('btn btn-icon btn-quiet relative', on && 'bg-chalk text-void', className)}
+      className={cn('btn btn-icon relative', !on && 'btn-quiet', on && 'btn-ink', className)}
     >
       <Icon aria-hidden className={iconClassName} />
       {mode === 'always' && (

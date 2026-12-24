@@ -9,6 +9,7 @@ import { SUITS } from '@/features/deck/inks'
 import { Pip } from '@/features/deck/pieces'
 import { courtOf } from '@/features/deck/player'
 import { onWave } from '@/features/fun/anchors'
+import { Board } from '@/features/play/Board'
 import { useMusic } from '@/features/music/MusicContext'
 import type { Character } from '@/lib/characters'
 import { CLUB, inviteLink } from '@/lib/routes'
@@ -38,9 +39,10 @@ export function Table({ people, code, watching, onGo, covered, insetRight }: {
 
   return (
     <div data-hub-stage inert={covered} data-lenis-prevent className="absolute inset-0 overflow-y-auto transition-[padding] duration-300" style={{ paddingRight: `${insetRight}rem` }}>
+      <Board live={!covered} className="fixed" />
       <div className="sheet @container flex min-h-full flex-col gap-8 pb-26 pt-6 sm:gap-10 sm:pb-30 sm:pt-8">
         <section aria-label="At the table" className="my-auto">
-          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-7 sm:gap-y-7">
+          <ul className="dealt flex flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-7 sm:gap-y-7">
             {people.map((person, i) => <Seat key={person.id} person={person} i={i} />)}
             {people.length < 6 && <li className="arrive w-[clamp(6.2rem,14.5cqw,10.5rem)]" style={{ '--i': people.length } as CSSVars}><Invite code={code} /></li>}
           </ul>
@@ -98,7 +100,7 @@ function Invite({ code }: { code: string }) {
 function Go({ id, title, live = false, onGo, children }: { id: ActivityId; title: string; live?: boolean; onGo: (activity: ActivityId) => void; children: ReactNode }) {
   const suit = ACTIVITY_SUITS[id]
   return (
-    <button type="button" onClick={() => onGo(id)} className="group relative flex min-h-18 items-center sm:min-h-30 sm:items-end justify-between gap-3 overflow-hidden rounded-[1.4rem] px-4 py-3 text-left text-press transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 sm:p-5" style={{ background: SUITS[suit].ink }}>
+    <button type="button" onClick={() => onGo(id)} className="dots keyed group relative flex min-h-18 items-center sm:min-h-30 sm:items-end justify-between gap-3 overflow-hidden rounded-[1.4rem] px-4 py-3 text-left text-press transition-[transform,box-shadow] duration-200 hover:-translate-y-1 active:translate-y-1 active:[--deep:0.06rem] sm:p-5" style={{ '--key': SUITS[suit].ink } as CSSVars}>
       <span className="min-w-0 flex-1">
         <span className="title flex items-center gap-2 text-[1.35rem] sm:text-[1.55rem]">{title}{live && <span aria-label="going on now" className="size-2.5 rounded-full bg-press" />}</span>
         <span className={cn('line-clamp-2 font-medium leading-snug', !live && 'max-sm:hidden')}>{children}</span>

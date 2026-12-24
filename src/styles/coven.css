@@ -12,11 +12,24 @@
 /* A page's measure. Everything on a page lines up on these two edges. */
 .sheet { margin-inline: auto; width: 100%; max-width: 80rem; padding-inline: clamp(1.1rem, 3.2vw, 2.5rem); }
 
+/* A section's title, swiped with a marker. Set `--mark` to an ink. */
+.marked { margin-inline: -0.1em; padding-inline: 0.1em; background: linear-gradient(transparent 80%, var(--mark, var(--color-hearts)) 80% 97%, transparent 97%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* One word of a headline, cut out and stuck down crooked. */
+.stuck { display: inline-block; rotate: -2.5deg; padding: 0.02em 0.16em 0.08em; border-radius: 0.16em; background: var(--mark, var(--color-hearts)); color: var(--color-press); box-shadow: 0 0.07em 0 color-mix(in oklab, var(--mark, var(--color-hearts)) 55%, #04100c); }
+
 /*
- * Buttons. Three weights and no outlines: main is the one thing to do here,
- * ink is a definite choice, plain is everything else.
+ * Buttons are keys: a colour (`--key`), the side of the key underneath, and
+ * they go down when pressed. Main is the one thing to do here, ink is a
+ * definite choice, plain is everything else. To recolour one, set `--key`.
  */
+.btn, .choice, .keyed {
+  --skirt: color-mix(in oklab, var(--key) 55%, #04100c);
+  background-color: var(--key);
+  box-shadow: 0 var(--deep, 0.25rem) 0 var(--skirt);
+}
 .btn {
+  --key: var(--color-elevated);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -25,24 +38,23 @@
   padding: 0 1.25rem;
   border: 0;
   border-radius: 0.9rem;
-  background-color: var(--color-elevated);
   color: var(--color-chalk);
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
-  transition: background-color 140ms, color 140ms, transform 140ms;
+  transition: background-color 140ms, color 140ms, transform 90ms, box-shadow 90ms;
 }
-.btn:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-elevated) 86%, var(--color-chalk)); }
-.btn:active:not(:disabled) { transform: scale(0.97); }
-.btn:disabled, .btn[aria-disabled='true'] { background-color: var(--color-elevated); color: var(--color-dusk); cursor: not-allowed; }
-.btn-quiet:disabled { background-color: transparent; opacity: 0.45; }
-.btn-ink:not(:disabled) { background-color: var(--color-chalk); color: var(--color-void); }
-.btn-ink:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-chalk) 86%, var(--color-void)); }
-.btn-main:not(:disabled) { background-color: var(--color-clubs); color: var(--color-press); }
+.btn:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 86%, var(--color-chalk)); }
+.btn:active:not(:disabled), .btn[aria-pressed='true'] { --deep: 0.06rem; transform: translateY(0.19rem); }
+.btn:disabled, .btn[aria-disabled='true'] { --key: var(--color-elevated); --deep: 0rem; color: var(--color-dusk); cursor: not-allowed; }
+.btn-ink:not(:disabled) { --key: var(--color-chalk); color: var(--color-void); }
+.btn-ink:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 88%, var(--color-void)); }
+.btn-main:not(:disabled) { --key: var(--color-clubs); color: var(--color-press); }
 .btn-main:hover:not(:disabled) { background-color: #ffd76b; }
 .btn-small { min-height: 2.4rem; padding-inline: 0.95rem; font-size: 0.97rem; border-radius: 0.75rem; }
 .btn-icon { width: 2.65rem; min-height: 2.65rem; padding: 0; flex-shrink: 0; }
-.btn-quiet { background-color: transparent; }
+.btn-quiet, .btn-quiet:disabled { background-color: transparent; box-shadow: none; transform: none; }
+.btn-quiet:disabled { opacity: 0.45; }
 .btn-quiet:hover:not(:disabled) { background-color: var(--color-elevated); }
 
 .link { font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.26em; }
@@ -67,33 +79,61 @@
 select.field { cursor: pointer; }
 select.field option { background: var(--color-deep); color: var(--color-chalk); }
 
-/* Choices: a row of words. The chosen one is turned face up. */
+/* Choices are smaller keys. The chosen one is turned face up, and stays down. */
 .choice {
+  --key: var(--color-elevated);
+  --deep: 0.2rem;
   display: inline-flex;
   align-items: center;
   min-height: 2.6rem;
   padding: 0 1rem;
   border: 0;
   border-radius: 0.8rem;
-  background: var(--color-elevated);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms, color 140ms;
+  transition: background-color 140ms, color 140ms, transform 90ms, box-shadow 90ms;
 }
-.choice:hover { background: color-mix(in oklab, var(--color-elevated) 86%, var(--color-chalk)); }
-.choice[aria-pressed='true'], .choice[aria-checked='true'], .choice:has(:checked) { background: var(--color-chalk); color: var(--color-void); }
+.choice:hover { background-color: color-mix(in oklab, var(--key) 86%, var(--color-chalk)); }
+.choice[aria-pressed='true'], .choice[aria-checked='true'], .choice:has(:checked) { --key: var(--color-chalk); --deep: 0.05rem; transform: translateY(0.15rem); color: var(--color-void); }
 .choice:has(:focus-visible) { outline: 3px solid var(--color-signal); outline-offset: 2px; }
 
 /* A panel: the felt, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }
 .rule, .hair { border-top: 1px solid var(--color-line); }
 
+/* ── Print ────────────────────────────────────────────────────────
+   Dots over a flat ink, as on a poster: strongest in one corner on a
+   panel, even across a disc.                                        */
+.dots { position: relative; isolation: isolate; }
+.dots::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(rgb(11 23 19 / 0.3) 1.5px, transparent 1.9px) 0 0 / 9px 9px; mask-image: radial-gradient(circle at 100% 0%, #000, transparent 68%); }
+.disc { background-image: radial-gradient(rgb(11 23 19 / 0.26) 1.5px, transparent 1.9px); background-size: 9px 9px; }
+.chip { box-shadow: 0 0.3rem 0 #a89c80, 0 0.9rem 1.2rem -0.3rem rgb(4 11 9 / 0.6); }
+
+/* The felt, woven as a chessboard. Faint, so it never competes with type. */
+.board { background: conic-gradient(rgb(143 206 171 / 0.055) 90deg, transparent 0 180deg, rgb(143 206 171 / 0.055) 0 270deg, transparent 0) 0 0 / 144px 144px; }
+
+/* A slip of paper taped to the felt. Pair with `.stock`. */
+.note { position: relative; rotate: var(--lean, -0.8deg); border-radius: 0.35rem; background: var(--color-void); color: var(--color-chalk); box-shadow: 0 0.25rem 0 #a89c80, 0 1rem 1.4rem -0.8rem rgb(4 11 9 / 0.7); }
+.note::before { content: ''; position: absolute; top: -0.75rem; left: 50%; width: 5.4rem; height: 1.5rem; translate: -50% 0; rotate: -2.5deg; background: repeating-linear-gradient(45deg, rgb(143 155 255 / 0.85) 0 6px, rgb(143 155 255 / 0.68) 6px 12px); }
+
+/* A crooked band of words. Two copies side by side, moved by one. */
+.ribbon { box-shadow: 0 0.35rem 0 #a89c80; }
+.ribbon > * { animation: ribbon 60s linear infinite; }
+.ribbon:hover > * { animation-play-state: paused; }
+@keyframes ribbon { to { transform: translateX(-50%); } }
+
 /* ── Cards ────────────────────────────────────────────────────────
    Every card in the app is 5 by 7 and lifts the same way when it can
    be picked up. The shadow is the only one we use.                  */
 .playing-card { display: block; width: 100%; height: auto; border-radius: 8% / 5.7%; }
-.lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 0.15rem 0.3rem rgb(4 11 9 / 0.35), 0 0.9rem 1.6rem -0.7rem rgb(4 11 9 / 0.75); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms; }
+.lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 0.15rem 0.3rem rgb(4 11 9 / 0.35), 0 0.9rem 1.6rem -0.7rem rgb(4 11 9 / 0.75); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), rotate 260ms, box-shadow 260ms; }
 a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focus-visible > .lift, button:focus-visible > .lift { transform: translateY(-0.55rem) rotate(-1.2deg); box-shadow: 0 0.15rem 0.3rem rgb(4 11 9 / 0.35), 0 1.8rem 2.2rem -1rem rgb(4 11 9 / 0.85); }
+
+/* Cards laid out by hand, so none of them quite straight. */
+.dealt > :nth-child(3n + 1) .lift { rotate: -1.3deg; }
+.dealt > :nth-child(3n + 2) .lift { rotate: 0.9deg; }
+.dealt > :nth-child(3n) .lift { rotate: -0.5deg; }
+.dealt > :hover .lift { rotate: 0deg; }
 
 /* A hand of cards, fanned from below. `--n` cards, each at `--i`. */
 .fan { position: relative; }
@@ -133,6 +173,6 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
 @media (prefers-reduced-motion: reduce) {
   .lift, .fan > * { transition: none; }
   a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift { transform: none; }
-  .arrive, .hop, .mobius-mark path:last-child { animation: none !important; }
+  .arrive, .hop, .ribbon > *, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
 }

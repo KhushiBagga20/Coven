@@ -86,7 +86,7 @@ export function SpaceBar({ room, people, activity, live, onGo, call, talkOpen, u
             {people.slice(0, 5).map((person, i) => <span key={person.id} className={cn(i > 0 && 'ml-1')} style={{ zIndex: 5 - i }}><Face card={person.character.card} name={person.name} className="size-9" /></span>)}
             {people.length > 5 && <span className="ml-1.5 font-semibold">+{people.length - 5}</span>}
           </span>}
-          <button type="button" onClick={() => (onCall ? call.leave() : void call.join(true))} disabled={call.status === 'requesting'} aria-pressed={onCall} title={call.status === 'denied' ? 'Your browser is blocking the microphone' : onCall ? 'Leave voice' : call.othersOnCall ? `${call.othersOnCall} talking. Join them` : 'Talk out loud'} className={cn('btn btn-small max-sm:size-11 max-sm:px-0', onCall && 'bg-mint text-press hover:bg-mint/85')}>
+          <button type="button" onClick={() => (onCall ? call.leave() : void call.join(true))} disabled={call.status === 'requesting'} aria-pressed={onCall} title={call.status === 'denied' ? 'Your browser is blocking the microphone' : onCall ? 'Leave voice' : call.othersOnCall ? `${call.othersOnCall} talking. Join them` : 'Talk out loud'} className={cn('btn btn-small max-sm:size-11 max-sm:px-0', onCall && '[--key:var(--color-mint)] text-press')}>
             {onCall ? <Mic aria-hidden className="size-[1.15rem]" /> : <MicOff aria-hidden className="size-[1.15rem]" />}
             <span className="max-sm:sr-only">{onCall ? 'On voice' : call.status === 'requesting' ? 'Asking' : call.othersOnCall ? `Voice, ${call.othersOnCall}` : 'Voice'}</span>
           </button>

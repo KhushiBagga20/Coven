@@ -1,8 +1,11 @@
 import { useSearchParams } from 'react-router-dom'
 
+import { GAMES } from '@/components/coven/games'
 import { AuthModal } from '@/features/landing/components/AuthModal'
 import { FrontDoor } from '@/features/landing/FrontDoor'
+import { RabbitHole } from '@/features/landing/RabbitHole'
 import { Activities, LastCall, Questions, Shelf, YourCard } from '@/features/landing/Tour'
+import { Ribbon } from '@/features/play/Ribbon'
 
 /** The front door: who it's for, what goes on, who you could be, and the way in. */
 export function LandingPage() {
@@ -28,8 +31,10 @@ export function LandingPage() {
       </a>
       <main>
         <FrontDoor />
+        <Ribbon items={GAMES.map((game) => game.title)} />
         <Activities />
         <Shelf />
+        <RabbitHole />
         <YourCard />
         <Questions />
       </main>

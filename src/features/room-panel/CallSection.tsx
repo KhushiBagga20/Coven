@@ -8,7 +8,7 @@ type Call = ReturnType<typeof useMeshCall>
 
 function ControlButton({ on, label, onClick, children }: { on: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
   /* Off is the loud one: a muted mic has to be obvious at a glance. */
-  return <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={on} className={cn('btn btn-icon', !on && 'border-diamonds bg-diamonds text-press')}>{children}</button>
+  return <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={on} className={cn('btn btn-icon', !on && '[--key:var(--color-diamonds)] text-press')}>{children}</button>
 }
 
 /**

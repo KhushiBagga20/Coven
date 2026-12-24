@@ -47,21 +47,21 @@ export function GamePicker({ live, liveLabel, liveBy, members, onPick }: {
     <div className="sheet pb-16 pt-8 lg:pt-12">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <h2 className="title title-l">What are we playing?</h2>
+          <h2 className="title title-l">What are we <span className="marked [--mark:var(--color-spades)]">playing?</span></h2>
           <p className="mt-3 text-[1.1rem] text-mist">{people === 1 ? 'You can play these on your own.' : `These work with the ${people} of you.`}</p>
         </div>
         <button type="button" onClick={choose} disabled={held !== null} className="btn">Choose for us</button>
       </header>
 
       {on && liveLabel && (
-        <button type="button" onClick={() => onPick(on.id)} className="mt-7 flex w-full items-center gap-5 rounded-[1.25rem] bg-spades p-3 pr-6 text-left text-press">
+        <button type="button" onClick={() => onPick(on.id)} className="dots mt-7 flex w-full items-center gap-5 rounded-[1.25rem] bg-spades p-3 pr-6 text-left text-press">
           <span className="w-14 shrink-0"><CourtCard court={on.court} /></span>
           <span className="min-w-0 flex-1"><span className="title title-s block">{liveLabel} is on</span><span className="block">{liveBy ? `${liveBy} started it.` : 'Somebody here started it.'}</span></span>
           <span className="flex items-center gap-2 font-semibold">Join <ArrowRight aria-hidden className="size-5" /></span>
         </button>
       )}
 
-      <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="dealt mt-8 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {now.map((game, i) => (
           <li key={game.id} className="arrive" style={{ '--i': i } as CSSVars}>
             <button type="button" disabled={held !== null} onClick={() => onPick(game.id)} className={cn('group block w-full rounded-xl text-left outline-offset-8 transition-[transform,opacity] duration-200', held === game.id && '-translate-y-4', held && held !== game.id && 'opacity-40')}>

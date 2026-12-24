@@ -5,14 +5,20 @@ import { GAMES } from '@/components/coven/games'
 import { useAuth } from '@/features/auth/AuthContext'
 import { AuthForm } from '@/features/auth/components/AuthForm'
 import { CourtCard } from '@/features/deck/CourtCard'
+import { SUITS } from '@/features/deck/inks'
+import { Board } from '@/features/play/Board'
+import { Disc } from '@/features/play/Disc'
 import type { CSSVars } from '@/lib/utils'
 import { useEntrance } from '@/features/transition/EntranceContext'
 
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <main className="sheet grid min-h-[calc(100svh-var(--bar))] items-center gap-12 py-10 lg:grid-cols-[1fr_1.15fr]">
+    <main className="relative isolate overflow-x-clip">
+      <Board />
+      <div className="sheet grid min-h-[calc(100svh-var(--bar))] items-center gap-12 py-10 lg:grid-cols-[1fr_1.15fr]">
       <div className="mx-auto w-full max-w-md">{children}</div>
-      <div aria-hidden className="fan hidden h-[30rem] w-full lg:block [--card:13.5rem] [--n:3] [--spread:14deg]">{GAMES.slice(1, 4).map((game, i) => <span key={game.id} style={{ '--i': i } as CSSVars}><span className="lift"><CourtCard court={game.court} /></span></span>)}</div>
+      <div aria-hidden className="relative isolate hidden lg:block"><Disc ink={SUITS.hearts.ink} className="absolute left-1/2 top-1/2 -z-10 w-[31rem] -translate-x-1/2 -translate-y-1/2" /><div className="fan h-[30rem] w-full [--card:13.5rem] [--n:3] [--spread:14deg]">{GAMES.slice(1, 4).map((game, i) => <span key={game.id} style={{ '--i': i } as CSSVars}><span className="lift"><CourtCard court={game.court} /></span></span>)}</div></div>
+      </div>
     </main>
   )
 }

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { gameById, type GameId } from '@/components/coven/games'
 import { Spinner } from '@/components/mobius/Spinner'
 import { CourtCard } from '@/features/deck/CourtCard'
+import { SUITS } from '@/features/deck/inks'
+import { Disc } from '@/features/play/Disc'
 import { FaceOf } from '@/features/deck/Face'
 import { BackToGames } from '@/features/party/chrome'
 
@@ -29,7 +31,7 @@ export function Lobby({ game, title, lead, players, selfId, children, error, rea
 }) {
   return (
     <div className="sheet grid gap-x-14 gap-y-8 py-6 items-start lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:py-10">
-      <span className="lift mx-auto w-[min(100%,calc((100svh-var(--bar)-7rem)*5/7))] max-lg:hidden lg:sticky lg:top-10"><CourtCard court={gameById(game)!.court} /></span>
+      <div className="relative isolate mx-auto w-[min(84%,calc((100svh-var(--bar)-10rem)*5/7))] py-8 max-lg:hidden lg:sticky lg:top-6"><Disc ink={SUITS[gameById(game)!.court.suit].ink} className="absolute left-1/2 top-1/2 -z-10 w-[128%] -translate-x-1/2 -translate-y-1/2" /><span className="lift -rotate-2"><CourtCard court={gameById(game)!.court} /></span></div>
       <div className="flex flex-col">
         <BackToGames label className="btn btn-small btn-quiet -ml-4 mb-3 self-start" />
         <h2 className="title title-l">{title ?? gameById(game)?.title}</h2>

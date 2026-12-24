@@ -7,6 +7,9 @@ import { CreateForm } from '@/features/club/DoorForms'
 import { CardText, Faces, hereLine } from '@/features/club/SpaceTile'
 import { useClub } from '@/features/club/useClubState'
 import { CourtCard } from '@/features/deck/CourtCard'
+import { SUITS } from '@/features/deck/inks'
+import { Hand } from '@/features/play/Hand'
+import { PageHero } from '@/features/play/PageHero'
 import { dashboardPath } from '@/lib/routes'
 import type { CSSVars } from '@/lib/utils'
 
@@ -21,9 +24,8 @@ export default function GamesPage() {
 
   return (
     <div className="sheet pb-16 pt-8 lg:pt-12">
-      <h1 className="title title-xl">Pick a card</h1>
-      <p className="mt-3 text-[1.1rem] text-mist">Then pick a space, and everyone in it is dealt in.</p>
-      <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <PageHero title="Pick a card" lead="Then pick a space, and everyone in it is dealt in." ink={SUITS.spades.ink} disc={SUITS.hearts.ink} art={<Hand courts={[GAMES[7]!.court, GAMES[3]!.court, GAMES[5]!.court]} />} />
+      <ul className="dealt mt-10 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {GAMES.map((entry, i) => (
           <li key={entry.id} className="arrive" style={{ '--i': i } as CSSVars}>
             <button type="button" onClick={() => setParams({ pick: entry.id }, { replace: true })} className="group block w-full rounded-xl text-left outline-offset-8">
@@ -33,7 +35,7 @@ export default function GamesPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-14 max-w-[60ch] border-t border-line pt-6 text-mist">Chess and card games aren’t here yet. They need their rules written on the server first.</p>
+      <p className="stock note mx-auto mt-20 max-w-md px-7 pb-5 pt-7 text-center font-medium">Chess and card games aren’t here yet. They need their rules written on the server first.</p>
 
       <Sheet open={!!game} onClose={() => setParams({}, { replace: true })} title={game?.title ?? ''} lead={game ? `${game.line} ${game.label}.` : undefined}>
         {game && (

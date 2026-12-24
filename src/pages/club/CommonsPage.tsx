@@ -6,6 +6,9 @@ import { CovenLoader, MobiusMark } from '@/components/mobius/Mobius'
 import { CardText } from '@/features/club/SpaceTile'
 import { useClub } from '@/features/club/useClubState'
 import { CourtCard } from '@/features/deck/CourtCard'
+import { SUITS } from '@/features/deck/inks'
+import { Hand } from '@/features/play/Hand'
+import { PageHero } from '@/features/play/PageHero'
 import { fetchDiscoverable, type DiscoverableRoom } from '@/features/rooms/api'
 import { CLUB, dashboardPath } from '@/lib/routes'
 
@@ -16,6 +19,8 @@ const PLANS = [
   { title: 'Going live', line: 'Bring a stream into the space and watch it together.', needs: 'a streaming provider’s API' },
   { title: 'A front page', line: 'Something to read before you join.', needs: 'a description on a space that non-members can see' },
 ]
+
+const DOORS = (['study', 'creator', 'gaming'] as const).map((kind) => spaceCourt(kind, `${kind}-door`))
 
 export default function CommonsPage() {
   const { join } = useClub()
@@ -56,8 +61,7 @@ export default function CommonsPage() {
 
   return (
     <div className="sheet pb-16 pt-8 lg:pt-12">
-      <h1 className="title title-xl">Open spaces</h1>
-      <p className="mt-3 text-[1.1rem] text-mist">Anyone can walk into these. No code needed.</p>
+      <PageHero title="Open spaces" lead="Anyone can walk into these. No code needed." ink={SUITS.clubs.ink} disc={SUITS.diamonds.ink} art={<Hand courts={DOORS} />} />
       {kinds.length > 1 && (
         <div role="group" aria-label="Kind of space" className="mt-7 flex flex-wrap gap-2">
           {[{ value: null, label: 'All' }, ...kinds].map((entry) => <button key={entry.label} type="button" aria-pressed={kind === entry.value} onClick={() => setKind(entry.value)} className="choice">{entry.label}</button>)}
@@ -65,13 +69,13 @@ export default function CommonsPage() {
       )}
       {error && <p role="alert" className="mt-6 font-medium text-signal-bright">{error}</p>}
       {rooms === null ? <CovenLoader line="Seeing who’s about" /> : shown.length === 0 ? (
-        <div className="panel mt-8 max-w-2xl p-8">
+        <div className="stock note mx-auto mt-14 max-w-xl p-8 pt-10">
           <h2 className="title title-l">None open right now</h2>
           <p className="mt-3 max-w-[48ch] text-mist">Yours could be the first. Choose “Open” when you make a space and it’s listed here for everyone.</p>
           <Link to={`${CLUB.home}?new`} className="btn btn-main mt-6">Make an open space</Link>
         </div>
       ) : (
-        <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <ul className="dealt mt-9 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {shown.map((room) => (
             <li key={room.id}>
               <button type="button" disabled={busy !== null} onClick={() => void enter(room)} className="group block w-full rounded-xl text-left outline-offset-8">
@@ -85,7 +89,7 @@ export default function CommonsPage() {
 
       <section className="mt-20 grid gap-x-14 gap-y-6 border-t border-line pt-8 lg:grid-cols-[1fr_2fr]">
         <div>
-          <h2 className="title title-l">Planned for creators</h2>
+          <h2 className="title title-l"><span className="marked [--mark:var(--color-diamonds)]">Planned</span> for creators</h2>
           <p className="mt-3 max-w-[36ch] text-mist">Creator spaces work today like any other. None of these exist yet, so none of them have a button.</p>
         </div>
         <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
