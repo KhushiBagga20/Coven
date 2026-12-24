@@ -149,6 +149,26 @@ backend/                 The server that keeps every room in step
 Pen Fight's rules are in `backend/src/games` and the page replays the same ones, through the `@backend` import.
 
 
+## Running it for real
+
+The frontend is on Vercel (project root: `frontend`). The backend needs a machine that stays on; `backend/start-server.sh` runs it on Linux.
+
+**Taking over from Huddle, on the same machine.** Accounts, passwords, spaces and uploads carry over, and nobody is signed out.
+
+1. Stop Huddle with Ctrl+C in its terminal.
+2. Get COVEN next to it and bring the data across. Huddle's folder is only read, never changed.
+
+   ```bash
+   git clone https://github.com/KhushiBagga20/Coven.git
+   cd Coven/backend
+   ./move-from-huddle.sh /path/to/Huddle
+   ./start-server.sh
+   ```
+
+3. In Vercel, set `VITE_API_URL` to the `https://` address the script prints, and redeploy.
+
+To go back, stop COVEN and start Huddle again. Anything people did in COVEN in between stays in COVEN.
+
 ## Useful commands
 
 | Command | Purpose |

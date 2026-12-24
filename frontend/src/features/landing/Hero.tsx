@@ -129,16 +129,27 @@ function Knight({ board }: { board: React.RefObject<HTMLElement | null> }) {
     let gone = false
     /* Left alone it keeps to the bare squares, between the name and the words. Pressed, it goes anywhere. */
     let [first, last] = [1, 1]
+    /* Where the words and the button are, in squares, so it never sits down on them by itself. */
+    let words: { left: number; right: number; top: number; bottom: number }[] = []
+    const bare = ([column, row]: Square) => words.every((box) => column + 1 <= box.left || column >= box.right || row + 1 <= box.top || row >= box.bottom)
     const place = () => { x.set(at.current[0] * size); y.set(at.current[1] * size) }
     const fit = () => {
       size = squareFor(node.clientWidth)
       columns = Math.round(node.clientWidth / size)
       rows = Math.max(3, Math.floor(node.clientHeight / size))
-      const top = node.getBoundingClientRect().top
+      const { top, left } = node.getBoundingClientRect()
+      words = [...node.querySelectorAll('[data-copy], .btn')].map((item) => {
+        const box = item.getBoundingClientRect()
+        return { left: (box.left - left) / size, right: (box.right - left) / size, top: (box.top - top) / size, bottom: (box.bottom - top) / size }
+      })
       const edge = (selector: string, side: 'top' | 'bottom') => ((node.querySelector(selector)?.getBoundingClientRect()[side] ?? top) - top) / size
       first = Math.min(rows - 2, Math.ceil(edge('h1', 'bottom')))
       last = Math.max(first + 1, Math.floor(edge('[data-copy]', 'top')) - 1)
-      if (!played && !busy) at.current = [Math.min(at.current[0], columns - 1), first]
+      if (!played && !busy) {
+        const from = Math.min(at.current[0], columns - 1)
+        const free = Array.from({ length: columns }, (_, column) => column).filter((column) => bare([column, first])).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))
+        at.current = [free[0] ?? from, first]
+      }
       at.current = [Math.min(at.current[0], columns - 1), Math.min(at.current[1], rows - 1)]
       setSquare(size)
       if (!busy) place()
@@ -149,7 +160,7 @@ function Knight({ board }: { board: React.RefObject<HTMLElement | null> }) {
 
     travel.current = async (to) => {
       if (busy) return
-      const open = MOVES.map(([dx, dy]): Square => [at.current[0] + dx, at.current[1] + dy]).filter(([column, row]) => column >= 0 && column < columns && row >= first && row <= last)
+      const open = MOVES.map(([dx, dy]): Square => [at.current[0] + dx, at.current[1] + dy]).filter(([column, row]) => column >= 0 && column < columns && row >= first && row <= last && bare([column, row]))
       const path = to ? route(at.current, to, columns, rows) : [open[Math.floor(Math.random() * open.length)]!].filter(Boolean)
       if (path.length === 0) return
       busy = true
