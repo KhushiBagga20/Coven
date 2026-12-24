@@ -27,7 +27,7 @@ export type HubMember = { id: string; name: string; owner: boolean; you: boolean
  * It answers the two questions you walk in with (who's here, and what's going
  * on) without pressing anything. What to do next is on the dock.
  */
-export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, covered, insetRight, fun, youId, error }: {
+export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, petName, covered, insetRight, fun, youId, error }: {
   room: Room
   rooms: Room[]
   people: HubMember[]
@@ -36,6 +36,7 @@ export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, cov
   onGo: (activity: ActivityId) => void
   onAbout: () => void
   onPet: () => void
+  petName: string | null
   /** An activity is on top. This stays mounted, so coming back is instant, but it can't be tabbed into. */
   covered: boolean
   insetRight: number
@@ -57,7 +58,7 @@ export function Table({ room, rooms, people, watching, onGo, onAbout, onPet, cov
       <div className="sheet @container flex min-h-full max-w-none flex-col items-center gap-8 pb-[calc(var(--tabs)+2rem)] pt-10 text-center sm:pt-[clamp(2.5rem,7svh,5rem)]">
         <header className="w-full">
           <Poster text={room.name} most={8} className="max-md:hidden" />
-          <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} side="bottom" className="mx-auto flex w-full items-center justify-center gap-2 md:hidden"><Poster as="p" text={room.name} most={3.6} share={84} className="pb-1" /><ChevronDown aria-hidden className="size-6 shrink-0 text-mist" /></RoomMenu>
+          <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} petName={petName} side="bottom" className="mx-auto flex w-full items-center justify-center gap-2 md:hidden"><Poster as="p" text={room.name} most={3.6} share={84} className="pb-1" /><ChevronDown aria-hidden className="size-6 shrink-0 text-mist" /></RoomMenu>
           <div className="mt-4 flex min-h-12 flex-wrap items-center justify-center gap-2.5 text-[1.08rem] text-mist">
             {error ? <p role="alert" className="font-medium text-signal-bright">{error}</p>
               : quiet ? <p>{others.length === 0 ? 'Just you so far. Pick a suit to start something, or send someone the link.' : 'Nothing on yet. Pick a suit to start something.'}</p> : (

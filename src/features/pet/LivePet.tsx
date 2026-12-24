@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { PetArt } from '@/features/pet/PetArt'
 import { useKeepOnScreen } from '@/features/pet/useKeepOnScreen'
 import type { MimicMode } from '@/features/pet/useMimic'
-import { FOOD_EMOJI } from '@/features/pet/foods'
+import { FoodArt, Glyph, type GlyphName } from '@/features/pet/things'
 import type { PetCue, PetCueKind, PetScene } from '@/features/pet/petCues'
 import type { Expression, Food, Pet, PetEvent, Reaction } from '@/features/pet/types'
 import { cn } from '@/lib/utils'
@@ -20,46 +20,46 @@ import { cn } from '@/lib/utils'
  */
 
 /* What floats off it afterwards: love gets hearts, a giggle gets sparkles, a poke gets a little anger mark. */
-const REACT: Record<Reaction, { face: Expression; bump: 'squash' | 'jump' | 'shake' | 'wiggle'; line: string[]; hearts?: number; glyph?: string }> = {
-  yum: { face: 'yum', bump: 'squash', line: ['Nom nom nom', 'Mmm!', 'Tasty!'], hearts: 3, glyph: '✨' },
+const REACT: Record<Reaction, { face: Expression; bump: 'squash' | 'jump' | 'shake' | 'wiggle'; line: string[]; hearts?: number; glyph?: GlyphName }> = {
+  yum: { face: 'yum', bump: 'squash', line: ['Nom nom nom', 'Mmm!', 'Tasty!'], hearts: 3, glyph: 'spark' },
   love: { face: 'love', bump: 'jump', line: ['MY FAVOURITE!!', 'I love you!!', 'Best. Day. Ever.'], hearts: 6 },
   full: { face: 'full', bump: 'shake', line: ['I’m stuffed…', 'No more, please', 'Can’t… eat… another…'] },
   purr: { face: 'purr', bump: 'wiggle', line: ['Prrrrr…', 'Mmm, more', 'That’s the spot'], hearts: 3 },
-  ouch: { face: 'ouch', bump: 'squash', line: ['Ow!', 'Hey!', 'Ouchie!'], hearts: 1, glyph: '💢' },
-  giggle: { face: 'giggle', bump: 'wiggle', line: ['Hehehe!', 'That tickles!', 'Stoppp hehe'], hearts: 5, glyph: '✨' },
-  grumpy: { face: 'grumpy', bump: 'shake', line: ['Hmph.', 'Rude.', 'Okay, that’s enough.'], hearts: 2, glyph: '💢' },
-  play: { face: 'happy', bump: 'jump', line: ['Again! Again!', 'Wheee!', 'Catch me!'], hearts: 4, glyph: '⭐' },
+  ouch: { face: 'ouch', bump: 'squash', line: ['Ow!', 'Hey!', 'Ouchie!'], hearts: 1, glyph: 'cross' },
+  giggle: { face: 'giggle', bump: 'wiggle', line: ['Hehehe!', 'That tickles!', 'Stoppp hehe'], hearts: 5, glyph: 'spark' },
+  grumpy: { face: 'grumpy', bump: 'shake', line: ['Hmph.', 'Rude.', 'Okay, that’s enough.'], hearts: 2, glyph: 'cross' },
+  play: { face: 'happy', bump: 'jump', line: ['Again! Again!', 'Wheee!', 'Catch me!'], hearts: 4, glyph: 'star' },
   listen: { face: 'listen', bump: 'wiggle', line: [''] },
-  sulk: { face: 'sad', bump: 'shake', line: ['That really hurt, {name}.', 'I’m going to sit over here.', 'Leave me alone, {name}…'], hearts: 2, glyph: '💧' },
+  sulk: { face: 'sad', bump: 'shake', line: ['That really hurt, {name}.', 'I’m going to sit over here.', 'Leave me alone, {name}…'], hearts: 2, glyph: 'drop' },
   /* Feelings. `{name}` is whoever did it. */
-  leave: { face: 'sad', bump: 'shake', line: ['That’s it. I’m leaving.', 'I need some space, {name}.', 'Bye.'], hearts: 3, glyph: '💧' },
-  turnaway: { face: 'grumpy', bump: 'shake', line: ['Not until you say sorry, {name}.', 'Hmph. No.', 'I’m not talking to you.'], hearts: 1, glyph: '💢' },
-  sniff: { face: 'sad', bump: 'wiggle', line: ['*sniff* …okay.', '…go on.', 'A little better…'], hearts: 1, glyph: '💗' },
+  leave: { face: 'sad', bump: 'shake', line: ['That’s it. I’m leaving.', 'I need some space, {name}.', 'Bye.'], hearts: 3, glyph: 'drop' },
+  turnaway: { face: 'grumpy', bump: 'shake', line: ['Not until you say sorry, {name}.', 'Hmph. No.', 'I’m not talking to you.'], hearts: 1, glyph: 'cross' },
+  sniff: { face: 'sad', bump: 'wiggle', line: ['*sniff* …okay.', '…go on.', 'A little better…'], hearts: 1, glyph: 'heart' },
   forgive: { face: 'love', bump: 'jump', line: ['Okay… I forgive you, {name}', 'Friends again?', 'Fine. Come here, {name}.'], hearts: 7 },
   away: { face: 'sad', bump: 'shake', line: [''] },
   comfort: { face: 'purr', bump: 'wiggle', line: ['…thanks.', 'At least you’re nice to me.', '*sniffle*'], hearts: 2 },
 }
 
 /* What it makes of what is going on around it. `{name}` is whoever did it, if anyone. */
-const CUE: Record<PetCueKind, { face: Expression; bump: 'squash' | 'jump' | 'shake' | 'wiggle'; line: string[]; hearts?: number; glyph?: string }> = {
-  laugh: { face: 'giggle', bump: 'wiggle', line: ['Hahaha!', 'Stop, I can’t 😂', 'LOL'], hearts: 4, glyph: '✨' },
-  aww: { face: 'sad', bump: 'wiggle', line: ['Awww…', '*sniff*', 'That’s so sad'], hearts: 1, glyph: '💧' },
-  gasp: { face: 'ouch', bump: 'shake', line: ['WHAT?!', 'No way!', 'Did you see that?!'], hearts: 1, glyph: '❗' },
-  cheer: { face: 'happy', bump: 'jump', line: ['YESSS!', 'Woo!', 'That was so good'], hearts: 4, glyph: '⭐' },
-  love: { face: 'love', bump: 'jump', line: ['Awww 💗', 'I love this', 'So cute'], hearts: 4 },
-  snack: { face: 'yum', bump: 'squash', line: ['Can I have some?', 'Share? 🍿', 'Popcorn!!'], hearts: 2, glyph: '🍿' },
-  right: { face: 'happy', bump: 'jump', line: ['You got it!', 'Big brain!', 'Nailed it!'], hearts: 3, glyph: '⭐' },
+const CUE: Record<PetCueKind, { face: Expression; bump: 'squash' | 'jump' | 'shake' | 'wiggle'; line: string[]; hearts?: number; glyph?: GlyphName }> = {
+  laugh: { face: 'giggle', bump: 'wiggle', line: ['Hahaha!', 'Stop, I can’t', 'LOL'], hearts: 4, glyph: 'spark' },
+  aww: { face: 'sad', bump: 'wiggle', line: ['Awww…', '*sniff*', 'That’s so sad'], hearts: 1, glyph: 'drop' },
+  gasp: { face: 'ouch', bump: 'shake', line: ['WHAT?!', 'No way!', 'Did you see that?!'], hearts: 1, glyph: 'bang' },
+  cheer: { face: 'happy', bump: 'jump', line: ['YESSS!', 'Woo!', 'That was so good'], hearts: 4, glyph: 'star' },
+  love: { face: 'love', bump: 'jump', line: ['Awww', 'I love this', 'So cute'], hearts: 4 },
+  snack: { face: 'yum', bump: 'squash', line: ['Can I have some?', 'Share?', 'Popcorn!!'], hearts: 2, glyph: 'star' },
+  right: { face: 'happy', bump: 'jump', line: ['You got it!', 'Big brain!', 'Nailed it!'], hearts: 3, glyph: 'star' },
   wrong: { face: 'sad', bump: 'shake', line: ['Ooh, so close', 'Next one!', 'Hmm, nope'] },
-  win: { face: 'love', bump: 'jump', line: ['CHAMPION!!', 'You won!! 🏆', 'I knew you would!'], hearts: 7, glyph: '🎉' },
-  lose: { face: 'sad', bump: 'shake', line: ['Rematch?', 'Next time, for sure', '{name} got lucky.'], hearts: 1, glyph: '💧' },
-  break: { face: 'happy', bump: 'jump', line: ['Break time! Stretch!', 'You earned it', 'Water? Snack?'], hearts: 3, glyph: '✨' },
+  win: { face: 'love', bump: 'jump', line: ['CHAMPION!!', 'You won!!', 'I knew you would!'], hearts: 7, glyph: 'star' },
+  lose: { face: 'sad', bump: 'shake', line: ['Rematch?', 'Next time, for sure', '{name} got lucky.'], hearts: 1, glyph: 'drop' },
+  break: { face: 'happy', bump: 'jump', line: ['Break time! Stretch!', 'You earned it', 'Water? Snack?'], hearts: 3, glyph: 'spark' },
   hello: { face: 'happy', bump: 'wiggle', line: ['You called?', 'Hi {name}!', 'That’s me!'], hearts: 2 },
-  tune: { face: 'happy', bump: 'jump', line: ['Ooh, I love this one!', 'Tuuune 🎶', 'Turn it up!'], hearts: 3, glyph: '♪' },
-  hush: { face: 'sad', bump: 'shake', line: ['Hey, who stopped the music?', 'Aww, I was dancing!', 'Noooo, put it back on 😿'], hearts: 1, glyph: '💧' },
-  resume: { face: 'happy', bump: 'jump', line: ['Yay, it’s back!', 'Dance time again!', 'Ooh, here we go 🎶'], hearts: 3, glyph: '♪' },
+  tune: { face: 'happy', bump: 'jump', line: ['Ooh, I love this one!', 'Tuuune', 'Turn it up!'], hearts: 3, glyph: 'note' },
+  hush: { face: 'sad', bump: 'shake', line: ['Hey, who stopped the music?', 'Aww, I was dancing!', 'Noooo, put it back on'], hearts: 1, glyph: 'drop' },
+  resume: { face: 'happy', bump: 'jump', line: ['Yay, it’s back!', 'Dance time again!', 'Ooh, here we go'], hearts: 3, glyph: 'note' },
 }
 
-const DID: Record<PetEvent['action'], string> = { feed: 'fed me', pet: 'stroked me', poke: 'hit me', tickle: 'tickled me', play: 'played with me', talk: 'talked to me', sorry: 'said sorry' }
+const DID: Record<PetEvent['action'], string> = { feed: 'fed me', pet: 'stroked me', poke: 'poked me', tickle: 'tickled me', play: 'played with me', talk: 'talked to me', sorry: 'said sorry' }
 
 const REST: Record<Pet['mood'], Expression> = { hungry: 'hungry', sad: 'sad', happy: 'idle', okay: 'idle' }
 
@@ -74,7 +74,6 @@ export function LivePet({
   speaker,
   className,
   bubbleSide = 'top',
-  onTap,
   onStroke,
   cue = null,
   scene = 'none',
@@ -92,9 +91,7 @@ export function LivePet({
   speaker: string | null
   className?: string
   bubbleSide?: 'top' | 'right' | 'left'
-  /** A quick tap: a hit. */
-  onTap?: () => void
-  /** Rubbing across it: love. Fires again every so often while the rubbing goes on. */
+  /** A tap, or rubbing across it: love. Fires again every so often while the rubbing goes on. */
   onStroke?: () => void
   /** Something happening around it — a laugh at the film, a right answer. */
   cue?: PetCue | null
@@ -116,7 +113,7 @@ export function LivePet({
   const [bump, setBump] = useState(0)
   const [bumpKind, setBumpKind] = useState<'squash' | 'jump' | 'shake' | 'wiggle'>('squash')
   const [bubble, setBubble] = useState<{ id: string; text: string; who?: string } | null>(null)
-  const [hearts, setHearts] = useState<{ id: string; n: number; glyph: string } | null>(null)
+  const [hearts, setHearts] = useState<{ id: string; n: number; glyph: GlyphName } | null>(null)
   const [snack, setSnack] = useState<{ id: string; food: Food } | null>(null)
   /* Being carried around the screen: a delighted face and a little swing. */
   const [carried, setCarried] = useState(false)
@@ -144,10 +141,9 @@ export function LivePet({
       setBump((b) => b + 1)
       const line = pick(r.line, event.id).replaceAll('{name}', event.by.name.split(' ')[0] ?? event.by.name)
       const who = event.by.id === selfId ? '' : event.by.name
-      const action = event.action === 'feed' && event.food ? `${FOOD_EMOJI[event.food]} ` : ''
-      if (line) setBubble({ id: event.id, text: `${action}${line}`, who: who ? `${who} ${event.reaction === 'full' ? 'tried to feed me' : DID[event.action]}` : undefined })
+      if (line) setBubble({ id: event.id, text: line, who: who ? `${who} ${event.reaction === 'full' ? 'tried to feed me' : DID[event.action]}` : undefined })
       else if (who) setBubble({ id: event.id, text: `${who} is talking to me` })
-      if (r.hearts) setHearts({ id: event.id, n: r.hearts, glyph: r.glyph ?? '💗' })
+      if (r.hearts) setHearts({ id: event.id, n: r.hearts, glyph: r.glyph ?? 'heart' })
     }
     /* Food flies in first; the reaction lands when it arrives. */
     if (event.action === 'feed' && event.food && event.reaction !== 'full') {
@@ -175,7 +171,7 @@ export function LivePet({
       const line = pick(r.line, cue.id).replaceAll('{name}', cue.who?.split(' ')[0] ?? 'they')
       setBubble({ id: cue.id, text: line })
     }
-    if (r.hearts) setHearts({ id: cue.id, n: r.hearts, glyph: r.glyph ?? '💗' })
+    if (r.hearts) setHearts({ id: cue.id, n: r.hearts, glyph: r.glyph ?? 'heart' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue])
 
@@ -219,9 +215,10 @@ export function LivePet({
 
   /*
    * One rule for a hand on the pet, decided by what the hand did rather than
-   * by a timer racing it: lifted after barely moving is a tap (a hit), moving
-   * across it is a stroke (love). A stroke keeps counting while you keep
-   * rubbing, but no faster than the pet can enjoy it.
+   * by a timer racing it: a tap or a rub is a stroke, and held still it is
+   * picked up. A stroke keeps counting while you keep rubbing, but no faster
+   * than the pet can enjoy it. Poking it is a button of its own, so nobody
+   * hurts it by saying hello.
    */
   const hand = useRef<{ x: number; y: number; sx: number; sy: number; at: number; travelled: number; stroked: boolean; lifted: boolean } | null>(null)
   const lastStroke = useRef(0)
@@ -248,13 +245,13 @@ export function LivePet({
               exit={{ opacity: 0, y: -6, scale: 0.9 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               /* Wraps onto a second line rather than running past its edge. */
-              className="relative w-max max-w-[min(13rem,calc(100vw-1.25rem))] text-balance rounded-2xl bg-white px-3.5 py-2 text-[0.95rem] font-semibold leading-snug text-[#2a1f2f]"
+              className="relative w-max max-w-[min(13rem,calc(100vw-1.25rem))] text-balance rounded-[0.9rem] bg-bone text-center px-3.5 py-2 text-[1rem] font-semibold leading-snug text-press"
             >
               {bubble.text}
-              {bubble.who && <span className="block text-[0.95rem] font-medium text-[#8a7690]">{bubble.who}</span>}
+              {bubble.who && <span className="block text-[0.95rem] font-medium text-[#63554f]">{bubble.who}</span>}
               <span
                 className={cn(
-                  'absolute size-4.5 rotate-45 bg-white',
+                  'absolute size-3.5 rotate-45 bg-bone',
                   bubbleSide === 'top' ? '-bottom-1 -translate-x-1/2' : bubbleSide === 'left' ? '-right-1 top-1/2 -translate-y-1/2' : '-left-1 top-1/2 -translate-y-1/2',
                 )}
                 /* The tail keeps pointing at the pet when the bubble slides. */
@@ -267,23 +264,14 @@ export function LivePet({
       </AnimatePresence>
 
       {pet.pose === 'away' ? (
-        /* Gone for a while: an empty spot with a little bag disappearing off it. */
-        <div className="flex size-full items-end justify-center pb-[12%]" aria-label={`${pet.name} has gone off for a while`}>
-          <motion.span
-            aria-hidden
-            className="text-[2.2rem]"
-            initial={{ x: 0, opacity: 1 }}
-            animate={{ x: 70, opacity: 0 }}
-            transition={{ duration: 1.6, ease: 'easeIn' }}
-          >
-            🧳
-          </motion.span>
-          <span aria-hidden className="absolute bottom-[10%] h-3 w-1/2 rounded-[50%] bg-black/25" />
+        /* Gone for a while: the empty spot where it was. */
+        <div className="flex size-full items-end justify-center pb-[10%]" role="img" aria-label={`${pet.name} has gone off for a while`}>
+          <motion.span aria-hidden className="h-[9%] w-1/2 rounded-[50%] border-2 border-dashed border-dusk" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
         </div>
       ) : (
       <motion.button
         type="button"
-        aria-label={`${pet.name} — rub to stroke, tap to poke${onDrag ? ', hold to pick up, arrow keys to move' : ''}`}
+        aria-label={`${pet.name} — tap or rub to stroke${onDrag ? ', hold to pick up, arrow keys to move' : ''}`}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -326,7 +314,7 @@ export function LivePet({
             onDrag?.('end', 0, 0)
             return
           }
-          if (h && !h.stroked && h.travelled < 14 && Date.now() - h.at < 600) onTap?.()
+          if (h && !h.stroked && h.travelled < 14 && Date.now() - h.at < 600) onStroke?.()
         }}
         onPointerCancel={() => {
           if (holdTimer.current) window.clearTimeout(holdTimer.current)
@@ -337,7 +325,7 @@ export function LivePet({
           hand.current = null
         }}
         onKeyDown={(e) => {
-          /* From a keyboard: Enter strokes. Nobody needs a key for hitting it. */
+          /* From a keyboard: Enter strokes. */
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             onStroke?.()
@@ -363,7 +351,7 @@ export function LivePet({
           animate={carried ? { y: -6, rotate: [-6, 6, -6] } : grooving ? { y: [0, -5, 0], rotate: [-3, 3, -3] } : { y: 0, rotate: 0 }}
           transition={carried || grooving ? { repeat: Infinity, duration: carried ? 0.7 : 0.9, ease: 'easeInOut' } : { duration: 0.3 }}
         >
-          <PetArt species={pet.species} expression={face} look={gaze} mouth={level} bump={bump} bumpKind={bumpKind} className="size-full drop-" />
+          <PetArt species={pet.species} expression={face} look={gaze} mouth={level} bump={bump} bumpKind={bumpKind} className="size-full" />
         </motion.div>
       </motion.button>
       )}
@@ -382,7 +370,7 @@ export function LivePet({
               exit={{ opacity: 0 }}
               transition={{ repeat: Infinity, duration: 2, delay: i * 1, ease: 'easeOut' }}
             >
-              {i ? '♫' : '♪'}
+              <Glyph name="note" className="size-4" />
             </motion.span>
           ))}
       </AnimatePresence>
@@ -410,13 +398,14 @@ export function LivePet({
           <motion.span
             key="cloud"
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-[14%] -ml-4 text-[1.9rem]"
+            className="pointer-events-none absolute left-[62%]"
+            style={{ bottom: `${scale * 72}%` }}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: [0, -4, 0] }}
             exit={{ opacity: 0 }}
             transition={{ y: { repeat: Infinity, duration: 2.6, ease: 'easeInOut' }, opacity: { duration: 0.4 } }}
           >
-            🌧️
+            <svg viewBox="0 0 48 40" className="w-12"><path d="M12 26a9 9 0 0 1 1-18 12 12 0 0 1 22 1 8.5 8.5 0 0 1 1 17Z" fill="#a09088" /><path d="M15 31l-2 6M25 31l-2 6M35 31l-2 6" stroke="#f5eee1" strokeWidth="2.6" strokeLinecap="round" /></svg>
           </motion.span>
         )}
       </AnimatePresence>
@@ -424,7 +413,7 @@ export function LivePet({
       {/* Hearts (or sparkles, or stars), floating up and away, swaying as they go. */}
       <AnimatePresence>
         {hearts &&
-          (hearts.glyph === '💢' || hearts.glyph === '💧'
+          (hearts.glyph === 'cross' || hearts.glyph === 'drop'
             ? /* A cross mark or a tear doesn't float: it pops by the head, like in a cartoon. */
               Array.from({ length: hearts.n }, (_, i) => (
                 <motion.span
@@ -433,11 +422,11 @@ export function LivePet({
                   className="pointer-events-none absolute text-[1.35rem]"
                   style={{ bottom: `${scale * (72 - i * 10)}%`, left: i % 2 ? '30%' : '64%' }}
                   initial={{ opacity: 0, scale: 0.2, rotate: -20 }}
-                  animate={{ opacity: [0, 1, 1, 0], scale: [0.2, 1.25, 1, 0.9], rotate: 0, y: hearts.glyph === '💧' ? [0, 0, 14, 22] : 0 }}
+                  animate={{ opacity: [0, 1, 1, 0], scale: [0.2, 1.25, 1, 0.9], rotate: 0, y: hearts.glyph === 'drop' ? [0, 0, 14, 22] : 0 }}
                   transition={{ duration: 1.3, delay: i * 0.15, ease: 'easeOut' }}
                   onAnimationComplete={() => i === hearts.n - 1 && setHearts(null)}
                 >
-                  {hearts.glyph}
+                  <Glyph name={hearts.glyph} className="size-6" />
                 </motion.span>
               ))
             : Array.from({ length: hearts.n }, (_, i) => {
@@ -453,7 +442,7 @@ export function LivePet({
                     transition={{ duration: 1.6, delay: i * 0.08, ease: 'easeOut' }}
                     onAnimationComplete={() => i === hearts.n - 1 && setHearts(null)}
                   >
-                    {hearts.glyph}
+                    <Glyph name={hearts.glyph} className="size-6" />
                   </motion.span>
                 )
               }))}
@@ -471,7 +460,7 @@ export function LivePet({
             transition={{ duration: 0.55, ease: 'easeOut' }}
             onAnimationComplete={() => setSnack(null)}
           >
-            {FOOD_EMOJI[snack.food]}
+            <FoodArt food={snack.food} className="size-10" />
           </motion.span>
         )}
       </AnimatePresence>

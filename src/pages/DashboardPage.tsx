@@ -72,6 +72,7 @@ export function DashboardPage() {
   const [params] = useSearchParams()
   const [about, setAbout] = useState(false)
   const [petOpen, setPetOpen] = useState(false)
+  const [petName, setPetName] = useState<string | null>(null)
   const [sideOpen, setSideOpen] = useState(false)
   const activeRoomId = roomId ?? null
   /* Validated rather than cast — the address is user-editable, and an
@@ -379,6 +380,7 @@ export function DashboardPage() {
         onGo={go}
         onAbout={() => setAbout(true)}
         onPet={() => setPetOpen(true)}
+        petName={petName}
         covered={activity !== null}
         insetRight={inset}
         fun={fun}
@@ -398,6 +400,7 @@ export function DashboardPage() {
           onSuggest={(action) => (action === 'call' ? setSideOpen(true) : setActivity(action))}
           open={petOpen}
           onOpen={setPetOpen}
+          onName={setPetName}
         />
       </div>
 
@@ -492,6 +495,7 @@ export function DashboardPage() {
       onTalk={() => setSideOpen((open) => !open)}
       onAbout={() => setAbout(true)}
       onPet={() => setPetOpen(true)}
+      petName={petName}
       inset={inset}
     />
 

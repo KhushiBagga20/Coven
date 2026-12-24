@@ -60,27 +60,13 @@ export function PetSuggestion({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-            className="rounded-2xl bg-white p-3 text-[#2a1f2f]"
+            className="rounded-[1rem] bg-bone p-3.5 text-press"
           >
-            <p className="text-[0.95rem] font-semibold text-[#2a1f2f]/45">{name}</p>
-            <p className="mt-0.5 text-[0.95rem] font-semibold leading-snug">{suggestion.line}</p>
-            <div className="mt-2.5 flex items-center gap-1.5">
-              {suggestion.action !== 'none' && (
-                <button
-                  type="button"
-                  onClick={() => onAccept(suggestion.action)}
-                  className="rounded-full bg-[#2a1f2f] px-3 py-1.5 text-[0.95rem] font-semibold text-white outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                >
-                  {LABEL[suggestion.action]}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onDismiss}
-                className="rounded-full px-2.5 py-1.5 text-[0.95rem] font-medium text-[#2a1f2f]/60 outline-none hover:bg-black/5 hover:text-[#2a1f2f] focus-visible:outline-2 focus-visible:outline-signal"
-              >
-                {suggestion.action === 'none' ? 'Aww' : 'Not now'}
-              </button>
+            <p className="font-semibold text-[#63554f]">{name}</p>
+            <p className="mt-0.5 font-semibold leading-snug">{suggestion.line}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {suggestion.action !== 'none' && <button type="button" onClick={() => onAccept(suggestion.action)} className="btn btn-main btn-small">{LABEL[suggestion.action]}</button>}
+              <button type="button" onClick={onDismiss} className="btn btn-small btn-quiet text-press hover:!bg-press/10">{suggestion.action === 'none' ? 'Hello!' : 'Not now'}</button>
             </div>
           </motion.div>
         </div>

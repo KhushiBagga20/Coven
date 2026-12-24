@@ -28,7 +28,7 @@ const PLACES: { id: ActivityId; label: string }[] = [
  * It never changes, whatever is open above it. An activity brings its own
  * controls for the thing itself and none for getting around.
  */
-export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, unread, onTalk, onAbout, onPet, inset }: {
+export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, unread, onTalk, onAbout, onPet, petName, inset }: {
   room: Room
   rooms: Room[]
   activity: ActivityId | null
@@ -41,6 +41,7 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, u
   onTalk: () => void
   onAbout: () => void
   onPet: () => void
+  petName: string | null
   inset: number
 }) {
   const onCall = call.status === 'live'
@@ -53,7 +54,7 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, u
   }
   return (
     <Dock label="In this space" inset={inset}>
-      <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} className="flex items-center gap-2.5 rounded-[0.7rem] pl-1 pr-2.5 hover:bg-elevated max-md:hidden">
+      <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} petName={petName} className="flex items-center gap-2.5 rounded-[0.7rem] pl-1 pr-2.5 hover:bg-elevated max-md:hidden">
         <span className="w-7.5 shrink-0"><CourtCard court={spaceCourt(room.type, room.id)} /></span>
         <span className="max-w-36 truncate font-semibold @max-[56rem]:hidden">{room.name}</span>
         <ChevronsUpDown aria-hidden className="size-4 text-dusk" />
@@ -83,7 +84,7 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, u
 }
 
 /** This space, and the way to the others. */
-export function RoomMenu({ room, rooms, onAbout, onPet, className, side = 'top', children }: { room: Room; rooms: Room[]; onAbout: () => void; onPet: () => void; className?: string; side?: 'top' | 'bottom'; children: React.ReactNode }) {
+export function RoomMenu({ room, rooms, onAbout, onPet, petName, className, side = 'top', children }: { room: Room; rooms: Room[]; onAbout: () => void; onPet: () => void; petName: string | null; className?: string; side?: 'top' | 'bottom'; children: React.ReactNode }) {
   const go = useGo()
   const [copied, setCopied] = useState(false)
   const invite = async () => {
@@ -104,7 +105,7 @@ export function RoomMenu({ room, rooms, onAbout, onPet, className, side = 'top',
         <DockMenu.Content side={side} align={side === 'top' ? 'start' : 'center'} sideOffset={14} collisionPadding={12} className={menuBox}>
           <DockMenu.Item onSelect={(event) => { event.preventDefault(); void invite() }} className={menuItem}><Copy aria-hidden className="size-5" /> {copied ? 'Invite link copied' : 'Copy invite link'}</DockMenu.Item>
           <DockMenu.Item onSelect={onAbout} className={menuItem}><Settings2 aria-hidden className="size-5" /> About this space</DockMenu.Item>
-          <DockMenu.Item onSelect={onPet} className={menuItem}><PawPrint aria-hidden className="size-5" /> The room’s pet</DockMenu.Item>
+          <DockMenu.Item onSelect={onPet} className={menuItem}><PawPrint aria-hidden className="size-5" /> {petName ?? 'Adopt a pet'}</DockMenu.Item>
           <DockMenu.Separator className="hair my-1.5" />
           {others.map((entry) => (
             <DockMenu.Item key={entry.id} onSelect={() => go(dashboardPath(entry.id))} className={cn(menuItem, 'py-1.5')}>

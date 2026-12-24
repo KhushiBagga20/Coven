@@ -7,7 +7,9 @@ import type { Expression, Species } from '@/features/pet/types'
  * The pet, drawn.
  *
  * One chibi body — a big round head on a small round body — dressed four ways
- * by its ears, colours and markings. Everything that makes it feel alive is
+ * by its ears, colours and markings: a black cat, a red puppy, a white rabbit
+ * and a panda, flat and lit from the left like the pieces on the cards.
+ * Everything that makes it feel alive is
  * motion rather than detail: it breathes, it blinks at uneven intervals, its
  * eyes follow you, its ears twitch, its tail never quite stops, and every
  * interaction lands as a squash or a jump before the face changes. Faces are
@@ -18,10 +20,10 @@ import type { Expression, Species } from '@/features/pet/types'
 type Palette = { fur: string; shade: string; belly: string; inner: string; dark: string; cheek: string }
 
 const PALETTES: Record<Species, Palette> = {
-  cat: { fur: '#F7A35C', shade: '#D9763A', belly: '#FFE6CC', inner: '#F6A3A8', dark: '#3A2433', cheek: '#FF8A8A' },
-  pup: { fur: '#E8C291', shade: '#BF8F5B', belly: '#FFF3E0', inner: '#9C6A43', dark: '#2F2226', cheek: '#FF9B8F' },
-  bunny: { fur: '#F4EFFA', shade: '#CBBDE2', belly: '#FFFFFF', inner: '#F9B4CB', dark: '#2E2438', cheek: '#FF9DBB' },
-  panda: { fur: '#F7F6F2', shade: '#D3D1CA', belly: '#FFFFFF', inner: '#2B2A30', dark: '#232228', cheek: '#FF9AA8' },
+  cat: { fur: '#4f4340', shade: '#352b29', belly: '#f5eee1', inner: '#d61a2c', dark: '#0c0a0a', cheek: '#ff5c63' },
+  pup: { fur: '#d61a2c', shade: '#a01220', belly: '#f5eee1', inner: '#6d0f1a', dark: '#0c0a0a', cheek: '#f7b0a8' },
+  bunny: { fur: '#f5eee1', shade: '#d9c9b4', belly: '#fffaf0', inner: '#f0988f', dark: '#0c0a0a', cheek: '#f0988f' },
+  panda: { fur: '#f5eee1', shade: '#d9c9b4', belly: '#fffaf0', inner: '#352b29', dark: '#0c0a0a', cheek: '#f0988f' },
 }
 
 /** How the face is put together for each expression. */
@@ -51,10 +53,13 @@ export function PetArt({
   mouth = 0,
   bump = 0,
   bumpKind = 'squash',
+  face: faceOnly = false,
   className,
 }: {
   species: Species
   expression: Expression
+  /** Just its face, for somewhere small. */
+  face?: boolean
   /** Where it is looking, −1…1 on each axis. */
   look?: { x: number; y: number }
   /** 0–1: how open the mouth is while it talks. */
@@ -85,21 +90,13 @@ export function PetArt({
   const ly = Math.max(-1, Math.min(1, look.y)) * 3.5
 
   return (
-    <svg viewBox="0 -36 200 246" className={className} role="img" aria-label={`${species}, ${expression}`}>
+    <svg viewBox={faceOnly ? '26 0 148 148' : '0 -36 200 246'} className={className} role="img" aria-label={`${species}, ${expression}`}>
       <defs>
-        <radialGradient id={`${id}fur`} cx="38%" cy="30%" r="75%">
-          <stop offset="0%" stopColor={lighten(p.fur)} />
-          <stop offset="60%" stopColor={p.fur} />
-          <stop offset="100%" stopColor={p.shade} />
-        </radialGradient>
-        <radialGradient id={`${id}belly`} cx="50%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#fff" />
-          <stop offset="100%" stopColor={p.belly} />
-        </radialGradient>
-        <radialGradient id={`${id}eye`} cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#4a3a55" />
-          <stop offset="100%" stopColor={p.dark} />
-        </radialGradient>
+        {/* A hard edge, not a glow: light on the left, shade on the right. */}
+        <linearGradient id={`${id}fur`}>
+          <stop offset="58%" stopColor={p.fur} />
+          <stop offset="58%" stopColor={p.shade} />
+        </linearGradient>
       </defs>
 
       {/* Ground shadow — stays put while the body moves. */}
@@ -116,7 +113,7 @@ export function PetArt({
 
           {/* Body. */}
           <ellipse cx="100" cy="160" rx="46" ry="38" fill={`url(#${id}fur)`} />
-          <ellipse cx="100" cy="168" rx="28" ry="25" fill={`url(#${id}belly)`} />
+          <ellipse cx="100" cy="168" rx="28" ry="25" fill={p.belly} />
 
           {/* Arms. */}
           <motion.ellipse
@@ -153,7 +150,7 @@ export function PetArt({
             )}
             {species === 'pup' && <ellipse cx="124" cy="70" rx="16" ry="14" fill={p.inner} opacity={0.55} />}
             {/* Muzzle. */}
-            <ellipse cx="100" cy="112" rx="26" ry="18" fill={species === 'panda' ? '#fff' : p.belly} opacity={0.95} />
+            <ellipse cx="100" cy="112" rx="26" ry="18" fill={p.belly} />
 
             {/* Eyes follow you. */}
             <motion.g animate={{ x: lx, y: ly }} transition={{ type: 'spring', stiffness: 160, damping: 16 }}>
@@ -163,8 +160,8 @@ export function PetArt({
                   <ellipse cx="124" cy="88" rx="17" ry="21" transform="rotate(-25 124 88)" />
                 </g>
               )}
-              <Eye cx={76} cy={88} kind={face.eyes} blink={blink} id={id} side="left" light={species === 'panda'} />
-              <Eye cx={124} cy={88} kind={face.eyes} blink={blink} id={id} side="right" light={species === 'panda'} />
+              <Eye cx={76} cy={88} kind={face.eyes} blink={blink} side="left" species={species} />
+              <Eye cx={124} cy={88} kind={face.eyes} blink={blink} side="right" species={species} />
             </motion.g>
 
             {/* Cheeks. */}
@@ -178,7 +175,7 @@ export function PetArt({
             <Mouth kind={face.mouth} open={mouth} dark={p.dark} tongue={p.inner} species={species} />
 
             {species === 'cat' && (
-              <g stroke={p.dark} strokeWidth="1.6" strokeLinecap="round" opacity={0.45}>
+              <g stroke={p.belly} strokeWidth="1.8" strokeLinecap="round" opacity={0.7}>
                 <path d="M70 110 l-24 -4" />
                 <path d="M70 116 l-24 3" />
                 <path d="M130 110 l24 -4" />
@@ -225,8 +222,10 @@ function useBlink(enabled: boolean) {
   return shut
 }
 
-function Eye({ cx, cy, kind, blink, id, side, light }: { cx: number; cy: number; kind: Face['eyes']; blink: boolean; id: string; side: 'left' | 'right'; light: boolean }) {
-  const stroke = light ? '#fff' : '#3a2433'
+function Eye({ cx, cy, kind, blink, side, species }: { cx: number; cy: number; kind: Face['eyes']; blink: boolean; side: 'left' | 'right'; species: Species }) {
+  /* A cat's eyes catch the light. The others are plain dark. */
+  const cat = species === 'cat'
+  const stroke = cat ? '#f4b740' : species === 'panda' ? '#f5eee1' : '#0c0a0a'
   if (kind === 'happy') {
     return <path d={`M${cx - 10} ${cy + 3} Q${cx} ${cy - 10} ${cx + 10} ${cy + 3}`} fill="none" stroke={stroke} strokeWidth="4.5" strokeLinecap="round" />
   }
@@ -240,9 +239,9 @@ function Eye({ cx, cy, kind, blink, id, side, light }: { cx: number; cy: number;
   return (
     <g>
       <motion.g animate={{ scaleY: blink ? 0.08 : kind === 'half' ? 0.5 : 1 }} transition={{ duration: 0.07 }} style={{ originX: 0.5, originY: kind === 'half' ? 1 : 0.5 }}>
-        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id}eye)`} />
-        <circle cx={cx + 3.5} cy={cy - 5} r={wide ? 4.6 : 4} fill="#fff" />
-        <circle cx={cx - 3.5} cy={cy + 5} r={wide ? 2.2 : 1.8} fill="#fff" opacity={0.85} />
+        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={cat ? '#f4b740' : '#0c0a0a'} />
+        {cat && <ellipse cx={cx} cy={cy} rx={wide ? 7 : 4.5} ry={wide ? 11.5 : 10.5} fill="#0c0a0a" />}
+        <circle cx={cx + (cat ? 1.5 : 3.5)} cy={cy - 5} r={cat ? 2.4 : wide ? 4.6 : 4} fill="#f5eee1" />
       </motion.g>
       {kind === 'half' && <path d={`M${cx - 12} ${cy - 1} L${cx + 12} ${cy - 1}`} stroke={stroke} strokeWidth="3.5" strokeLinecap="round" />}
       {kind === 'sad' && (
@@ -258,7 +257,7 @@ function Eye({ cx, cy, kind, blink, id, side, light }: { cx: number; cy: number;
 }
 
 function Mouth({ kind, open, dark, tongue, species }: { kind: Face['mouth']; open: number; dark: string; tongue: string; species: Species }) {
-  const t = species === 'panda' || species === 'pup' ? '#F48B9A' : tongue
+  const t = species === 'panda' || species === 'pup' ? '#d61a2c' : tongue
   const line = { fill: 'none', stroke: dark, strokeWidth: 3, strokeLinecap: 'round' as const }
   /* Talking: an opening that follows the voice. */
   if (kind === 'open' || open > 0.05) {
@@ -350,7 +349,7 @@ function Tail({ species, p, id, happy }: { species: Species; p: Palette; id: str
       <motion.path
         d="M140 176 Q178 172 172 136 Q168 116 178 106"
         fill="none"
-        stroke={p.fur}
+        stroke={p.shade}
         strokeWidth="11"
         strokeLinecap="round"
         animate={{ rotate: happy ? [-6, 8, -6] : [-3, 3, -3] }}
@@ -374,7 +373,7 @@ function Tear() {
   return (
     <motion.path
       d="M66 100 q-4 8 0 11 q4 -3 0 -11z"
-      fill="#8fd3ff"
+      fill="#f5eee1" stroke="#0c0a0a" strokeWidth="1"
       initial={{ y: 0, opacity: 0 }}
       animate={{ y: [0, 14], opacity: [0, 1, 0] }}
       transition={{ repeat: Infinity, duration: 1.8, repeatDelay: 1.2 }}
@@ -384,22 +383,12 @@ function Tear() {
 
 function AngerMark() {
   return (
-    <g stroke="#ff5a5f" strokeWidth="4" strokeLinecap="round" transform="translate(140 40)">
+    <g stroke="#ff5c63" strokeWidth="4" strokeLinecap="round" transform="translate(140 40)">
       <path d="M0 6 q6 -2 6 -8 M10 -2 q2 6 8 6 M18 12 q-6 2 -6 8 M8 20 q-2 -6 -8 -6" fill="none" />
     </g>
   )
 }
 
 function SweatDrop() {
-  return <motion.path d="M150 52 q-6 10 0 14 q6 -4 0 -14z" fill="#9edcff" initial={{ y: -6, opacity: 0 }} animate={{ y: 4, opacity: 1 }} />
-}
-
-/** A lighter tone of a hex colour, for the highlight side of the fur. */
-function lighten(hex: string) {
-  const n = parseInt(hex.slice(1), 16)
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.35)
-  const r = mix((n >> 16) & 255)
-  const g = mix((n >> 8) & 255)
-  const b = mix(n & 255)
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+  return <motion.path d="M150 52 q-6 10 0 14 q6 -4 0 -14z" fill="#f5eee1" initial={{ y: -6, opacity: 0 }} animate={{ y: 4, opacity: 1 }} />
 }

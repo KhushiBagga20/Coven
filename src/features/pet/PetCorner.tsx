@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import { Minus } from 'lucide-react'
 
 import { useMusic } from '@/features/music/MusicContext'
 import { LivePet } from '@/features/pet/LivePet'
 import { PetFeelings } from '@/features/pet/PetFeelings'
-import { PetSheet } from '@/features/pet/PetSheet'
+import { PetArt } from '@/features/pet/PetArt'
+import { PetHome } from '@/features/pet/PetHome'
+import { Egg } from '@/features/pet/things'
 import { playSqueaky, useMimic } from '@/features/pet/useMimic'
 import { usePet } from '@/features/pet/usePet'
 import type { Pet } from '@/features/pet/types'
@@ -20,16 +23,16 @@ import { cn } from '@/lib/utils'
  * The room's pet, sitting in the corner of the room.
  *
  * Always there, always reacting — to you, to whoever else is in the room, to
- * the pointer moving past it. Tap it and it reacts; open its sheet to feed it,
- * play, or turn the microphone on and have it repeat you. A room without one
- * shows an egg instead.
+ * the pointer moving past it. Tap it to stroke it; press its name to feed it,
+ * play, or turn the microphone on and have it repeat you. A space without one
+ * has an egg sitting there instead, which is how you adopt.
  */
 
 const MOOD_LINE: Record<Pet['mood'], string> = {
   hungry: 'hungry',
   sad: 'lonely',
   happy: 'happy',
-  okay: 'content',
+  okay: 'doing fine',
 }
 
 /** Where the companion sits in each activity, clear of that activity's own controls. */
@@ -39,8 +42,6 @@ const COMPANION_SPOT: Record<string, string> = {
   games: 'bottom-20 left-3 sm:bottom-5 sm:left-5',
   study: 'bottom-3 left-3 sm:bottom-5 sm:left-5',
 }
-
-const FACE: Record<Pet['species'], string> = { cat: '🐱', pup: '🐶', bunny: '🐰', panda: '🐼' }
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -53,6 +54,7 @@ export function PetCorner({
   onSuggest,
   open,
   onOpen: setOpen,
+  onName,
 }: {
   roomId: string
   selfId: string | undefined
@@ -65,9 +67,13 @@ export function PetCorner({
   /** Its own page, which is also where you adopt one. Opened from here or from the space's menu. */
   open: boolean
   onOpen: (open: boolean) => void
+  /** What it's called, for the space's menu; null when there isn't one. */
+  onName: (name: string | null) => void
 }) {
   const hidden = activity !== null
   const pets = usePet(roomId)
+  const name = pets.pet?.name ?? null
+  useEffect(() => onName(name), [name, onName])
 
   /*
    * What is going on around it, from any activity, at a pace it can keep up
@@ -292,6 +298,12 @@ export function PetCorner({
     return () => window.clearTimeout(timer)
   }, [suggestion])
 
+  /* Somebody adopted it while you were doing something else: it introduces itself. */
+  const adopter = pets.adoptedBy
+  useEffect(() => {
+    if (adopter && adopter.id !== selfId && !sheetOpen.current) setSuggestion({ id: `born-${adopter.id}`, line: `Hello! ${adopter.name.split(' ')[0]} just adopted me.`, action: 'none' })
+  }, [adopter, selfId])
+
   const accept = (action: SuggestAction) => {
     setSuggestion(null)
     patience.current = 4 * 60_000
@@ -338,7 +350,13 @@ export function PetCorner({
   if (!pets.loaded) return null
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      {!hidden && !pets.pet && (
+        <button type="button" onClick={() => setOpen(true)} className="group arrive pointer-events-auto mb-2 flex flex-col items-center gap-2 rounded-[1rem] p-2 outline-offset-2">
+          <motion.span className="block" style={{ originY: 1 }} animate={{ rotate: [0, -7, 6, -3, 0] }} transition={{ repeat: Infinity, repeatDelay: 4, duration: 1.1 }}><Egg className="w-14 transition-transform duration-300 ease-(--spring) group-hover:-translate-y-2 sm:w-18" /></motion.span>
+          <span className="title title-s">Adopt a pet</span>
+        </button>
+      )}
       <AnimatePresence>
         {!hidden && pets.pet && (
           <motion.div
@@ -351,7 +369,7 @@ export function PetCorner({
             ref={hubBox}
             style={position}
             /* In the hub's right-hand column, under the room dock; the column keeps the two apart. */
-            className="pointer-events-auto relative z-30 flex w-28 flex-col items-end sm:w-48 sm:items-center"
+            className="pointer-events-auto relative z-30 mb-2.5 flex w-28 flex-col items-end sm:w-48 sm:items-center"
           >
             <>
                 <PetSuggestion suggestion={hidden ? null : suggestion} name={pets.pet.name} placement="left" onAccept={accept} onDismiss={dismiss} />
@@ -364,7 +382,6 @@ export function PetCorner({
                   speaker={speaker}
                   className="h-28 w-24 sm:h-52 sm:w-48 sm:[@media(max-height:760px)]:h-40 sm:[@media(max-height:760px)]:w-36"
                   bubbleSide="left"
-                  onTap={() => void pets.act('poke')}
                   onStroke={() => void pets.act('pet')}
                   cue={cue}
                   scene={scene}
@@ -372,17 +389,11 @@ export function PetCorner({
                   onDrag={onDrag}
                   onNudge={onNudge}
                 />
-                <button
-                  type="button"
-                  onClick={() => setOpen(true)}
-                  className="stock bg-bone -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
-                >
-                  <span className="font-semibold text-chalk">{pets.pet.name}</span>
-                  <span className={cn('text-[0.95rem]', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>
-                    {pets.pet.pose === 'away' ? 'away' : pets.pet.pose === 'corner' ? 'sulking' : MOOD_LINE[pets.pet.mood]}
-                  </span>
+                <button type="button" onClick={() => setOpen(true)} aria-label={`Look after ${pets.pet.name}`} className="btn btn-small -mt-1 max-w-full gap-2">
+                  <span className="truncate font-bold">{pets.pet.name}</span>
+                  <span className={cn('max-sm:hidden', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>{pets.pet.pose === 'away' ? 'away' : pets.pet.pose === 'corner' ? 'sulking' : MOOD_LINE[pets.pet.mood]}</span>
                 </button>
-                <PetFeelings pet={pets.pet} selfId={selfId} onSorry={() => void pets.act('sorry')} compact />
+                <PetFeelings pet={pets.pet} selfId={selfId} onSorry={() => void pets.act('sorry')} />
               </>
           </motion.div>
         )}
@@ -415,9 +426,9 @@ export function PetCorner({
                   onClick={() => (tucked ? tuck(false) : setOpen(true))}
                   aria-label={tucked ? `Bring ${pets.pet.name} back` : `Open ${pets.pet.name}`}
                   title={tucked ? `Bring ${pets.pet.name} back` : `${pets.pet.name} made room — tap to open`}
-                  className="stock bg-bone grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
+                  className="grid size-12 place-items-center overflow-hidden rounded-[0.8rem] bg-hearts shadow-[0_0_0_0.2rem_var(--color-bone)] transition-transform hover:scale-108"
                 >
-                  {FACE[pets.pet.species]}
+                  <PetArt face species={pets.pet.species} expression="idle" className="size-10" />
                 </button>
               ) : (
                 <>
@@ -430,8 +441,7 @@ export function PetCorner({
                     level={level}
                     speaker={speaker}
                     className="h-24 w-20 sm:h-32 sm:w-28"
-                    onTap={() => void pets.act('poke')}
-                    onStroke={() => void pets.act('pet')}
+                      onStroke={() => void pets.act('pet')}
                     cue={cue}
                     scene={scene}
                     dancing={dancing}
@@ -439,24 +449,10 @@ export function PetCorner({
                     onNudge={onNudge}
                   />
                   <div className="-mt-1 flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setOpen(true)}
-                      className="stock bg-bone rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
-                    >
-                      {pets.pet.name}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => tuck(true)}
-                      aria-label={`Tuck ${pets.pet.name} away`}
-                      title={`Tuck ${pets.pet.name} away`}
-                      className="stock bg-bone grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
-                    >
-                      –
-                    </button>
+                    <button type="button" onClick={() => setOpen(true)} aria-label={`Look after ${pets.pet.name}`} className="btn btn-small min-h-9 max-w-32 px-3"><span className="truncate">{pets.pet.name}</span></button>
+                    <button type="button" onClick={() => tuck(true)} aria-label={`Tuck ${pets.pet.name} away`} title={`Tuck ${pets.pet.name} away`} className="btn btn-icon size-9 min-h-9"><Minus aria-hidden className="size-4" /></button>
                   </div>
-                  <PetFeelings pet={pets.pet} selfId={selfId} onSorry={() => void pets.act('sorry')} compact />
+                  <PetFeelings pet={pets.pet} selfId={selfId} onSorry={() => void pets.act('sorry')} />
                 </>
               )}
             </motion.div>
@@ -465,39 +461,7 @@ export function PetCorner({
         document.body,
       )}
 
-      <AnimatePresence>
-        {open && (
-          <PetSheet
-            key="sheet"
-            pets={pets}
-            selfId={selfId}
-            mimic={mimic}
-            level={level}
-            speaker={speaker}
-            onClose={() => setOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-    </>
-  )
-}
-
-/** An egg that can't keep still. */
-export function Egg({ className = 'h-16 w-14' }: { className?: string }) {
-  return (
-    <motion.svg
-      viewBox="0 0 120 140"
-      className={className}
-      aria-hidden
-      animate={{ rotate: [0, -6, 5, -3, 0, 0, 0, 0] }}
-      transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
-      style={{ originX: 0.5, originY: 1 }}
-    >
-      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#0c0a0a" />
-      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f5eee1" stroke="#0c0a0a" strokeWidth="2" />
-      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44 26-14 32-34 30-62C88 42 76 18 60 8Z" fill="#d9c9a4" />
-      <g fill="#d61a2c"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
-      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#0c0a0a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </motion.svg>
+      {open && <PetHome pets={pets} selfId={selfId} mimic={mimic} level={level} speaker={speaker} onClose={() => setOpen(false)} />}
+    </MotionConfig>
   )
 }
