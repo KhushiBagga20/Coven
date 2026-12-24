@@ -1,7 +1,7 @@
 import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
 
 /**
- * Thin wrapper over fetch for the Huddle API.
+ * Thin wrapper over fetch for the COVEN API.
  *
  * Same-origin, the session is an httpOnly cookie and there is nothing to attach
  * by hand — Vite proxies `/api` to the server, so no CORS and no base URL.
@@ -21,6 +21,8 @@ export class ApiError extends Error {
   }
 }
 
+const UNREACHABLE = 'COVEN’s server can’t be reached right now. Try again in a little while.'
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { ...API_HEADERS }
   if (init?.body) headers['Content-Type'] = 'application/json'
@@ -36,12 +38,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
     })
   } catch {
-    throw new ApiError(
-      0,
-      API_BASE
-        ? 'Can’t reach the server. Is the backend running and the tunnel up?'
-        : 'Can’t reach the server. Is it running?',
-    )
+    throw new ApiError(0, UNREACHABLE)
   }
 
   if (response.status === 204) return undefined as T
@@ -69,7 +66,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const message =
       body && typeof body === 'object' && 'error' in body
         ? String((body as { error: unknown }).error)
-        : 'Something went wrong'
+        /* No JSON means the answer came from the host, not from our server. */
+        : isJson ? 'Something went wrong' : UNREACHABLE
     throw new ApiError(response.status, message)
   }
 
