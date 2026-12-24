@@ -139,7 +139,7 @@ export default function PenFightGame({ snapshot, selfId, opponents, connected, e
     <div className="h-full overflow-y-auto" data-lenis-prevent>
       <Lobby game="penfight" lead="The last-bench classic. Pull back, let go, and knock their pen off the desk before they get yours. First to three." players={members} error={error} ready={!opponent || (connected && !pending)} busy={pending} label={opponent ? `Challenge ${opponent.name}` : rival === 'local' ? 'Play on this screen' : 'Start practising'} onStart={() => void (opponent ? start(opponent) : start(undefined, rival === 'local' ? 'local' : 'bot'))}>
         <Option label="Your pen" hint="They all weigh the same. This is about style." stack>
-          <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Your pen">{STYLES.map(p => <button key={p.id} type="button" aria-pressed={style === p.id} onClick={() => setStyle(p.id)} className="rounded-[0.9rem] border-[1.5px] border-line bg-deep px-3 pb-3 pt-1 text-left text-chalk hover:border-chalk aria-pressed:border-chalk aria-pressed:shadow-[0_0_0_2px_var(--color-chalk)]"><PenPreview style={p.id} /><span className="block font-semibold">{p.name}</span></button>)}</div>
+          <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Your pen">{STYLES.map(p => <button key={p.id} type="button" aria-pressed={style === p.id} onClick={() => setStyle(p.id)} className="rounded-[0.9rem] border border-line bg-deep px-3 pb-3 pt-1 text-left text-chalk hover:border-chalk aria-pressed:border-chalk aria-pressed:shadow-[0_0_0_2px_var(--color-chalk)]"><PenPreview style={p.id} /><span className="block font-semibold">{p.name}</span></button>)}</div>
         </Option>
         <Option label="Against" stack><Picks label="Against" items={[...opponents.map(p => ({ id: p.id, label: p.name, hint: 'In the room now' })), { id: 'bot', label: 'The backbencher', hint: 'Practice, on your own' }, { id: 'local', label: 'Pass and play', hint: 'Two people, one screen' }]} chosen={id => id === rival} onPick={setRival} /></Option>
         {rival === 'bot' && <Option label="How good is the backbencher?" stack><Picks label="Difficulty" items={[{ id: 'chill', label: 'Relaxed', hint: 'Room to learn' }, { id: 'sharp', label: 'Sharp', hint: 'Make every shot count' }] as const} chosen={id => difficulty === id} onPick={setDifficulty} /></Option>}
@@ -166,12 +166,12 @@ export default function PenFightGame({ snapshot, selfId, opponents, connected, e
       {precise && canAim && <div className="pf-precision pf-paper">
         <label>Direction <input aria-label="Shot direction" type="range" min="-180" max="180" value={angle} onChange={e => setAngle(+e.target.value)} /><output>{angle}°</output></label>
         <label>Power <input aria-label="Shot power" type="range" min="10" max="100" value={power} onChange={e => setPower(+e.target.value)} /><output>{power}%</output></label>
-        <button className="btn btn-blue" onClick={() => void flick(precisionShot)}>Flick pen</button>
+        <button className="btn btn-main" onClick={() => void flick(precisionShot)}>Flick pen</button>
       </div>}
       {(game.phase === 'round' || game.phase === 'over') && <div className="pf-result-wrap"><div className="pf-paper pf-result" role="status">
         <h2>{status}</h2>
         <p>{game.result?.reason === 'timeout' ? 'Three missed turns.' : game.result?.winner === null ? 'Set them up and go again.' : game.phase === 'over' ? `${game.scores[0]} to ${game.scores[1]}.` : 'Whoever lost goes first.'}</p>
-        {game.phase === 'over' ? <div className="pf-result-actions"><button className="btn btn-blue" disabled={pending || (!isLocal && !connected)} onClick={() => {
+        {game.phase === 'over' ? <div className="pf-result-actions"><button className="btn btn-main" disabled={pending || (!isLocal && !connected)} onClick={() => {
           if (isLocal) void start(undefined, mode)
           else if (seat !== null) void start(game.players[seat === 0 ? 1 : 0])
           else void exit()
@@ -183,7 +183,7 @@ export default function PenFightGame({ snapshot, selfId, opponents, connected, e
       <button className="btn btn-icon btn-quiet pf-close" onClick={() => setHelp(false)} aria-label="Close instructions" autoFocus><X size={20} /></button><h2 id="pf-rules">How to play</h2>
       <ol><li><strong>Touch your own pen.</strong> Pull backwards, away from where you want it to go. The arrow shows the shot.</li><li><strong>Pick your power.</strong> A little tug nudges. A big pull can send you off the desk too.</li><li><strong>Use the whole pen.</strong> Flick the middle to slide straight. Flick near an end to spin.</li><li><strong>Stay on the desk.</strong> Knock theirs off and keep yours on. Both fall? No point. First to three wins.</li></ol>
       <p>Aim controls also work with a keyboard. Use the arrow keys on each slider, then activate Flick pen. {isLocal ? 'Take your time: practice and pass-and-play have no turn timer. The practice rival waits while this guide is open.' : 'Room turns last 35 seconds, including while this guide is open. Three missed turns end the match.'}</p>
-      <button className="btn btn-blue" onClick={() => setHelp(false)}>Got it</button>
+      <button className="btn btn-main" onClick={() => setHelp(false)}>Got it</button>
     </div></div>}
   </section>
 }

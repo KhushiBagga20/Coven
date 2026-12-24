@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
 import { emoteById, throwById, type ThrowDef } from '@/features/fun/catalog'
-import { EMOTES as AVATAR_EMOTES } from '@/features/avatar/options'
 import { anchorFor, requestWave, type Anchor } from '@/features/fun/anchors'
 import { ThrowArt } from '@/features/fun/ThrowArt'
 import type { EmoteEvent, FunEvent, ThrowEvent, ToyEvent } from '@/features/fun/useFun'
@@ -11,8 +10,8 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 /**
  * Everything fun that is happening in the room, drawn over the people doing it.
  *
- * Positions come from `anchorFor`, measured once when an effect starts: people
- * stand still on the dashboard, and an effect is over within three seconds, so
+ * Positions come from `anchorFor`, measured once when an effect starts: cards
+ * stay where they are dealt, and an effect is over within three seconds, so
  * there is nothing to track. Nothing here takes pointer input — the layer sits
  * over the whole hub and must never swallow a click meant for the room.
  */
@@ -47,11 +46,6 @@ export function FunLayer({ events, youId }: { events: FunEvent[]; youId: string 
 
 // ── emotes ────────────────────────────────────────────────────────────────────
 
-/** What the body does while the emote rises. Anything not here, they sit still for. */
-const MOVES: Record<string, number | undefined> = Object.fromEntries(
-  Object.entries({ wave: 'Wave', party: 'Dance', fire: 'Dance', clap: 'Cheer', lovestruck: 'Cheer', shock: 'Shrug', mindblown: 'Shrug', thinking: 'Shrug', kiss: 'Bow' } as const).map(([id, move]) => [id, AVATAR_EMOTES.indexOf(move)]),
-)
-
 function useAnchor(id: string): Anchor {
   /* Measured once, at the moment the effect begins. */
   return useState(() => anchorFor(id) ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.3, h: 400 })[0]
@@ -62,8 +56,7 @@ function Emote({ event, reduced }: { event: EmoteEvent; reduced: boolean }) {
   const at = useAnchor(event.from.id)
 
   useEffect(() => {
-    const move = MOVES[event.emote]
-    if (move !== undefined) requestWave(event.from.id, move)
+    requestWave(event.from.id)
   }, [event.emote, event.from.id])
 
   if (!def) return null
@@ -420,7 +413,7 @@ function Toy({ event, reduced, youId }: { event: ToyEvent; reduced: boolean; you
       exit={{ opacity: 0, y: -10, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 280, damping: 24 }}
     >
-      <div className="flex items-center gap-4 rounded-[1.25rem] border-[1.5px] border-press bg-card py-2.5 pl-3 pr-5 text-press">
+      <div className="flex items-center gap-4 rounded-[1.25rem] bg-bone py-2.5 pl-3 pr-5 text-press">
         {event.toy === 'dice' && <Dice values={event.values} reduced={reduced} who={who} verb={verb} />}
         {event.toy === 'coin' && <Coin side={event.side} reduced={reduced} who={who} verb={verb} />}
         {event.toy === 'fortune' && <Fortune text={event.text} reduced={reduced} who={who} />}
@@ -683,7 +676,7 @@ function Bottle({ event, reduced, youId }: { event: ToyEvent & { toy: 'bottle' }
           animate={{ opacity: 1, scale: 1, y: '-100%' }}
           transition={{ type: 'spring', stiffness: 320, damping: 18 }}
         >
-          <span className="title block whitespace-nowrap rounded-full border-[1.5px] border-press bg-card px-5 py-2 text-[1.5rem] text-press">
+          <span className="title block whitespace-nowrap rounded-full bg-bone px-5 py-2 text-[1.5rem] text-press">
             {name}
           </span>
         </motion.div>

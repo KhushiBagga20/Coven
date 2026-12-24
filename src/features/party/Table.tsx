@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { BackToGames, EndGame } from '@/features/party/chrome'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +59,7 @@ export function Results({ title, line, players, scores, selfId, winner, note, ch
           <h2 className="title title-xl">{title}</h2>
           {line && <p className="mt-5 max-w-[40ch] text-[1.15rem] text-mist">{line}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            {onAgain && <button type="button" onClick={onAgain} className="btn btn-blue">Play again</button>}
+            {onAgain && <button type="button" onClick={onAgain} className="btn btn-main">Play again</button>}
             <button type="button" onClick={onLeave} className="btn">Back to the games</button>
           </div>
         </div>

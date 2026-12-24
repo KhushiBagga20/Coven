@@ -110,7 +110,7 @@ export function WatchToasts({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] max-w-full truncate rounded-full px-4 py-2 text-[0.95rem] text-chalk"
+            className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] max-w-full truncate rounded-full px-4 py-2 text-[0.95rem] text-chalk"
           >
             {toast.text}
           </motion.p>

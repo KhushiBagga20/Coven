@@ -182,7 +182,7 @@ export function GamesStage({
         {screen === 'mafia' &&
           (party.party?.game === 'mafia' ? (
             <div className="flex h-full flex-col">
-            <div className="flex shrink-0 items-center justify-between bg-press px-3 py-1.5 text-paper"><BackToGames label className="night btn btn-small btn-quiet" /><span className="night"><EndGame /></span></div>
+            <div className="flex shrink-0 items-center justify-between bg-press px-3 py-1.5 text-bone"><BackToGames label className=" btn btn-small btn-quiet" /><span className=""><EndGame /></span></div>
             <div className="min-h-0 flex-1">
             <MafiaTable
               key={(party.party.view as MafiaView).game}
@@ -363,7 +363,7 @@ function Busy({ label, onOpen }: { label: string; onOpen: () => void }) {
     <div className="sheet flex h-full flex-col items-start justify-center">
       <h2 className="title title-l">{label} is already on</h2>
       <p className="mt-4 max-w-[42ch] text-[1.1rem] text-mist">A space plays one game at a time. Join that one, or end it first.</p>
-      <button type="button" onClick={onOpen} className="btn btn-blue mt-7">Go to {label}</button>
+      <button type="button" onClick={onOpen} className="btn btn-main mt-7">Go to {label}</button>
     </div>
   )
 }

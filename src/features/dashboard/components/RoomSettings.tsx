@@ -4,8 +4,8 @@ import { Check, Copy, Crown, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Room, RoomChanges, RoomVisibility } from '@/features/rooms/api'
 import { SPACE_KINDS } from '@/components/coven/kinds'
-import { Portrait } from '@/features/avatar/Portrait'
-import { avatarFor } from '@/features/avatar/codec'
+import { Face } from '@/features/deck/Face'
+import { cardFor } from '@/features/deck/player'
 import { inviteLink } from '@/lib/routes'
 import { VISIBILITY_OPTIONS } from '@/features/rooms/visibility'
 import { cn } from '@/lib/utils'
@@ -110,7 +110,7 @@ export function RoomSettings({
         <legend className="font-semibold">Who can join</legend>
         {VISIBILITY_OPTIONS.map((option) => (
           <label key={option.value} className={cn('flex cursor-pointer items-start gap-3 py-3', option.value === 'open' && 'hair')}>
-            <input type="radio" name="visibility" checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-ultra" />
+            <input type="radio" name="visibility" checked={visibility === option.value} onChange={() => setVisibility(option.value)} className="mt-1 size-5 accent-spades" />
             <span><span className="block font-semibold">{option.label}</span><span className="block text-mist">{option.hint}</span></span>
           </label>
         ))}
@@ -141,7 +141,7 @@ export function RoomSettings({
         </div>
         {owner &&
           (confirmCode ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-signal-bright px-3.5 py-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-signal-bright px-3.5 py-3">
               <span className="flex-1">The current code and every link already sent will stop working.</span>
               <button type="button" onClick={() => setConfirmCode(false)} className="rounded-full min-h-10 px-3 font-semibold hover:underline">
                 Keep it
@@ -173,7 +173,7 @@ export function RoomSettings({
         <ul className="mt-3 space-y-1.5">
           {room.members.map((member) => (
             <li key={member.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-              <Portrait avatar={avatarFor(member.id, member.avatar)} live={room.online.includes(member.id)} className="size-11" />
+              <Face card={cardFor(member.id, member.avatar)} live={room.online.includes(member.id)} className="size-11" />
               <span className="min-w-0 flex-1 truncate font-medium">
                 {member.name}
                 {member.id === selfId && <span className="text-mist"> (you)</span>}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, Search, Upload } from 'lucide-react'
 
-import { Print } from '@/components/coven/Print'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner } from '@/components/mobius/Spinner'
 import * as watchApi from '@/features/watch/api'
@@ -189,10 +188,10 @@ export function WatchBrowser({
 
           {message && <p className={message.error ? 'mt-5 font-medium text-signal-bright' : 'mt-5 font-medium'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
           {pending && (
-            <div className="mt-5 rounded-[1.1rem] border-[1.5px] border-chalk bg-deep p-5">
+            <div className="mt-5 rounded-[1.1rem] border border-line bg-deep p-5">
               <p>{pending.note}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-blue" disabled={disabled} onClick={() => {
+                <button type="button" className="btn btn-main" disabled={disabled} onClick={() => {
                   void perform(pending.ref, async () => { await add(pending, true); setPending(null) }, 'Could not start the countdown.')
                 }}>Start a countdown</button>
                 <button type="button" className="btn" onClick={() => setPending(null)}>Never mind</button>
@@ -204,7 +203,7 @@ export function WatchBrowser({
             <>
               <form className="mt-7 flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); submit(query, 'search') }}>
                 <input className="field min-h-14 text-[1.1rem]" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={canSearch ? 'Search YouTube, or paste a video link' : 'Paste a video link'} placeholder={canSearch ? 'Search YouTube, or paste a link' : 'Paste a YouTube link, or a link to a video file'} spellCheck={false} autoComplete="off" />
-                <button type="submit" className="btn btn-blue min-h-14 max-sm:w-14 max-sm:px-0" disabled={disabled || !query.trim()}>{action === 'search' ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Open'}</span></button>
+                <button type="submit" className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0" disabled={disabled || !query.trim()}>{action === 'search' ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Open'}</span></button>
               </form>
 
               {results && (
@@ -224,12 +223,7 @@ export function WatchBrowser({
                 </div>
                 {libraryError && <p className="font-medium text-signal-bright" role="alert">{libraryError} <button type="button" className="link" onClick={() => setRefresh((value) => value + 1)}>Try again</button></p>}
                 {!library && !libraryError && <CovenLoader line="Fetching your videos" />}
-                {library?.length === 0 && !libraryError && (
-                  <div className="grid items-center gap-x-10 gap-y-5 sm:grid-cols-[1.2fr_1fr]">
-                    <Print name="do-watch" className="aspect-[16/10]" eager />
-                    <p className="max-w-[36ch] text-[1.1rem] text-mist">Upload a film and it plays for everyone here, in step, straight from this server.</p>
-                  </div>
-                )}
+                {library?.length === 0 && !libraryError && <p className="panel p-7 text-mist">Upload a film and it plays for everyone here, in step, straight from this server.</p>}
                 {!!library?.length && filtered?.length === 0 && <p className="text-mist">None by that name.</p>}
                 {!!filtered?.length && (
                   <PosterGrid>
@@ -260,7 +254,7 @@ export function WatchBrowser({
         <aside aria-label="Up next" className="min-w-0 pt-10 xl:border-l xl:border-line xl:pl-8 xl:pt-12">
           {current && (
             <div className="mb-8">
-              <button type="button" onClick={onResume} className="night group block w-full overflow-hidden rounded-[1.1rem] border-[1.5px] border-chalk bg-void text-left text-chalk">
+              <button type="button" onClick={onResume} className="group block w-full overflow-hidden rounded-[1.1rem] border border-line bg-void text-left text-chalk">
                 {current.thumbnail && <img src={apiUrl(current.thumbnail)} alt="" className="aspect-video w-full object-cover" />}
                 <span className="block p-4"><span className="block text-mist">{playing ? 'On now' : 'Paused'}</span><span className="title title-s line-clamp-2 pb-0.5">{current.title}</span><span className="mt-3 flex items-center gap-2 font-semibold"><Play aria-hidden className="size-4 fill-current" /> Back to it</span></span>
               </button>
@@ -271,7 +265,7 @@ export function WatchBrowser({
         </aside>
       </div>
 
-      <dialog ref={deleteDialog} className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-7 text-chalk backdrop:bg-press/60" aria-labelledby="watch-delete-title" onCancel={(event) => {
+      <dialog ref={deleteDialog} className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-[1.25rem] border border-line bg-void p-7 text-chalk backdrop:bg-press/60" aria-labelledby="watch-delete-title" onCancel={(event) => {
         event.preventDefault()
         if (action !== 'delete') setPendingDelete(null)
       }}>

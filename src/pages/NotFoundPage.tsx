@@ -1,17 +1,15 @@
 import { Link } from 'react-router-dom'
 
-import { Print } from '@/components/coven/Print'
+import { CardBack } from '@/features/deck/CourtCard'
 
 /** Any address the app doesn't have. */
 export function NotFoundPage() {
   return (
-    <main className="sheet grid min-h-svh items-center gap-12 py-12 lg:grid-cols-2">
-      <div>
-        <h1 className="title title-xl">There’s no square here</h1>
-        <p className="mt-5 max-w-[40ch] text-[1.15rem] text-mist">The link may be mistyped, or the page has moved.</p>
-        <Link to="/" className="btn btn-blue mt-8">Back to the start</Link>
-      </div>
-      <Print name="page-lost" className="aspect-[4/3]" eager />
+    <main className="sheet flex min-h-svh flex-col items-center justify-center py-12 text-center">
+      <span className="lift w-40 rotate-6"><CardBack /></span>
+      <h1 className="title title-xl mt-10">This card isn’t in the deck</h1>
+      <p className="mt-4 text-[1.1rem] text-mist">The link may be mistyped, or the page has moved.</p>
+      <Link to="/" className="btn btn-main mt-7">Back to the start</Link>
     </main>
   )
 }

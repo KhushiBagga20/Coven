@@ -61,7 +61,7 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
     <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto pb-12">
       <ul className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4">
         {figures.map(([tab, figure, label]) => (
-          <li key={tab}><button type="button" onClick={() => go(tab)} className="group w-full border-t-[1.5px] border-chalk pt-3 text-left"><span className="title block text-[clamp(2.8rem,6vw,5rem)] tabular-nums group-hover:text-[var(--study-accent)]">{figure}</span><span className="mt-1 block text-mist">{label}</span></button></li>
+          <li key={tab}><button type="button" onClick={() => go(tab)} className="group w-full border-t border-line pt-3 text-left"><span className="title block text-[clamp(2.8rem,6vw,5rem)] tabular-nums group-hover:text-[var(--study-accent)]">{figure}</span><span className="mt-1 block text-mist">{label}</span></button></li>
         ))}
       </ul>
 
@@ -105,7 +105,7 @@ function FirstSteps({ go, canGenerate }: { go: (tab: string) => void; canGenerat
   return (
     <div data-lenis-prevent className="h-full overflow-y-auto pb-12">
       <h2 className="title title-l max-w-[18ch]">Three things to get going</h2>
-      <ol className="mt-8 max-w-4xl border-t-[1.5px] border-chalk">
+      <ol className="mt-8 max-w-4xl border-t border-line">
         {steps.map(([title, body, action, tab], i) => (
           <li key={title} className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-line py-6">
             <span aria-hidden className="title w-12 text-[3.4rem]">{i + 1}</span>

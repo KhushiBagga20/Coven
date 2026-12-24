@@ -4,7 +4,7 @@ import { Check, ChevronDown, Plus } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
 import { Sheet } from '@/components/coven/Sheet'
-import { menuBox, menuItem } from '@/features/club/ClubShell'
+import { menuBox, menuItem } from '@/features/club/Rail'
 import * as studyApi from '@/features/study/api'
 import { cn } from '@/lib/utils'
 
@@ -86,7 +86,7 @@ export function SubjectBar({
           <label className="block"><span className="mb-1.5 block font-semibold">What it’s called</span><input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Data Structures" maxLength={120} className="field" /></label>
           <label className="block"><span className="mb-1.5 block font-semibold">Course code, if it has one</span><input value={code} onChange={(event) => setCode(event.target.value)} maxLength={40} className="field" /></label>
           {error && <p role="alert" className="font-medium text-signal-bright">{error}</p>}
-          <button type="submit" disabled={busy || !name.trim()} className="btn btn-blue w-full">{busy && <Spinner aria-hidden className="size-5" />}Add it</button>
+          <button type="submit" disabled={busy || !name.trim()} className="btn btn-main w-full">{busy && <Spinner aria-hidden className="size-5" />}Add it</button>
         </form>
       </Sheet>
     </>

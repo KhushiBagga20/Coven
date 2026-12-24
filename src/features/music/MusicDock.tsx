@@ -22,7 +22,7 @@ export function MusicDock({ visible, onOpen, onLeave, insetRight = 0 }: {
     <AnimatePresence>
       {visible && track && (
         <motion.div className="fixed bottom-[calc(var(--tabs)+1rem)] z-[120] max-w-[min(25rem,calc(100vw-2rem))] transition-[right] duration-350" style={{ right: `calc(${insetRight}rem + 1rem)` }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-          <div className="flex min-w-0 items-center gap-1 rounded-[1.1rem] border-[1.5px] border-press bg-vermilion py-2 pl-2.5 pr-1.5 text-press [--color-chalk:var(--color-press)] [--color-void:var(--color-paper)]">
+          <div className="flex min-w-0 items-center gap-1 rounded-[1.1rem] border border-line bg-diamonds py-2 pl-2.5 pr-1.5 text-press [--color-chalk:var(--color-press)] [--color-elevated:#e14e28] [--color-dusk:#7a2a12] [--color-void:var(--color-bone)]">
             <button type="button" onClick={onOpen} aria-label={`Open the deck. ${track.title}`} className="mr-1 flex min-w-0 items-center gap-3 rounded-lg text-left">
               <Record artwork={track.artwork} playing={!!snapshot?.playing} className="w-18 shrink-0" />
               <span className="min-w-0"><span className="block truncate font-semibold">{track.title}</span><span className="block truncate text-[0.95rem]">{singalong.singing ? 'You’re singing' : track.artist}</span></span>

@@ -77,7 +77,7 @@ export function RoomPanel({
   return createPortal(
     <motion.aside
       /* Under the bar, over whatever the room is doing. Below the sheets, which are meant to take over. */
-      className="fixed bottom-(--tabs) right-0 top-(--bar) z-[138] flex flex-col bg-deep max-[30rem]:!w-full sm:border-l-[1.5px] sm:border-chalk"
+      className="fixed bottom-(--tabs) right-0 top-(--bar) z-[138] flex flex-col bg-deep max-[30rem]:!w-full sm:border-l sm:border-chalk"
       /* Full width where it has to cover the room, its own column where there
          is space to sit beside it. Matches the breakpoint the hub uses to
          decide whether to inset at all, so the two can never disagree. */

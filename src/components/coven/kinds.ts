@@ -1,23 +1,33 @@
-import { hashOf } from '@/features/avatar/codec'
+import type { Court } from '@/features/deck/CourtCard'
+import type { Piece } from '@/features/deck/court'
+import { CLOTH, hashOf, SUIT_ORDER } from '@/features/deck/inks'
+import { PATTERNS } from '@/features/deck/patterns'
 
-/** The kinds of space the server knows, and what we call them. */
-export const SPACE_KINDS = [
-  { value: 'friends', label: 'Friends' },
-  { value: 'gaming', label: 'Gaming crew' },
-  { value: 'study', label: 'Study group' },
-  { value: 'creator', label: 'Creator space' },
-  { value: 'team', label: 'Project team' },
-  { value: 'family', label: 'Family' },
-  { value: 'couple', label: 'Couple' },
-] as const
+/** The kinds of space the server knows, what we call them, and which piece stands for each. */
+export const SPACE_KINDS: { value: string; label: string; piece: Piece }[] = [
+  { value: 'friends', label: 'Friends', piece: 'king' },
+  { value: 'gaming', label: 'Gaming crew', piece: 'knight' },
+  { value: 'study', label: 'Study group', piece: 'bishop' },
+  { value: 'creator', label: 'Creator space', piece: 'queen' },
+  { value: 'team', label: 'Project team', piece: 'pawn' },
+  { value: 'family', label: 'Family', piece: 'rook' },
+  { value: 'couple', label: 'Couple', piece: 'queen' },
+]
 
 export const kindLabel = (type: string) => SPACE_KINDS.find((kind) => kind.value === type)?.label ?? 'Space'
 
 /**
- * The print on a space's cover. Its kind picks the picture and its id picks one
- * of three inkings, so two friend groups look related and never identical.
+ * A space's card. Its kind picks the piece; its id picks the suit and the robe,
+ * so two friend groups look related and are still told apart at a glance.
  */
-export function coverOf(type: string, id: string) {
-  const kind = SPACE_KINDS.some((entry) => entry.value === type) ? type : 'friends'
-  return `space-${kind}-${hashOf(id) % 3}`
+export function spaceCourt(type: string, id: string): Court {
+  const seed = hashOf(id)
+  const suit = seed % 4
+  const cloth = (seed >>> 5) % CLOTH.length
+  return {
+    piece: SPACE_KINDS.find((kind) => kind.value === type)?.piece ?? 'king',
+    suit: SUIT_ORDER[suit]!,
+    cloth: CLOTH[cloth === suit ? (cloth + 2) % CLOTH.length : cloth]!,
+    pattern: PATTERNS[(seed >>> 11) % PATTERNS.length]!,
+  }
 }

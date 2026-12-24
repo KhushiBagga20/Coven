@@ -86,7 +86,7 @@ export async function me(req: Request, res: Response) {
 /* The client's own code for a character. Opaque here on purpose: the server
    keeps it and hands it back, and only checks that it is one and is short. */
 const profileChanges = z
-  .object({ avatar: z.string().regex(/^c1\.[0-9a-z]{4,60}$/, 'That is not a character') })
+  .object({ avatar: z.string().regex(/^(c1|k1)\.[0-9a-z]{4,60}$/, 'That is not a card') })
   .strict()
 
 export async function updateMe(req: Request, res: Response) {

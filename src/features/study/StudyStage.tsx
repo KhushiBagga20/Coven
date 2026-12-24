@@ -1,10 +1,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircleQuestion } from 'lucide-react'
 
-import { Print } from '@/components/coven/Print'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import * as studyApi from '@/features/study/api'
 import { SubjectBar } from '@/features/study/SubjectBar'
+import { Pip } from '@/features/deck/pieces'
 import { FocusTimer, TimerChip } from '@/features/study/FocusTimer'
 import { StudySettings } from '@/features/study/StudySettings'
 import { TutorContext, type Tutor as TutorHandle, type TutorAsk } from '@/features/study/tutorContext'
@@ -207,8 +207,8 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
 
   return (
     <TutorContext.Provider value={tutor}>
-      <div className={cn('stage study-scope', theme === 'dark' && 'night')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
-        <header className="shrink-0 border-b-[1.5px] border-chalk">
+      <div className={cn('stage study-scope', theme === 'light' && 'stock')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
+        <header className="shrink-0 border-b border-line">
           <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-7 sm:pt-5">
             <SubjectBar
               roomId={roomId}
@@ -231,7 +231,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
               <StudySettings preferences={preferences} update={update} />
             </div>
           </div>
-          {subjects?.length === 0 ? <div className="h-4" /> : <nav aria-label="In this subject" data-lenis-prevent className="scrollbar-none mt-1 flex overflow-x-auto px-2 sm:mt-2 sm:px-4">
+          {subjects?.length === 0 ? <div className="h-4" /> : <nav aria-label="In this subject" className="scrollbar-none mt-1 flex overflow-x-auto px-2 sm:mt-2 sm:px-4">
             {TABS.map((entry) => (
               <button key={entry.id} type="button" onClick={() => go(entry.id)} aria-current={tab === entry.id ? 'page' : undefined} className={cn('relative shrink-0 px-3 pb-3 pt-2 text-[1.0625rem] font-semibold -outline-offset-2', tab === entry.id ? 'text-chalk after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:bg-[var(--study-accent)]' : 'text-mist hover:text-chalk')}>{entry.label}</button>
             ))}
@@ -244,7 +244,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
             {/* Said once, here, rather than as a dead tooltip on six buttons. It says which machine
                 the problem is on, because whoever is reading usually isn't running the server. */}
             {capsProblem && (
-              <p role="alert" className="mb-4 flex shrink-0 flex-wrap items-center gap-3 rounded-[0.9rem] border-[1.5px] border-[var(--study-bad)] px-4 py-3 font-medium text-[var(--study-bad)]">
+              <p role="alert" className="mb-4 flex shrink-0 flex-wrap items-center gap-3 rounded-[0.9rem] border border-[var(--study-bad)] px-4 py-3 font-medium text-[var(--study-bad)]">
                 <span className="min-w-0 flex-1">{capsProblem} We can’t write anything new until the server answers. It isn’t your connection.</span>
                 <button type="button" onClick={retryCaps} disabled={capsChecking} className="btn btn-small">{capsChecking ? 'Checking' : 'Try again'}</button>
               </p>
@@ -255,9 +255,9 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
                   <div>
                     <h2 className="title title-xl">What are you studying?</h2>
                     <p className="mt-5 max-w-[46ch] text-[1.15rem] text-mist">Add a subject, then give it the course handout. Questions, notes and lessons are written from what your course actually covers.</p>
-                    <button type="button" onClick={() => setAdding(true)} className="btn btn-blue mt-8 min-h-14 px-8 text-[1.1rem]">Add your first subject</button>
+                    <button type="button" onClick={() => setAdding(true)} className="btn btn-main mt-8 min-h-14 px-8 text-[1.1rem]">Add your first subject</button>
                   </div>
-                  <Print name="do-study" eager className="hidden h-[min(34rem,62vh)] lg:block" />
+                  <Pip suit="clubs" className="mx-auto hidden size-[min(24rem,50vh)] text-clubs lg:block" />
                 </div>
               ) : (
                 <div key={tab} className="arrive h-full min-h-0">
@@ -278,7 +278,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
           {/* Beside the work wherever there is room, because every question it answers is about
               something still on screen. Over it on a narrow one. */}
           {tutorOpen && subject && (
-            <aside className="absolute inset-0 z-20 bg-void lg:relative lg:inset-auto lg:w-[26rem] lg:shrink-0 lg:border-l-[1.5px] lg:border-chalk">
+            <aside className="absolute inset-0 z-20 bg-void lg:relative lg:inset-auto lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-chalk">
               <Suspense fallback={<CovenLoader mood="content" className="h-full" />}>
                 <Tutor roomId={roomId} subjectId={subject.id} subjectName={subject.name} request={handover} onConsumed={() => setHandover(null)} onClose={() => setTutorOpen(false)} />
               </Suspense>

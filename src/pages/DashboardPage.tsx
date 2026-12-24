@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { dashboardPath, inviteLink } from '@/lib/routes'
+import { dashboardPath } from '@/lib/routes'
 
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ACTIVITIES, type ActivityId } from '@/features/dashboard/hub/activities'
-import { CharacterParty, type HubMember } from '@/features/dashboard/hub/CharacterParty'
+import { Rail } from '@/features/club/Rail'
+import { Table, type HubMember } from '@/features/space/Table'
 import { FunDock } from '@/features/fun/FunDock'
 import { FunLayer } from '@/features/fun/FunLayer'
 import { PetCorner } from '@/features/pet/PetCorner'
 import { useFun } from '@/features/fun/useFun'
 import { MusicLoaded } from '@/features/dashboard/hub/useMusicLoaded'
-import { findTheme } from '@/features/dashboard/hub/themes'
-import { usePreferences } from '@/features/dashboard/hub/usePreferences'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { StageFailed } from '@/features/dashboard/hub/StageFailed'
 import { MusicDock } from '@/features/music/MusicDock'
@@ -31,20 +30,15 @@ import { GamesStage } from '@/features/games/GamesStage'
 import { StudyStage } from '@/features/study/StudyStage'
 import { WatchStage } from '@/features/watch/WatchStage'
 import { CovenLoader } from '@/components/mobius/Mobius'
-import { noteAvatars } from '@/features/avatar/known'
+import { noteCards } from '@/features/deck/Face'
 import { noteVisit } from '@/features/club/visits'
 import { SpaceBar, type SpacePanel } from '@/features/space/SpaceBar'
 import { SpaceSheets } from '@/features/space/SpaceSheets'
 import { usePresence, type Present } from '@/features/rooms/usePresence'
 import { usePresenceWatch } from '@/features/rooms/usePresenceWatch'
 import { useRooms } from '@/features/rooms/useRooms'
-import { usePointerTilt } from '@/hooks/usePointerTilt'
 import { characterFor } from '@/lib/characters'
 import { cn } from '@/lib/utils'
-
-
-/** How many people stand in the scene before the rest are only a count. */
-const MAX_ON_STAGE = 6
 
 
 /**
@@ -60,8 +54,6 @@ const MAX_ON_STAGE = 6
 export function DashboardPage() {
   const { user } = useAuth()
   const { rooms, loading, error, join, update: updateRoom, setOnline } = useRooms()
-  const { preferences, update } = usePreferences(user?.id)
-  const tilt = usePointerTilt()
 
   /*
    * Which room you're standing in, and what you're doing, live in the URL.
@@ -293,17 +285,14 @@ export function DashboardPage() {
     if (activeRoomId && !loading && !activeRoom) setActiveRoomId(null)
   }, [activeRoomId, activeRoom, loading, setActiveRoomId])
 
-  const theme = findTheme(preferences.sceneId)
-
   const visited = activeRoom?.id
   useEffect(() => {
     if (user && visited) noteVisit(user.id, visited)
   }, [user, visited])
 
   /*
-   * Everyone in the room, you included. Only the hub's scene is capped at
-   * MAX_ON_STAGE — games, and anything else that needs the real headcount,
-   * read this. Capping it here once left a sixth friend out of every game.
+   * Everyone in the room, you included. Never capped here: games need the real
+   * headcount, and a cap once left a sixth friend out of every one.
    */
   const everyone = useMemo<HubMember[]>(() => {
     if (!user || !mine) return []
@@ -311,7 +300,6 @@ export function DashboardPage() {
     const you: HubMember = {
       id: user.id,
       name: user.name,
-      status: 'here',
       owner: activeRoom?.ownerId === user.id,
       you: true,
       character: mine,
@@ -326,7 +314,6 @@ export function DashboardPage() {
       .map<HubMember>((person) => ({
         id: person.userId,
         name: person.name,
-        status: 'here',
         owner: activeRoom.ownerId === person.userId,
         you: false,
         /* Their choice, carried on presence. Falls back to the id-derived one
@@ -338,15 +325,7 @@ export function DashboardPage() {
   }, [user, mine, activeRoom, roster])
 
   /* Every table, tile and queue in here can now find a face from an id. */
-  noteAvatars(everyone.map(({ id, character }) => ({ id, avatar: character.avatar })))
-
-  /* Who stands in the scene: the first few, with you first, so you take the
-     seat that faces out. */
-  const party = useMemo<HubMember[]>(() => {
-    const [you, ...others] = everyone
-    if (!you) return []
-    return [you, ...others.slice(0, MAX_ON_STAGE - 1)]
-  }, [everyone])
+  noteCards(everyone.map(({ id, character }) => ({ id, card: character.card })))
 
   /* Watching is a room event, not a private toggle — the hub has to know a
      session is live so it can badge the button and offer the way in. */
@@ -355,8 +334,8 @@ export function DashboardPage() {
   /* Emotes, throwing things and toys — the room's own small fun. */
   const fun = useFun(activeRoomId)
   const others = useMemo(
-    () => party.filter((member) => !member.you).map(({ id, name }) => ({ id, name })),
-    [party],
+    () => everyone.filter((member) => !member.you).map(({ id, name }) => ({ id, name })),
+    [everyone],
   )
 
   const phone = useMediaQuery('(max-width: 899px)')
@@ -395,6 +374,7 @@ export function DashboardPage() {
         extension and this page can both see. See ExtensionBridge. */}
     <ExtensionBridge roomId={activeRoom.id} roomName={activeRoom.name} />
 
+    <Rail rooms={rooms} activeId={activeRoom.id} />
     <SpaceBar
       room={activeRoom}
       people={everyone}
@@ -409,24 +389,15 @@ export function DashboardPage() {
       onLeave={() => setActiveRoomId(null)}
     />
 
-    <main className="fixed inset-x-0 bottom-(--tabs) top-(--bar) overflow-hidden">
-      <CharacterParty members={party} tilt={tilt} theme={theme} insetRight={inset} covered={activity !== null} />
+    <main className="fixed bottom-(--tabs) left-(--rail) right-0 top-(--bar) overflow-hidden">
+      <Table people={everyone} code={activeRoom.slug} watching={watch.viewers.map((viewer) => (viewer.id === user?.id ? 'You' : viewer.name))} onGo={go} covered={activity !== null} insetRight={inset} />
       {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
-
-      {everyone.length === 1 && activity === null && (
-        <div className="pointer-events-none absolute inset-x-0 top-6 z-20 flex justify-center px-4" style={{ paddingRight: `calc(${inset}rem + 1rem)` }}>
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-[1.4rem] border-[1.5px] border-press bg-card py-2 pl-5 pr-2 text-press">
-            <span className="font-medium">Just you so far.</span>
-            <InviteButton code={activeRoom.slug} />
-          </div>
-        </div>
-      )}
 
       <div className={cn('pointer-events-none absolute left-4 z-20 flex items-end gap-2.5 transition-[bottom] duration-350 sm:left-6', musicDockShown && phone ? 'bottom-24' : 'bottom-4')}>
         <FunDock others={others} events={fun.events} youId={user?.id ?? null} enabled={activity === null} onEmote={fun.emote} onThrow={fun.throwAt} onToy={fun.play} />
-        {error && <p role="alert" className="pointer-events-auto max-w-xs rounded-[0.9rem] border-[1.5px] border-signal-bright bg-card px-4 py-3 font-medium text-signal-bright">{error}</p>}
+        {error && <p role="alert" className="pointer-events-auto max-w-xs rounded-[1rem] bg-deep px-4 py-3 font-medium text-signal-bright">{error}</p>}
       </div>
-      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', phone ? (musicDockShown ? 'bottom-42' : 'bottom-20') : musicDockShown ? 'bottom-24' : 'bottom-4')} style={{ right: `calc(${inset}rem + 1rem)` }}>
+      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', musicDockShown ? 'bottom-24' : 'bottom-4')} style={{ right: `calc(${inset}rem + 1rem)` }}>
         <PetCorner
           key={activeRoom.id}
           roomId={activeRoom.id}
@@ -536,22 +507,7 @@ export function DashboardPage() {
         setPanel(null)
         return room
       }}
-      preferences={preferences}
-      onPreferences={update}
     />
     </MusicProvider>
-  )
-}
-
-function InviteButton({ code }: { code: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
-  return (
-    <button
-      type="button"
-      onClick={() => void navigator.clipboard.writeText(inviteLink(code)).then(() => setState('copied'), () => setState('failed'))}
-      className="btn btn-small btn-blue"
-    >
-      {state === 'copied' ? 'Link copied' : state === 'failed' ? `The code is ${code}` : 'Copy an invite link'}
-    </button>
   )
 }

@@ -225,7 +225,7 @@ export function WordleTable({
                 })}
               </div>
               {toast && <p role="alert" className="absolute top-3 z-10 rounded-full bg-chalk px-5 py-2 font-semibold text-void">{toast}</p>}
-              {!playing ? <p className="flex items-center gap-4">You’re watching this one.<button type="button" className="btn btn-blue" onClick={onJoin}>Join in</button></p> : done ? <p className="max-w-[34ch] text-center text-mist" role="status">That was your last try. Whoever finds it first takes the round.</p> : (
+              {!playing ? <p className="flex items-center gap-4">You’re watching this one.<button type="button" className="btn btn-main" onClick={onJoin}>Join in</button></p> : done ? <p className="max-w-[34ch] text-center text-mist" role="status">That was your last try. Whoever finds it first takes the round.</p> : (
         <div className="wd-keys" aria-label="Keyboard">
                   {KEYS.map((row, r) => (
                     <div key={row} className="wd-keyrow">

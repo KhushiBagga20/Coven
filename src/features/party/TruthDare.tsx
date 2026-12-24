@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { Camera, Check, PenLine, Shuffle, X } from 'lucide-react'
 
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
 import { Floaters, Head, Reactions, Results } from '@/features/party/Table'
 import { cn } from '@/lib/utils'
@@ -53,7 +53,7 @@ const MODES = [
 const REACTIONS = ['😂', '🔥', '😳', '💀', '👏', '🥺', '😍', '🙈'] as const
 const deckLabel = (id: string) => MODES.find((d) => d.id === id)?.label ?? id
 /* A truth is always blue and a dare is always red, everywhere in the game. */
-const INK: Record<Kind, string> = { truth: 'bg-ultra text-card', dare: 'bg-vermilion text-press' }
+const INK: Record<Kind, string> = { truth: 'bg-spades text-press', dare: 'bg-diamonds text-press' }
 const WORD: Record<Kind, string> = { truth: 'Truth', dare: 'Dare' }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ export function TruthDareTable({
   const logLength = useRef(view.log.length)
   useEffect(() => {
     if (view.log.length > logLength.current && view.log.at(-1)?.outcome === 'done') {
-      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#2331d6', '#e4452a', '#eca62c', '#f9f2de'], disableForReducedMotion: true })
+      void confetti({ particleCount: 90, spread: 75, startVelocity: 38, origin: { y: 0.65 }, colors: ['#8f9bff', '#ff6038', '#ffc83d', '#f7ecd4'], disableForReducedMotion: true })
     }
     logLength.current = view.log.length
   }, [view.log])
@@ -150,7 +150,7 @@ export function TruthDareTable({
             {(view.phase === 'spin' || spinning) && (
               <Scene key="arena">
                 <Arena view={view} selfId={selfId} landed={!spinning && view.phase !== 'spin'} />
-                {view.phase === 'spin' && (iAsk ? <button type="button" autoFocus onClick={() => act('spin')} className="btn btn-blue mt-6 min-h-14 px-9 text-[1.1rem]">Spin the bottle</button> : <p className="mt-6 text-mist">Waiting for {asker?.name} to spin.</p>)}
+                {view.phase === 'spin' && (iAsk ? <button type="button" autoFocus onClick={() => act('spin')} className="btn btn-main mt-6 min-h-14 px-9 text-[1.1rem]">Spin the bottle</button> : <p className="mt-6 text-mist">Waiting for {asker?.name} to spin.</p>)}
               </Scene>
             )}
             {view.phase === 'choose' && !spinning && <Scene key={`choose-${view.round}`}><Choose canChoose={iAnswer} who={answerer?.name ?? ''} onChoose={(kind) => act('choose', { kind })} /></Scene>}
@@ -190,25 +190,25 @@ function Arena({ view, selfId, landed }: { view: TruthDareView; selfId: string |
   return (
     <div className="relative aspect-square w-[min(30rem,88vw,54dvh)]">
       <div aria-hidden className="absolute inset-[17%] translate-x-[4%] translate-y-[6%] rounded-full bg-press/85" />
-      <div aria-hidden className="absolute inset-[17%] rounded-full border-[1.5px] border-press bg-gold" />
+      <div aria-hidden className="absolute inset-[17%] rounded-full border border-line bg-clubs" />
       {view.players.map((p, i) => {
         const a = ((angleOf(i) - 90) * Math.PI) / 180
         const chosen = landed && i === view.answerer
         return (
           <div key={p.id} className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-transform duration-300', chosen && 'scale-120')} style={{ left: `${50 + Math.cos(a) * 43}%`, top: `${50 + Math.sin(a) * 43}%` }}>
             <FaceOf id={p.id} className="size-14 sm:size-16" />
-            <span className={cn('max-w-28 truncate rounded-full border-[1.5px] border-press px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-paper' : chosen ? 'bg-vermilion text-press' : 'bg-card text-press')}>{p.id === selfId ? 'You' : p.name}</span>
+            <span className={cn('max-w-28 truncate rounded-full border border-line px-2.5 text-[0.92rem] font-semibold', i === view.asker ? 'bg-press text-bone' : chosen ? 'bg-diamonds text-press' : 'bg-bone text-press')}>{p.id === selfId ? 'You' : p.name}</span>
           </div>
         )
       })}
       {/* Fast at first, then easing to a stop like a real one. */}
       <motion.div className="absolute left-1/2 top-1/2 h-[44%] w-[14%] -translate-x-1/2 -translate-y-1/2" initial={false} animate={{ rotate: target }} transition={{ duration: SPIN_MS / 1000, ease: [0.15, 0.85, 0.25, 1] }}>
         <svg viewBox="0 0 40 130" className="size-full overflow-visible" aria-hidden>
-          <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="#1f5247" stroke="#16130f" strokeWidth="1.6" />
-          <path d="M11 62c0-9 5-12 7-18v76h-3a5 5 0 0 1-4-5z" fill="#a9bb8f" />
-          <rect x="14.5" y="2" width="11" height="10" rx="1.5" fill="#e4452a" stroke="#16130f" strokeWidth="1.6" />
-          <rect x="5" y="76" width="30" height="24" fill="#f9f2de" stroke="#16130f" strokeWidth="1.6" />
-          <path d="M12 88h16M15 83h10M15 93h10" stroke="#16130f" strokeWidth="1.6" />
+          <path d="M16 11h8v22c0 7 11 12 11 26v56a10 10 0 0 1-10 10H15A10 10 0 0 1 5 115V59c0-14 11-19 11-26z" fill="#1f5c4a" stroke="#0b1713" strokeWidth="1.6" />
+          <path d="M11 62c0-9 5-12 7-18v76h-3a5 5 0 0 1-4-5z" fill="#7fd6a4" />
+          <rect x="14.5" y="2" width="11" height="10" rx="1.5" fill="#ff6038" stroke="#0b1713" strokeWidth="1.6" />
+          <rect x="5" y="76" width="30" height="24" fill="#f7ecd4" stroke="#0b1713" strokeWidth="1.6" />
+          <path d="M12 88h16M15 83h10M15 93h10" stroke="#0b1713" strokeWidth="1.6" />
         </svg>
       </motion.div>
     </div>
@@ -237,8 +237,8 @@ function Waiting({ view }: { view: TruthDareView }) {
     <>
       <div className="flex" aria-hidden>
         {Array.from({ length: view.offeredCount || 3 }, (_, i) => (
-          <div key={i} className={cn('arrive h-56 w-40 rounded-[1.1rem] border-[1.5px] border-press p-3', INK[view.choice ?? 'truth'], i > 0 && '-ml-16')} style={{ rotate: `${(i - 1) * 8}deg`, ['--i' as string]: i }}>
-            <span className="grid size-full place-items-center rounded-[0.6rem] border-[1.5px] border-current"><span className="title text-[3rem]">{WORD[view.choice ?? 'truth'][0]}</span></span>
+          <div key={i} className={cn('arrive h-56 w-40 rounded-[1.1rem] border border-line p-3', INK[view.choice ?? 'truth'], i > 0 && '-ml-16')} style={{ rotate: `${(i - 1) * 8}deg`, ['--i' as string]: i }}>
+            <span className="grid size-full place-items-center rounded-[0.6rem] border border-current"><span className="title text-[3rem]">{WORD[view.choice ?? 'truth'][0]}</span></span>
           </div>
         ))}
       </div>
@@ -306,8 +306,8 @@ function Perform({ view, selfId, answerer, asker, iAnswer, iAsk, act }: { view: 
         <p className="title text-[clamp(1.8rem,4.4vw,3.6rem)] leading-[1.04]">{card.text}</p>
       </div>
 
-      {view.answer && <blockquote className="mt-5 border-l-4 border-ultra pl-5"><p className="text-mist">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p><p className="title title-m mt-1 leading-tight">{view.answer}</p></blockquote>}
-      {view.proof && <figure className="mt-5 inline-block"><img src={view.proof} alt={`${answerer?.name}’s dare`} className="max-h-72 w-auto rounded-[0.9rem] border-[1.5px] border-chalk object-contain" /><figcaption className="mt-2 text-mist">Proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption></figure>}
+      {view.answer && <blockquote className="mt-5 border-l-4 border-spades pl-5"><p className="text-mist">{answerer?.id === selfId ? 'Your answer' : `${answerer?.name} says`}</p><p className="title title-m mt-1 leading-tight">{view.answer}</p></blockquote>}
+      {view.proof && <figure className="mt-5 inline-block"><img src={view.proof} alt={`${answerer?.name}’s dare`} className="max-h-72 w-auto rounded-[0.9rem] border border-line object-contain" /><figcaption className="mt-2 text-mist">Proof, from {answerer?.id === selfId ? 'you' : answerer?.name}</figcaption></figure>}
 
       {iAnswer && truth && !view.answer && (
         <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) act('answer', { text: draft }) }}>
@@ -331,7 +331,7 @@ function Perform({ view, selfId, answerer, asker, iAnswer, iAsk, act }: { view: 
 
       {(iAnswer || iAsk) && (
         <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
-          <button type="button" onClick={() => act('done')} className="btn btn-blue min-h-14 flex-1 text-[1.1rem]"><Check aria-hidden className="size-5" strokeWidth={3} /> Done</button>
+          <button type="button" onClick={() => act('done')} className="btn btn-main min-h-14 flex-1 text-[1.1rem]"><Check aria-hidden className="size-5" strokeWidth={3} /> Done</button>
           <button type="button" onClick={() => act('chicken')} className="btn min-h-14 flex-1 text-[1.1rem]"><X aria-hidden className="size-5" /> Chicken out</button>
         </div>
       )}

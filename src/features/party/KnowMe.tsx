@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { Lobby, Option } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'
 import { Head, Results, Scores, Seconds } from '@/features/party/Table'
@@ -122,7 +122,7 @@ export function KnowMeTable({
                   disabled={revealed}
                   onClick={() => act('answer', { option: i })}
                   aria-pressed={picked}
-                  className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] border-[1.5px] px-5 py-4 text-left text-[1.15rem] font-semibold leading-tight transition-colors', truth ? 'border-ultra bg-ultra text-card' : picked ? 'border-chalk bg-chalk text-void' : 'border-chalk bg-deep enabled:hover:bg-elevated', revealed && !truth && 'opacity-45')}
+                  className={cn('flex min-h-20 items-center gap-4 rounded-[1.1rem] border px-5 py-4 text-left text-[1.15rem] font-semibold leading-tight transition-colors', truth ? 'border-spades bg-spades text-press' : picked ? 'border-chalk bg-chalk text-void' : 'border-chalk bg-deep enabled:hover:bg-elevated', revealed && !truth && 'opacity-45')}
                 >
                   <span className="min-w-0 flex-1">{option}</span>
                   {truth && <><Check aria-hidden className="size-6" strokeWidth={3} /><span className="sr-only">the true answer</span></>}

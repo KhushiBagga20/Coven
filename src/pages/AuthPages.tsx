@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { Print } from '@/components/coven/Print'
+import { GAMES } from '@/components/coven/games'
 import { useAuth } from '@/features/auth/AuthContext'
 import { AuthForm } from '@/features/auth/components/AuthForm'
+import { CourtCard } from '@/features/deck/CourtCard'
+import type { CSSVars } from '@/lib/utils'
 import { useEntrance } from '@/features/transition/EntranceContext'
 
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="sheet grid min-h-[calc(100svh-var(--bar))] items-center gap-12 py-10 lg:grid-cols-[1fr_1.15fr]">
       <div className="mx-auto w-full max-w-md">{children}</div>
-      <Print name="page-commons" className="hidden h-[min(42rem,78svh)] lg:block" eager />
+      <div aria-hidden className="fan hidden h-[30rem] w-full lg:block [--card:13.5rem] [--n:3] [--spread:14deg]">{GAMES.slice(1, 4).map((game, i) => <span key={game.id} style={{ '--i': i } as CSSVars}><span className="lift"><CourtCard court={game.court} /></span></span>)}</div>
     </main>
   )
 }

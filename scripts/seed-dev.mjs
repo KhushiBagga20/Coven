@@ -20,7 +20,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API)) {
 const PASSWORD = 'coven-dev-only'
 const PEOPLE = [
   { name: 'Juno', email: 'juno@coven.test' },
-  { name: 'Mika', email: 'mika@coven.test', avatar: 'c1.2133051a203b0c40102031' },
+  { name: 'Mika', email: 'mika@coven.test', avatar: 'k1.1302' },
   { name: 'Otis', email: 'otis@coven.test' },
   { name: 'Wren', email: 'wren@coven.test' },
 ]

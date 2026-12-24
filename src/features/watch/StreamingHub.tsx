@@ -26,7 +26,7 @@ const about = (item: StreamTitle) => [item.kind === 'series' ? 'Series' : 'Film'
 function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: StreamTitle) => void }) {
   return (
     <button type="button" className="group block w-full min-w-0 rounded-[0.9rem] text-left outline-offset-4" onClick={() => onChoose(item)}>
-      <span className="relative flex aspect-[2/3] items-end overflow-hidden rounded-[0.9rem] border-[1.5px] border-chalk bg-elevated p-3">
+      <span className="relative flex aspect-[2/3] items-end overflow-hidden rounded-[0.9rem] border border-line bg-elevated p-3">
         <span className="title title-s">{item.title}</span>
         {item.poster && <img src={item.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.hidden = true }} />}
       </span>
@@ -41,7 +41,7 @@ function Shelf({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section aria-label={label} className="mt-10">
       <h3 className="title title-m mb-4">{label}</h3>
-      <div className="-mx-1 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:thin]" data-lenis-prevent tabIndex={0}>{children}</div>
+      <div className="-mx-1 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:thin]" tabIndex={0}>{children}</div>
     </section>
   )
 }
@@ -55,13 +55,13 @@ function Resume({ label, items, busy, installed, onResume }: { label: string; it
   return (
     <Shelf label={label}>
       {items.map((item) => {
-        const look = 'flex w-72 shrink-0 snap-start items-center gap-3 rounded-[0.9rem] border-[1.5px] border-line p-2 text-left hover:border-chalk'
+        const look = 'flex w-72 shrink-0 snap-start items-center gap-3 rounded-[0.9rem] border border-line p-2 text-left hover:border-chalk'
         const content = <>
           <span className="relative h-18 w-13 shrink-0 overflow-hidden rounded-[0.5rem] bg-elevated">{item.thumbnail && <img src={item.thumbnail} alt="" className="size-full object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}</span>
           <span className="min-w-0 flex-1 pr-1">
             <strong className="block truncate font-semibold" title={item.title}>{item.title}</strong>
             <span className="block truncate text-[0.95rem] text-mist">From {formatTime(item.position)}, {PROVIDERS[providerOf(item.mediaKey)].name}</span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ultra" style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-spades" style={{ width: item.duration ? `${Math.min(100, item.position / item.duration * 100)}%` : '0%' }} /></span>
           </span>
         </>
         return installed
@@ -235,7 +235,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
     const content = <>{PROVIDERS[offer.provider].name}{offer.access === 'free' && ', free'}{(!installed || !canSync) && <ArrowUpRight aria-hidden className="size-4.5" />}</>
     return !installed || !canSync
       ? <a key={offer.provider} className="btn" href={offer.url} target="_blank" rel="noopener noreferrer">{content}</a>
-      : <button key={offer.provider} className="btn btn-blue" type="button" disabled={!ready || opening} onClick={() => void launch({
+      : <button key={offer.provider} className="btn btn-main" type="button" disabled={!ready || opening} onClick={() => void launch({
           url: offer.url, title: label, mode: roomKey && streamKey(offer.url) === roomKey ? 'join' : 'room', thumbnail: selected?.poster,
         })}>{content}</button>
   }
@@ -247,7 +247,7 @@ export function StreamingHub({ roomId, current, ready, visible }: {
           setInput(event.target.value)
           if (!event.target.value) setQuery('')
         }} />
-        <button type="submit" className="btn btn-blue min-h-14 max-sm:w-14 max-sm:px-0" disabled={!input.trim()}><Search aria-hidden className="size-5" /><span className="max-sm:sr-only">Search</span></button>
+        <button type="submit" className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0" disabled={!input.trim()}><Search aria-hidden className="size-5" /><span className="max-sm:sr-only">Search</span></button>
       </form>
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Service">
@@ -259,11 +259,11 @@ export function StreamingHub({ roomId, current, ready, visible }: {
       </div>
 
       {roomProvider && current && roomOpenUrl && (
-        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-ultra p-5 text-card">
+        <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[1.1rem] bg-spades p-5 text-press">
           <span className="min-w-0 flex-1"><span className="block">The room is watching</span><strong className="title title-m block truncate pb-1">{current.title}</strong></span>
           {(roomProvider === 'net77' ? netMirrorInstalled : installed)
-            ? <button type="button" className="btn border-card bg-card text-press" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join them</button>
-            : <a className="btn border-card bg-card text-press" href={roomOpenUrl} target="_blank" rel="noopener noreferrer">Open on {PROVIDERS[roomProvider].name} <ArrowUpRight aria-hidden className="size-4.5" /></a>}
+            ? <button type="button" className="btn border-bone bg-bone text-press" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })}>Join them</button>
+            : <a className="btn border-bone bg-bone text-press" href={roomOpenUrl} target="_blank" rel="noopener noreferrer">Open on {PROVIDERS[roomProvider].name} <ArrowUpRight aria-hidden className="size-4.5" /></a>}
         </div>
       )}
 
@@ -304,12 +304,12 @@ export function StreamingHub({ roomId, current, ready, visible }: {
         {(page?.titles.length || results?.titles.length) ? <p className="mt-6 text-[0.95rem] text-mist">Listings from <a className="link" href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener noreferrer">Movie of the Night</a>, some pictures from <a className="link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.</p> : null}
       </section>
 
-      <dialog ref={dialog} className="m-auto max-h-[min(50rem,calc(100%-2rem))] w-[min(44rem,calc(100%-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-0 text-chalk backdrop:bg-press/60" aria-labelledby="stream-title" data-lenis-prevent onCancel={(event) => {
+      <dialog ref={dialog} className="m-auto max-h-[min(50rem,calc(100%-2rem))] w-[min(44rem,calc(100%-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[1.25rem] border border-line bg-void p-0 text-chalk backdrop:bg-press/60" aria-labelledby="stream-title" data-lenis-prevent onCancel={(event) => {
         event.preventDefault()
         setSelected(null)
       }}>
         {selected && <>
-          {selected.backdrop && <img src={selected.backdrop} alt="" className="aspect-[2/1] w-full border-b-[1.5px] border-chalk object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}
+          {selected.backdrop && <img src={selected.backdrop} alt="" className="aspect-[2/1] w-full border-b border-line object-cover" onError={(event) => { event.currentTarget.hidden = true }} />}
           <div className="relative p-6 sm:p-8">
             <button type="button" autoFocus className="btn btn-icon btn-quiet absolute right-4 top-4" aria-label="Close" onClick={() => setSelected(null)}><X aria-hidden className="size-6" /></button>
             <h2 id="stream-title" className="title title-l pr-12">{selected.title}</h2>

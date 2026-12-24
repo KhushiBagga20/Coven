@@ -248,7 +248,7 @@ export function Crate({ library }: { library: ReturnType<typeof useLibrary> }) {
       <div className="mx-auto max-w-4xl px-5 pb-16 pt-6 min-[900px]:px-10 min-[900px]:pt-10">
         <form className="flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); void runSearch() }}>
           <input className="field min-h-14 text-[1.1rem]" aria-label={canSearch ? 'Find a song, or paste a link' : 'Paste a link to a song'} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={canSearch ? 'Find a song, or paste a link' : 'Paste a YouTube or audio link'} spellCheck={false} autoComplete="off" />
-          <button type="submit" disabled={busy || !query.trim()} className="btn btn-blue min-h-14 max-sm:w-14 max-sm:px-0">{busy ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Play'}</span></button>
+          <button type="submit" disabled={busy || !query.trim()} className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0">{busy ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Play'}</span></button>
         </form>
         <p className="mt-2.5 text-mist">Spotify and Apple Music playlist links work too. Or <button type="button" className="link text-chalk" onClick={() => filePicker.current?.click()} disabled={uploadProgress !== null}><Upload aria-hidden className="mr-1 inline size-4.5 align-[-0.15em]" />{uploadProgress === null ? 'upload a file' : `uploading, ${Math.round(uploadProgress * 100)}%`}</button>.</p>
         {error && <p role="alert" className="mt-4 font-medium text-signal-bright">{error}</p>}
@@ -301,7 +301,7 @@ function NameForm({ action, onSubmit }: { action: string; onSubmit: (name: strin
   return (
     <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()) }}>
       <input autoFocus className="field" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} aria-label="Its name" placeholder="Name it" />
-      <button type="submit" disabled={!name.trim()} className="btn btn-blue">{action}</button>
+      <button type="submit" disabled={!name.trim()} className="btn btn-main">{action}</button>
     </form>
   )
 }
@@ -354,7 +354,7 @@ function Playlists({ library, onOpen, onImport }: { library: ReturnType<typeof u
         <form className="mb-5" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <div className="flex flex-wrap gap-2">
             <input autoFocus value={value} onChange={(event) => setValue(event.target.value)} aria-label={mode === 'import' ? 'Playlist link' : 'Playlist name'} placeholder={mode === 'import' ? 'Paste the playlist’s link' : 'Name it'} spellCheck={mode !== 'import'} disabled={working} className="field w-auto flex-1" />
-            <button type="submit" disabled={working || !value.trim()} className="btn btn-blue">{working && <Spinner aria-hidden className="size-5" />}{mode === 'import' ? 'Bring it over' : 'Make it'}</button>
+            <button type="submit" disabled={working || !value.trim()} className="btn btn-main">{working && <Spinner aria-hidden className="size-5" />}{mode === 'import' ? 'Bring it over' : 'Make it'}</button>
             <button type="button" onClick={close} className="btn">Never mind</button>
           </div>
           {mode === 'import' && !problem && <p className="mt-2.5 max-w-[60ch] text-mist">It has to be a public playlist. We find each song on YouTube Music, up to the first 100.</p>}
@@ -369,7 +369,7 @@ function Playlists({ library, onOpen, onImport }: { library: ReturnType<typeof u
             return (
               <li key={playlist.id} className="flex items-center border-b border-line">
                 <button type="button" onClick={() => onOpen(playlist)} className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-1 text-left -outline-offset-2">
-                  <span className="size-16 shrink-0 overflow-hidden border-[1.5px] border-chalk bg-gold">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
+                  <span className="size-16 shrink-0 overflow-hidden border border-line bg-clubs">{art && <img src={art} alt="" className="size-full object-cover" />}</span>
                   <span className="min-w-0"><span className="title title-s block truncate pb-0.5">{playlist.name}</span><span className="block truncate text-mist">{importing ? `Finding songs, ${importing.done} of ${importing.total}` : `${songs(playlist.tracks.length)}, by ${playlist.createdBy.name}`}</span></span>
                 </button>
                 <button type="button" onClick={() => void library.removePlaylist(playlist.id)} aria-label={`Delete ${playlist.name}`} className="btn btn-icon btn-quiet"><Trash2 aria-hidden className="size-5" /></button>
@@ -388,7 +388,7 @@ function ImportStatus({ progress }: { progress: NonNullable<Playlist['importing'
     return (
       <div role="status" className="mt-5">
         <p className="font-semibold">Finding the songs, {progress.done} of {progress.total}</p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left bg-ultra transition-transform duration-500" style={{ transform: `scaleX(${progress.total > 0 ? progress.done / progress.total : 0})` }} /></div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left bg-spades transition-transform duration-500" style={{ transform: `scaleX(${progress.total > 0 ? progress.done / progress.total : 0})` }} /></div>
       </div>
     )
   }
@@ -452,7 +452,7 @@ function AddSongs({ roomId, playlist, onAdd }: { roomId: string | null; playlist
       </form>
       {problem && <p role="alert" className="mt-2.5 font-medium text-signal-bright">{problem}</p>}
       {results && (
-        <div className="mt-3 rounded-[1.1rem] border-[1.5px] border-chalk bg-deep px-4 py-2">
+        <div className="mt-3 rounded-[1.1rem] border border-line bg-deep px-4 py-2">
           <div className="flex justify-between py-2"><span className="font-semibold">{results.length ? 'Press plus to add' : 'Nothing by that name'}</span><button type="button" className="link" onClick={() => { setResults(null); setQuery('') }}>Done</button></div>
           <ul>
             {results.map((track) => {
@@ -482,7 +482,7 @@ function PlaylistDetail({ playlist, roomId, rowProps, onBack, onPlay, onAdd, onR
       <button type="button" onClick={onBack} className="link inline-flex items-center gap-1.5"><ArrowLeft aria-hidden className="size-4.5" /> All playlists</button>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0"><h2 className="title title-l">{playlist.name}</h2><p className="mt-2 text-mist">{songs(playlist.tracks.length)}, by {playlist.createdBy.name}</p></div>
-        {playlist.tracks.length > 0 && <div className="flex gap-2"><button type="button" onClick={() => onPlay(false)} className="btn btn-blue">Play it</button><button type="button" onClick={() => onPlay(true)} className="btn">Shuffle</button></div>}
+        {playlist.tracks.length > 0 && <div className="flex gap-2"><button type="button" onClick={() => onPlay(false)} className="btn btn-main">Play it</button><button type="button" onClick={() => onPlay(true)} className="btn">Shuffle</button></div>}
       </div>
       {importing && <ImportStatus progress={importing} />}
       {!stillImporting && <AddSongs key={playlist.id} roomId={roomId} playlist={playlist} onAdd={onAdd} />}

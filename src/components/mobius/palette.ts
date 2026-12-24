@@ -1,17 +1,17 @@
-import { INKS, mix } from '@/features/print/inks'
+import { BONE, mix, PRESS, SUITS } from '@/features/deck/inks'
 
 export type MobiusColours = { a: string; aShade: string; b: string; bShade: string; pawn: string }
 
-const tone = (a: string, b: string, pawn: string): MobiusColours => ({ a, aShade: mix(a, INKS.ink, 0.28), b, bShade: mix(b, INKS.ink, 0.5), pawn })
+const tone = (a: string, b: string, pawn: string): MobiusColours => ({ a, aShade: mix(a, PRESS, 0.3), b, bShade: mix(b, PRESS, 0.45), pawn })
 
-/** One strip, inked for what it is printed on. */
+/** One strip, cut from whichever suit it is waiting for. */
 export const MOBIUS_TONES = {
-  /** On paper. */
-  day: tone(INKS.card, INKS.blue, INKS.red),
-  /** On ink. */
-  night: tone(INKS.paper, INKS.blue, INKS.red),
-  /** On blue. */
-  blue: tone(INKS.paper, INKS.ink, INKS.red),
+  day: tone(BONE, SUITS.spades.ink, SUITS.diamonds.ink),
+  hearts: tone(BONE, SUITS.hearts.ink, SUITS.clubs.ink),
+  diamonds: tone(BONE, SUITS.diamonds.ink, SUITS.clubs.ink),
+  clubs: tone(BONE, SUITS.clubs.ink, SUITS.diamonds.ink),
+  /** On a bright card. */
+  bright: tone(BONE, PRESS, SUITS.diamonds.ink),
 } satisfies Record<string, MobiusColours>
 
 export type MobiusTone = keyof typeof MOBIUS_TONES

@@ -81,7 +81,7 @@ export function WatchControls({
       <div className="flex items-center gap-3.5 tabular-nums">
         <span className="shrink-0 font-medium">{formatTime(shown)}</span>
         <div className="relative flex h-11 flex-1 items-center">
-          <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-elevated"><div className="h-full rounded-full bg-vermilion" style={{ width: `${progress}%` }} /></div>
+          <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-elevated"><div className="h-full rounded-full bg-diamonds" style={{ width: `${progress}%` }} /></div>
           {known && markers.map((marker) => (
             <button key={marker.id} type="button" onClick={() => onSeek(marker.position)} aria-label={marker.label} title={marker.label} className="absolute bottom-[calc(50%+0.3rem)] z-10 grid size-7 -translate-x-1/2 place-items-center rounded-full text-[1.05rem] leading-none transition-transform hover:-translate-y-1" style={{ left: `${Math.min(100, (marker.position / duration) * 100)}%` }}><span aria-hidden>{marker.emoji}</span></button>
           ))}
@@ -141,7 +141,7 @@ function Pick({ label, icon, options, value, onPick, disabled }: { label: string
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger disabled={disabled} aria-label={label} title={label} className="btn btn-icon btn-quiet w-auto min-w-11 px-2.5">{icon}</DropdownMenu.Trigger>
-      <DropdownMenu.Content side="top" align="end" sideOffset={8} className="z-50 max-h-72 min-w-40 overflow-y-auto rounded-[1.1rem] border-[1.5px] border-chalk bg-void p-1.5 text-chalk">
+      <DropdownMenu.Content side="top" align="end" sideOffset={8} className="z-50 max-h-72 min-w-40 overflow-y-auto rounded-[1.1rem] border border-line bg-void p-1.5 text-chalk">
         <DropdownMenu.RadioGroup value={String(value)} onValueChange={(next) => onPick(Number(next))}>
           {options.map((option) => <DropdownMenu.RadioItem key={option.value} value={String(option.value)} className="cursor-pointer rounded-[0.75rem] px-3.5 py-2 font-medium outline-none data-[highlighted]:bg-elevated data-[state=checked]:bg-chalk data-[state=checked]:text-void">{option.label}</DropdownMenu.RadioItem>)}
         </DropdownMenu.RadioGroup>

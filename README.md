@@ -4,7 +4,7 @@
 
 **A clubhouse for your people.**
 
-Make a space, dress a character, and pull up a chair. Play, watch, listen and study with everyone at the same table.
+Make a space, make your card, and take a seat. Play, watch, listen and study with everyone at the same table.
 
 </div>
 
@@ -15,8 +15,8 @@ How the design system fits together, and what changed, is in [docs/COVEN.md](doc
 
 ## Inside
 
-- **Spaces** for friends, couples, study groups, families, project teams, gaming crews and creators. Private by default; an open one is listed in the Commons.
-- **Characters** you dress in the Wardrobe: drawn from code in 3D, saved to your account, and seen live by everyone you are with.
+- **Spaces** for friends, couples, study groups, families, project teams, gaming crews and creators. Private by default; an open one is listed under Open spaces.
+- **Your card**: a chess piece on a playing card. Pick the piece, suit, robe and weave; it is saved to your account and is how friends see you everywhere.
 - **Watch** YouTube, direct links and uploads in sync. **Listen** to a shared queue with timed lyrics. **Study** with a shared timer, documents and coding problems.
 - **Chat, voice and video**, emotes, things to throw at each other, and a pet.
 
@@ -110,8 +110,8 @@ A browser Maps key is visible to the browser by design, so apply API and referre
 | `/` | The front door |
 | `/signin`, `/signup` | Sign in and create an account |
 | `/r/:code` | An invite link. Lets you in, after signing in |
-| `/dashboard` | Home |
-| `/spaces`, `/games`, `/wardrobe`, `/commons` | The rest of the club |
+| `/dashboard` | Home: your spaces, and who is in them |
+| `/games`, `/commons`, `/card` | All the games, open spaces, and your card |
 | `/dashboard/:roomId` | Inside a space |
 | `/dashboard/:roomId/:activity` | A space with Watch, Listen, Play or Study open |
 
@@ -144,7 +144,6 @@ server/prisma/        Database schema
 extension/            Companion browser extension
 ```
 
-Assets can be placed in `src/assets/characters`, `scenes`, `models`, `landing`, and `videos` according to the app's asset discovery rules.
 
 ## Useful commands
 

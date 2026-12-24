@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Header } from '@/components/layout/Header'
@@ -14,7 +14,7 @@ import { lazyChunk } from '@/lib/lazyChunk'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 /*
- * The hub is the whole app — the 3D room, every activity — and a visitor
+ * The hub is the whole app — the table, every activity — and a visitor
  * reading the landing page or typing a password needs none of it. Loaded on
  * its own, so those pages arrive in a fraction of the bytes; fetched quietly
  * while someone is signing in, so it is already here when they finish.
@@ -23,9 +23,8 @@ const loadDashboard = () => import('@/pages/DashboardPage').then((module) => ({ 
 const DashboardPage = lazyChunk(loadDashboard)
 const ClubShell = lazyChunk(() => import('@/features/club/ClubShell').then((module) => ({ default: module.ClubShell })))
 const HomePage = lazyChunk(() => import('@/pages/club/HomePage'))
-const SpacesPage = lazyChunk(() => import('@/pages/club/SpacesPage'))
 const GamesPage = lazyChunk(() => import('@/pages/club/GamesPage'))
-const WardrobePage = lazyChunk(() => import('@/pages/club/WardrobePage'))
+const CardPage = lazyChunk(() => import('@/pages/club/CardPage'))
 const CommonsPage = lazyChunk(() => import('@/pages/club/CommonsPage'))
 
 /** Pages outside the club: the front door, and signing in. Only these get the header. */
@@ -88,11 +87,13 @@ export default function App() {
           <Route path="/r/:code" element={<InvitePage />} />
           <Route element={<ClubShell />}>
             <Route path="/dashboard" element={<HomePage />} />
-            <Route path="/spaces" element={<SpacesPage />} />
             <Route path="/games" element={<GamesPage />} />
-            <Route path="/wardrobe" element={<WardrobePage />} />
+            <Route path="/card" element={<CardPage />} />
             <Route path="/commons" element={<CommonsPage />} />
           </Route>
+          {/* Addresses from before spaces lived on Home and characters became cards. */}
+          <Route path="/spaces" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/wardrobe" element={<Navigate to="/card" replace />} />
           {/* Nested and dynamic: the space and the open activity are part of the address.
               One page draws both, so opening an activity keeps the space connected. */}
           <Route path="/dashboard/:roomId" element={<DashboardPage />}>

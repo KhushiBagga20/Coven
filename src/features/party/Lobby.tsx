@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { gameById, type GameId } from '@/components/coven/games'
-import { Print } from '@/components/coven/Print'
 import { Spinner } from '@/components/mobius/Spinner'
-import { FaceOf } from '@/features/avatar/known'
+import { CourtCard } from '@/features/deck/CourtCard'
+import { FaceOf } from '@/features/deck/Face'
 import { BackToGames } from '@/features/party/chrome'
 
 /**
@@ -28,8 +28,8 @@ export function Lobby({ game, title, lead, players, selfId, children, error, rea
   onStart: () => void
 }) {
   return (
-    <div className="sheet grid gap-x-14 gap-y-8 py-6 lg:min-h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-10">
-      <Print name={`game-${game}`} eager className="aspect-[16/9] max-sm:hidden lg:sticky lg:top-10 lg:aspect-auto lg:h-[min(44rem,calc(100svh-var(--bar)-8.5rem))]" />
+    <div className="sheet grid gap-x-14 gap-y-8 py-6 items-start lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:py-10">
+      <span className="lift mx-auto w-[min(100%,calc((100svh-var(--bar)-7rem)*5/7))] max-lg:hidden lg:sticky lg:top-10"><CourtCard court={gameById(game)!.court} /></span>
       <div className="flex flex-col">
         <BackToGames label className="btn btn-small btn-quiet -ml-4 mb-3 self-start" />
         <h2 className="title title-l">{title ?? gameById(game)?.title}</h2>
@@ -42,7 +42,7 @@ export function Lobby({ game, title, lead, players, selfId, children, error, rea
         {children && <fieldset disabled={busy} aria-busy={busy} className="rule mt-8 min-w-0 disabled:opacity-60">{children}</fieldset>}
         {error && <p role="alert" className="mt-5 font-medium text-signal-bright">{error}</p>}
         <div className="sticky bottom-0 -mx-1 mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 bg-void px-1 pb-4 pt-6">
-          <button type="button" disabled={!ready || busy} onClick={onStart} className="btn btn-blue min-h-14 px-9 text-[1.1rem] max-sm:w-full">{busy && <Spinner aria-hidden className="size-5" />}{label}</button>
+          <button type="button" disabled={!ready || busy} onClick={onStart} className="btn btn-main min-h-13 px-8 text-[1.05rem] max-sm:w-full">{busy && <Spinner aria-hidden className="size-5" />}{label}</button>
           {note && <p className="max-w-[40ch] text-mist">{note}</p>}
         </div>
       </div>
@@ -68,7 +68,7 @@ export function Tick({ label, hint, on, onChange }: { label: string; hint?: stri
   return (
     <label className="flex cursor-pointer items-start justify-between gap-5 border-b border-line py-4">
       <span><span className="block font-semibold">{label}</span>{hint && <span className="block max-w-[48ch] text-mist">{hint}</span>}</span>
-      <input type="checkbox" checked={on} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 size-6 shrink-0 accent-ultra" />
+      <input type="checkbox" checked={on} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 size-6 shrink-0 accent-clubs" />
     </label>
   )
 }
@@ -78,7 +78,7 @@ export function Picks<T extends string>({ label, items, chosen, onPick, off }: {
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={label}>
       {items.map((item) => (
-        <button key={item.id} type="button" aria-pressed={chosen(item.id)} disabled={off?.(item.id)} onClick={() => onPick(item.id)} className="rounded-[0.9rem] border-[1.5px] border-line px-4 py-3 text-left transition-colors enabled:hover:border-chalk disabled:opacity-40 aria-pressed:border-chalk aria-pressed:bg-chalk aria-pressed:text-void">
+        <button key={item.id} type="button" aria-pressed={chosen(item.id)} disabled={off?.(item.id)} onClick={() => onPick(item.id)} className="rounded-[1rem] bg-deep px-4 py-3 text-left transition-colors enabled:hover:bg-elevated disabled:opacity-40 aria-pressed:bg-chalk aria-pressed:text-void">
           <span className="block font-semibold">{item.label}</span>
           {item.hint && <span className="block opacity-80">{item.hint}</span>}
         </button>

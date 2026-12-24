@@ -19,7 +19,7 @@ const MobiusScene = lazy(() => import('./MobiusScene'))
  * The flat version draws on the very first frame and the lit one takes over
  * when it has loaded, so there is never a blank moment waiting for the loader.
  */
-export function Mobius({ tone = 'night', size = 200, className }: { tone?: MobiusTone; size?: number | string; className?: string }) {
+export function Mobius({ tone = 'day', size = 200, className }: { tone?: MobiusTone; size?: number | string; className?: string }) {
   const still = usePrefersReducedMotion()
   const [ready, setReady] = useState(false)
   const colours = MOBIUS_TONES[tone]
@@ -41,7 +41,7 @@ export function Mobius({ tone = 'night', size = 200, className }: { tone?: Mobiu
   )
 }
 
-const LINES = { app: 'Finding your coat', room: 'Pulling up a chair', studio: 'Opening the wardrobe', game: 'Setting out the pieces', content: 'One moment' } as const
+const LINES = { app: 'Shuffling', room: 'Dealing you in', game: 'Setting out the pieces', content: 'One moment' } as const
 
 export function CovenLoader({ mood = 'content', line, tone = 'day', screen = false, className }: {
   mood?: keyof typeof LINES

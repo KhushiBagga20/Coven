@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import { usePortrait as useFace } from '@/features/avatar/Portrait'
-import type { Character } from '@/lib/characters'
-
 /* ── who is talking ───────────────────────────────────────────────────── */
 
 let listening: AudioContext | null = null
@@ -42,10 +39,4 @@ export function useSpeaking(stream: MediaStream | null, enabled = true) {
     }
   }, [stream, enabled])
   return speaking
-}
-
-/* ── a face for everyone ──────────────────────────────────────────────── */
-
-export function usePortrait(character: Character | undefined) {
-  return useFace(character?.id ?? null)
 }

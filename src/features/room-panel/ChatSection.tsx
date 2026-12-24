@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUp, X } from 'lucide-react'
 
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import type { ChatMessage } from '@/features/room-panel/useChat'
 import { cn } from '@/lib/utils'
 
@@ -125,7 +125,7 @@ export function ChatSection({
       {problem && <p role="alert" className="shrink-0 px-5 pb-2 font-medium text-signal-bright">{problem}</p>}
       <form onSubmit={submit} className="flex shrink-0 gap-2 px-4 pb-4">
         <input value={draft} onChange={(event) => { setDraft(event.target.value); onType() }} aria-label="Say something" placeholder="Say something" maxLength={2000} className="field rounded-full px-5" />
-        <button type="submit" disabled={draft.trim().length === 0} aria-label="Send" className="btn btn-blue btn-icon size-12"><ArrowUp aria-hidden className="size-5" /></button>
+        <button type="submit" disabled={draft.trim().length === 0} aria-label="Send" className="btn btn-main btn-icon size-12"><ArrowUp aria-hidden className="size-5" /></button>
       </form>
     </div>
   )

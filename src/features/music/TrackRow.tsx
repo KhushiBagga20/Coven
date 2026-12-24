@@ -1,7 +1,7 @@
 import { Ellipsis, Heart, ListPlus, ListStart, Music4, Pause, Play, Plus, X } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
-import { menuBox, menuItem } from '@/features/club/ClubShell'
+import { menuBox, menuItem } from '@/features/club/Rail'
 import { formatTime, type LibraryTrack, type Playlist } from '@/features/music/types'
 import { cn } from '@/lib/utils'
 
@@ -36,9 +36,9 @@ export function TrackRow({ track, index, note, playing, current, liked, playlist
     <div className={cn('group flex items-center gap-1 border-b border-line', current && 'bg-deep')}>
       <button type="button" onClick={onPlay} aria-label={`${current && playing ? 'Pause' : 'Play'} ${track.title}`} className="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-1 text-left -outline-offset-2">
         {index !== undefined && <span className="title w-7 shrink-0 text-center text-[1.3rem] tabular-nums">{index + 1}</span>}
-        <span className="relative grid size-13 shrink-0 place-items-center overflow-hidden border-[1.5px] border-chalk bg-elevated">
+        <span className="relative grid size-13 shrink-0 place-items-center overflow-hidden border border-line bg-elevated">
           {track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}
-          <span className={cn('absolute inset-0 grid place-items-center bg-press text-paper opacity-0 transition-opacity', current ? 'opacity-85' : 'group-hover:opacity-85')}>{current && playing ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 translate-x-px fill-current" />}</span>
+          <span className={cn('absolute inset-0 grid place-items-center bg-press text-bone opacity-0 transition-opacity', current ? 'opacity-85' : 'group-hover:opacity-85')}>{current && playing ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 translate-x-px fill-current" />}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn('block truncate', current ? 'font-bold' : 'font-semibold')}>{track.title}</span>
@@ -46,7 +46,7 @@ export function TrackRow({ track, index, note, playing, current, liked, playlist
         </span>
         {track.duration != null && <span className="hidden shrink-0 tabular-nums text-mist sm:block">{formatTime(track.duration)}</span>}
       </button>
-      {onLike && <button type="button" onClick={onLike} aria-label={liked ? `Take ${track.title} off your liked songs` : `Like ${track.title}`} aria-pressed={liked} className="btn btn-icon btn-quiet size-10 min-h-10 max-sm:hidden"><Heart aria-hidden className={cn('size-5', liked && 'fill-vermilion text-vermilion')} /></button>}
+      {onLike && <button type="button" onClick={onLike} aria-label={liked ? `Take ${track.title} off your liked songs` : `Like ${track.title}`} aria-pressed={liked} className="btn btn-icon btn-quiet size-10 min-h-10 max-sm:hidden"><Heart aria-hidden className={cn('size-5', liked && 'fill-diamonds text-diamonds')} /></button>}
       {onQueue && <button type="button" onClick={onQueue} aria-label={`Line up ${track.title}`} title="Line it up" className="btn btn-icon btn-quiet size-10 min-h-10"><ListPlus aria-hidden className="size-5" /></button>}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger aria-label={`More for ${track.title}`} className="btn btn-icon btn-quiet size-10 min-h-10"><Ellipsis aria-hidden className="size-5" /></DropdownMenu.Trigger>

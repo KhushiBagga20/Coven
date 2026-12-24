@@ -14,16 +14,16 @@ const COPY = {
     title: 'Good to see you',
     lead: 'Your spaces are exactly as you left them.',
     action: 'Sign in',
-    busy: 'Signing in…',
+    busy: 'Signing in',
     altText: 'No account yet?',
     altLabel: 'Create one',
     altHref: '/signup',
   },
   signup: {
-    title: 'Take a seat',
-    lead: 'A name, an email, a password. Then we’ll find you a hat.',
+    title: 'Join the table',
+    lead: 'A name, an email, a password. Then we’ll deal you a card.',
     action: 'Create account',
-    busy: 'Creating…',
+    busy: 'Creating',
     altText: 'Already have an account?',
     altLabel: 'Sign in',
     altHref: '/signin',
@@ -139,7 +139,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </p>
         )}
 
-        <Button type="submit" size="lg" className="btn-blue mt-2 w-full" disabled={busy}>
+        <Button type="submit" size="lg" className="btn-main mt-2 w-full" disabled={busy}>
           {busy ? copy.busy : copy.action}
         </Button>
       </form>

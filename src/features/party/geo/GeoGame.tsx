@@ -293,7 +293,7 @@ export function GeoTable({
               <button className="btn" onClick={() => void act('retry', identity)}>
                 Reload view
               </button>
-              <button className="btn btn-blue" onClick={() => void act('replace', identity)}>
+              <button className="btn btn-main" onClick={() => void act('replace', identity)}>
                 Another location <ArrowRight size={15} />
               </button>
             </div>
@@ -372,7 +372,7 @@ export function GeoTable({
               )}
             </span>
             <button
-              className="btn btn-blue"
+              className="btn btn-main"
               disabled={!point || locked || !eligible || v.phase !== 'playing' || busy}
               onClick={() => void guess()}
             >
@@ -468,7 +468,7 @@ export function GeoTable({
           )}
           {v.phase === 'over' ? (
             <div className="geo-finish-actions">
-              <button className="btn btn-blue" disabled={starting || !player} onClick={() => void onRematch()}>
+              <button className="btn btn-main" disabled={starting || !player} onClick={() => void onRematch()}>
                 {starting ? <Spinner size={16} /> : <RotateCcw size={16} />}{' '}
                 {starting ? 'Finding a road' : 'Play again'}
               </button>
@@ -478,7 +478,7 @@ export function GeoTable({
             </div>
           ) : (
             <button
-              className="btn btn-blue"
+              className="btn btn-main"
               disabled={!player || v.nextReady.includes(mine)}
               onClick={() => void act('next', identity)}
             >

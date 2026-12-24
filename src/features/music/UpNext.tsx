@@ -31,7 +31,7 @@ export function UpNext({ roomId, items, nowPlayingId, onQueueChange, onPlayNow }
           <li key={track.id} className={cn('flex items-center border-b border-line', current && 'bg-deep')}>
             <button type="button" onClick={() => onPlayNow(track)} aria-label={`Play ${track.title} now`} className="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-1 text-left -outline-offset-2">
               <span className="title w-7 shrink-0 text-center text-[1.3rem] tabular-nums">{index + 1}</span>
-              <span className="grid size-13 shrink-0 place-items-center overflow-hidden border-[1.5px] border-chalk bg-elevated">{track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}</span>
+              <span className="grid size-13 shrink-0 place-items-center overflow-hidden border border-line bg-elevated">{track.artwork ? <img src={track.artwork} alt="" className="size-full object-cover" loading="lazy" /> : <Music4 aria-hidden className="size-5" />}</span>
               <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{track.title}</span><span className="block truncate text-mist">{current ? 'On now' : [track.artist, `from ${track.addedBy.name}`].filter(Boolean).join(', ')}</span></span>
               {track.duration != null && <span className="hidden shrink-0 tabular-nums text-mist sm:block">{formatTime(track.duration)}</span>}
             </button>

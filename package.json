@@ -15,7 +15,6 @@
     "sync": "bash scripts/sync.sh",
     "db:push": "npm --prefix server run db:push",
     "db:studio": "npm --prefix server run db:studio",
-    "press": "vite --config tools/press/vite.config.ts --open /tools/press/index.html",
     "seed": "node scripts/seed-dev.mjs",
     "live": "node scripts/live.mjs",
     "pack:extension": "node scripts/pack-extension.mjs",

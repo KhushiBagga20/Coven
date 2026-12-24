@@ -15,7 +15,7 @@ export const VISIBILITY_OPTIONS = [
   {
     value: 'open' as const,
     label: 'Open',
-    hint: 'Shows up in the Commons. Anyone signed in can walk in.',
+    hint: 'Listed under Open spaces. Anyone signed in can walk in.',
     icon: Globe,
   },
 ]

@@ -113,14 +113,14 @@ export function WatchFun({
             >
               <Bookmark aria-hidden className="size-5" />
               {moments.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-vermilion px-1 text-center text-[0.95rem] font-bold leading-5 text-press">
+                <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-diamonds px-1 text-center text-[0.95rem] font-bold leading-5 text-press">
                   {moments.length > 99 ? '99+' : moments.length}
                 </span>
               )}
             </button>
           </div>
           {reacting && (
-            <div className="absolute right-0 top-full z-30 mt-1 grid grid-cols-4 gap-1 rounded-[1.1rem] border-[1.5px] border-chalk bg-void p-1.5 max-[899px]:bottom-full max-[899px]:top-auto max-[899px]:mb-1"
+            <div className="absolute right-0 top-full z-30 mt-1 grid grid-cols-4 gap-1 rounded-[1.1rem] border border-line bg-void p-1.5 max-[899px]:bottom-full max-[899px]:top-auto max-[899px]:mb-1"
               role="group" aria-label="Reactions">
               {REACTIONS.map((r) => (
                 <button key={r.id} type="button"
@@ -209,7 +209,7 @@ function Floater({ reaction, mine, reduced }: { reaction: ReactionEvent; mine: b
         {def.glyph}
       </span>
       {!mine && (
-        <span className="mt-1 max-w-32 truncate rounded-full bg-press px-2.5 text-[1rem] font-semibold text-paper">
+        <span className="mt-1 max-w-32 truncate rounded-full bg-press px-2.5 text-[1rem] font-semibold text-bone">
           {reaction.from.name}
         </span>
       )}
@@ -246,7 +246,7 @@ function ArrivalToast({
             initial={{ opacity: 0, y: -10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
-            className="pointer-events-auto flex max-w-[min(34rem,92vw)] items-center gap-3 rounded-full bg-paper py-1.5 pl-4 pr-1.5 text-press"
+            className="pointer-events-auto flex max-w-[min(34rem,92vw)] items-center gap-3 rounded-full bg-bone py-1.5 pl-4 pr-1.5 text-press"
           >
             <span className="shrink-0 text-[1.4rem]" style={emojiFont}>
               {moment.emoji}
@@ -263,7 +263,7 @@ function ArrivalToast({
                   onJump(moment.position)
                   onDismiss()
                 }}
-                className="btn btn-small border-press bg-press text-paper"
+                className="btn btn-small border-press bg-press text-bone"
               >
                 Jump there
               </button>
@@ -293,7 +293,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       exit={{ opacity: 0, x: 10 }}
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       data-lenis-prevent
-      className="absolute right-3 top-3 z-30 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-auto rounded-[1.1rem] border-[1.5px] border-chalk bg-void p-5"
+      className="absolute right-3 top-3 z-30 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-auto rounded-[1.1rem] border border-line bg-void p-5"
     >
       <div className="mb-3 flex items-center justify-between">
         <p className="title title-s">{title}</p>
@@ -374,7 +374,7 @@ function PinSheet({
         <button
           type="submit"
           disabled={busy}
-          className="btn btn-blue"
+          className="btn btn-main"
         >
           {busy ? 'Pinning' : `Pin ${face} at ${clock(at)}`}
         </button>

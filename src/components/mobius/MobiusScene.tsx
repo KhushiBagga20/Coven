@@ -1,15 +1,21 @@
 import { useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, Matrix4, Vector3, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, LatheGeometry, Matrix4, Vector2, Vector3, type Group } from 'three'
 
-import { pawn } from '@/features/avatar/figure/figure'
-import { INKS } from '@/features/print/inks'
-import { ink } from '@/features/print/shader'
+import { PRESS } from '@/features/deck/inks'
 import { CHECKS_ALONG, HALF_THICK, HALF_WIDTH, ribbon, section } from './math'
 import type { MobiusColours } from './palette'
+import { ink } from './shader'
 
 const ALONG = 300
 const ROUND = 44
+
+/** A pawn, turned on a lathe. Points are [radius, height]. */
+const pawn = (() => {
+  const profile = [[0, 0], [0.34, 0], [0.36, 0.08], [0.3, 0.15], [0.2, 0.22], [0.12, 0.42], [0.13, 0.46], [0.2, 0.5], [0.12, 0.53], [0.19, 0.6], [0.21, 0.69], [0.16, 0.79], [0, 0.84]]
+  const curve = new CatmullRomCurve3(profile.map(([r, y]) => new Vector3(r, y, 0)), false, 'centripetal')
+  return new LatheGeometry(curve.getPoints(78).map((p) => new Vector2(Math.max(0.0001, p.x), p.y)), 48)
+})()
 
 /** The ribbon as a closed skin. Both ends are kept, so the checks can meet. */
 function buildStrip() {
@@ -52,7 +58,7 @@ function Strip({ colours, still }: { colours: MobiusColours; still: boolean }) {
   const turn = useRef<Group>(null)
   const walker = useRef<Group>(null)
   const material = useMemo(() => {
-    const own = ink(colours.a, { second: colours.b, shade: colours.aShade, pattern: 'check', contour: 2, line: INKS.ink, edge: 0.02 }).clone()
+    const own = ink(colours.a, { second: colours.b, shade: colours.aShade, pattern: 'check', contour: 2, line: PRESS, edge: 0.02 }).clone()
     own.uniforms.uShift!.value = [0, 0]
     return own
   }, [colours])

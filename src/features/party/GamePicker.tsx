@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 
 import { GAMES, gameById, type Game, type GameId } from '@/components/coven/games'
-import { Print } from '@/components/coven/Print'
+import { CardText } from '@/features/club/SpaceTile'
+import { CourtCard } from '@/features/deck/CourtCard'
 import { cn, type CSSVars } from '@/lib/utils'
 
 /**
@@ -28,7 +29,7 @@ export function GamePicker({ live, liveLabel, liveBy, members, onPick }: {
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
   const on = gameById(live)
 
-  /* Run a finger along the shelf, slowing down, and open the one it stops at. */
+  /* Run a finger along the cards, slowing down, and open the one it stops at. */
   const choose = () => {
     let at = 0
     let last: GameId | null = null
@@ -53,35 +54,29 @@ export function GamePicker({ live, liveLabel, liveBy, members, onPick }: {
       </header>
 
       {on && liveLabel && (
-        <button type="button" onClick={() => onPick(on.id)} className="mt-8 flex w-full items-center gap-5 rounded-[1.1rem] bg-ultra p-3 pr-6 text-left text-card">
-          <Print name={`game-${on.id}`} eager className="h-20 w-16 shrink-0" />
+        <button type="button" onClick={() => onPick(on.id)} className="mt-7 flex w-full items-center gap-5 rounded-[1.25rem] bg-spades p-3 pr-6 text-left text-press">
+          <span className="w-14 shrink-0"><CourtCard court={on.court} /></span>
           <span className="min-w-0 flex-1"><span className="title title-s block">{liveLabel} is on</span><span className="block">{liveBy ? `${liveBy} started it.` : 'Somebody here started it.'}</span></span>
           <span className="flex items-center gap-2 font-semibold">Join <ArrowRight aria-hidden className="size-5" /></span>
         </button>
       )}
 
-      <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4">
+      <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {now.map((game, i) => (
           <li key={game.id} className="arrive" style={{ '--i': i } as CSSVars}>
-            <button type="button" disabled={held !== null} onClick={() => onPick(game.id)} className={cn('block w-full rounded-[0.9rem] text-left outline-offset-8 transition-transform duration-200', held === game.id && '-translate-y-3')}>
-              <Print name={`game-${game.id}`} eager={i < 4} className={cn('aspect-[4/5]', held && held !== game.id && 'opacity-40')} />
-              <span className="title title-s mt-3.5 block sm:text-[1.55rem]">{game.title}</span>
-              <span className="mt-1 block text-mist max-sm:hidden">{game.line}</span>
+            <button type="button" disabled={held !== null} onClick={() => onPick(game.id)} className={cn('group block w-full rounded-xl text-left outline-offset-8 transition-[transform,opacity] duration-200', held === game.id && '-translate-y-4', held && held !== game.id && 'opacity-40')}>
+              <span className="lift"><CourtCard court={game.court} /></span>
+              <CardText title={game.title}><span className="max-sm:hidden">{game.line}</span></CardText>
             </button>
           </li>
         ))}
       </ul>
 
       {later.length > 0 && (
-        <section aria-labelledby="later" className="mt-14">
+        <section aria-labelledby="later" className="mt-14 border-t border-line pt-7">
           <h3 id="later" className="title title-m">{later.every((game) => game.lo > people) ? 'When more of you are here' : 'Not with this many'}</h3>
-          <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
-            {later.map((game) => (
-              <li key={game.id} className="hair flex items-center gap-4 py-3.5">
-                <Print name={`game-${game.id}`} className="h-16 w-13 shrink-0" />
-                <span><span className="block font-semibold">{game.title}</span><span className="block text-mist">{needs(game, people)}</span></span>
-              </li>
-            ))}
+          <ul className="mt-5 flex flex-wrap gap-x-10 gap-y-5">
+            {later.map((game) => <li key={game.id} className="flex items-center gap-4"><span className="w-12 shrink-0 opacity-60"><CourtCard court={game.court} /></span><span><span className="block font-semibold">{game.title}</span><span className="block text-mist">{needs(game, people)}</span></span></li>)}
           </ul>
         </section>
       )}

@@ -552,7 +552,7 @@ export function WatchStage({
         />
 
         {/* The player keeps its DOM and socket subscription while you choose. */}
-        <section className={cn('night watch-theater', !showPlayer && 'watch-theater-away')} inert={!showPlayer} data-lenis-prevent>
+        <section className={cn(' watch-theater', !showPlayer && 'watch-theater-away')} inert={!showPlayer} data-lenis-prevent>
           <div className="watch-theater-inner">
             <div className="watch-theater-top">
               <button type="button" className="btn btn-small" onClick={browse}><ArrowLeft aria-hidden className="size-4.5" /> Choose something</button>

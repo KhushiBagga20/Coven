@@ -1,12 +1,12 @@
 import { ALargeSmall } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
-import { menuBox, menuItem } from '@/features/club/ClubShell'
+import { menuBox, menuItem } from '@/features/club/Rail'
 import { ACCENTS, type StudyPreferences, type ThemeChoice } from '@/features/study/useStudyPreferences'
 
-const PAGES: [ThemeChoice, string][] = [['light', 'Paper'], ['dark', 'Ink'], ['system', 'Follow my device']]
+const PAGES: [ThemeChoice, string][] = [['dark', 'Dark'], ['light', 'Card stock'], ['system', 'Follow my device']]
 /** What each accent is called here. The stored names are older than the colours. */
-const INKS: Record<(typeof ACCENTS)[number], [string, string]> = { crimson: ['Blue', '#2331d6'], amber: ['Ochre', '#b57610'], emerald: ['Bottle green', '#1f5247'], violet: ['Violet', '#5b3fa0'], blue: ['Slate', '#245f80'] }
+const INKS: Record<(typeof ACCENTS)[number], [string, string]> = { crimson: ['Yellow', '#ffc83d'], amber: ['Tomato', '#ff6038'], emerald: ['Mint', '#7fd6a4'], violet: ['Periwinkle', '#8f9bff'], blue: ['Pink', '#ff7fae'] }
 
 /** How it reads: the page, the ink, the size. Only for you. */
 export function StudySettings({ preferences, update }: { preferences: StudyPreferences; update: (patch: Partial<StudyPreferences>) => void }) {
@@ -21,7 +21,7 @@ export function StudySettings({ preferences, update }: { preferences: StudyPrefe
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="hair my-1.5" />
           <DropdownMenu.RadioGroup value={preferences.accent} onValueChange={(accent) => update({ accent: accent as (typeof ACCENTS)[number] })}>
-            {ACCENTS.map((accent) => <DropdownMenu.RadioItem key={accent} value={accent} onSelect={(event) => event.preventDefault()} className={item}><span className="flex flex-1 items-center gap-3"><span className="size-5 rounded-full border-[1.5px] border-current" style={{ background: INKS[accent][1] }} />{INKS[accent][0]}</span></DropdownMenu.RadioItem>)}
+            {ACCENTS.map((accent) => <DropdownMenu.RadioItem key={accent} value={accent} onSelect={(event) => event.preventDefault()} className={item}><span className="flex flex-1 items-center gap-3"><span className="size-5 rounded-full border border-current" style={{ background: INKS[accent][1] }} />{INKS[accent][0]}</span></DropdownMenu.RadioItem>)}
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="hair my-1.5" />
           <DropdownMenu.CheckboxItem checked={preferences.roomy} onCheckedChange={(roomy) => update({ roomy: !!roomy })} onSelect={(event) => event.preventDefault()} className={item}>Larger text</DropdownMenu.CheckboxItem>

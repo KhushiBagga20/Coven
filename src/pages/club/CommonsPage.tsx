@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { coverOf, kindLabel, SPACE_KINDS } from '@/components/coven/kinds'
-import { Print } from '@/components/coven/Print'
+import { kindLabel, SPACE_KINDS, spaceCourt } from '@/components/coven/kinds'
 import { CovenLoader, MobiusMark } from '@/components/mobius/Mobius'
+import { CardText } from '@/features/club/SpaceTile'
 import { useClub } from '@/features/club/useClubState'
+import { CourtCard } from '@/features/deck/CourtCard'
 import { fetchDiscoverable, type DiscoverableRoom } from '@/features/rooms/api'
 import { CLUB, dashboardPath } from '@/lib/routes'
 
@@ -54,65 +55,41 @@ export default function CommonsPage() {
   }
 
   return (
-    <div className="sheet pb-20">
-      <header className="grid items-center gap-x-14 gap-y-8 pb-12 pt-10 lg:grid-cols-[1fr_1.15fr] lg:pt-12">
-        <div>
-          <h1 className="title title-xl">The Commons</h1>
-          <p className="mt-5 max-w-[42ch] text-[1.15rem] text-mist">Spaces with their doors open. Walk into any of them; nobody will ask for a code.</p>
+    <div className="sheet pb-16 pt-8 lg:pt-12">
+      <h1 className="title title-xl">Open spaces</h1>
+      <p className="mt-3 text-[1.1rem] text-mist">Anyone can walk into these. No code needed.</p>
+      {kinds.length > 1 && (
+        <div role="group" aria-label="Kind of space" className="mt-7 flex flex-wrap gap-2">
+          {[{ value: null, label: 'All' }, ...kinds].map((entry) => <button key={entry.label} type="button" aria-pressed={kind === entry.value} onClick={() => setKind(entry.value)} className="choice">{entry.label}</button>)}
         </div>
-        <Print name="page-commons" className="aspect-[5/3]" eager />
-      </header>
+      )}
+      {error && <p role="alert" className="mt-6 font-medium text-signal-bright">{error}</p>}
+      {rooms === null ? <CovenLoader line="Seeing who’s about" /> : shown.length === 0 ? (
+        <div className="panel mt-8 max-w-2xl p-8">
+          <h2 className="title title-l">None open right now</h2>
+          <p className="mt-3 max-w-[48ch] text-mist">Yours could be the first. Choose “Open” when you make a space and it’s listed here for everyone.</p>
+          <Link to={`${CLUB.home}?new`} className="btn btn-main mt-6">Make an open space</Link>
+        </div>
+      ) : (
+        <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {shown.map((room) => (
+            <li key={room.id}>
+              <button type="button" disabled={busy !== null} onClick={() => void enter(room)} className="group block w-full rounded-xl text-left outline-offset-8">
+                <span className="lift"><CourtCard court={spaceCourt(room.type, room.id)} /></span>
+                <CardText title={room.name}>{busy === room.id ? <><MobiusMark className="mr-2 inline" />Going in</> : [room.joined ? 'You’re a member' : kindLabel(room.type), room.onlineCount > 0 ? `${room.onlineCount} here now` : room.memberCount === 1 ? '1 member' : `${room.memberCount} members`].join(', ')}</CardText>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <div className="rule pt-6">
-        {kinds.length > 1 && (
-          <div role="group" aria-label="Kind of space" className="mb-8 flex flex-wrap gap-2">
-            {[{ value: null, label: 'Everything' }, ...kinds].map((entry) => (
-              <button key={entry.label} type="button" aria-pressed={kind === entry.value} onClick={() => setKind(entry.value)} className="choice">{entry.label}</button>
-            ))}
-          </div>
-        )}
-        {error && <p role="alert" className="mb-6 font-medium text-signal-bright">{error}</p>}
-        {rooms === null ? (
-          <CovenLoader line="Seeing who’s about" />
-        ) : shown.length === 0 ? (
-          <div className="max-w-[54ch] py-6">
-            <h2 className="title title-l">Every door is shut</h2>
-            <p className="mt-4 text-mist">No space is open to everyone right now. Yours could be: choose “Open” when you make one.</p>
-            <Link to={`${CLUB.spaces}?new`} className="btn btn-blue mt-6">Make an open space</Link>
-          </div>
-        ) : (
-          <ul className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((room) => (
-              <li key={room.id}>
-                <button type="button" disabled={busy !== null} onClick={() => void enter(room)} className="group block w-full rounded-[0.9rem] text-left outline-offset-8">
-                  <Print name={coverOf(room.type, room.id)} className="aspect-[5/4]" />
-                  <span className="mt-3.5 flex items-start justify-between gap-4">
-                    <span className="min-w-0">
-                      <span className="title title-m block group-hover:text-ultra">{room.name}</span>
-                      <span className="mt-1.5 block text-mist">{kindLabel(room.type)}, {room.memberCount === 1 ? '1 member' : `${room.memberCount} members`}{room.onlineCount > 0 && `, ${room.onlineCount} here`}</span>
-                    </span>
-                    <span className="btn btn-small shrink-0">{busy === room.id ? <MobiusMark label="Going in" /> : room.joined ? 'Open' : 'Join'}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <section className="rule mt-20 grid gap-x-14 gap-y-8 pt-8 lg:grid-cols-[1fr_2fr]">
+      <section className="mt-20 grid gap-x-14 gap-y-6 border-t border-line pt-8 lg:grid-cols-[1fr_2fr]">
         <div>
           <h2 className="title title-l">Planned for creators</h2>
-          <p className="mt-4 max-w-[36ch] text-mist">Creator spaces work today like any other. These parts are only plans, so none of them have a button.</p>
+          <p className="mt-3 max-w-[36ch] text-mist">Creator spaces work today like any other. None of these exist yet, so none of them have a button.</p>
         </div>
-        <dl className="grid gap-x-10 sm:grid-cols-2">
-          {PLANS.map((plan) => (
-            <div key={plan.title} className="hair py-5">
-              <dt className="title title-s">{plan.title}</dt>
-              <dd className="mt-2">{plan.line}</dd>
-              <dd className="mt-1 text-mist">Needs {plan.needs}.</dd>
-            </div>
-          ))}
+        <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          {PLANS.map((plan) => <div key={plan.title}><dt className="title title-s">{plan.title}</dt><dd className="mt-1">{plan.line}</dd><dd className="mt-1 text-mist">Needs {plan.needs}.</dd></div>)}
         </dl>
       </section>
     </div>

@@ -1,56 +1,26 @@
 /**
- * Where each person's head is on screen, right now.
+ * Where each person's card is on screen.
  *
- * Emotes rise from above someone's head and thrown things fly between heads,
- * so the effects layer needs real screen positions — and the people are drawn
- * two different ways. 3D characters are placed by a camera that fits the whole
- * party into frame, so their positions are only known inside the canvas; the
- * scene projects each head every frame and publishes it here. Flat characters
- * sit in an ordinary flex row with their nameplate underneath, so for them the
- * nameplate's column is the honest anchor and is measured from the DOM.
- *
- * A module-level map rather than React state on purpose: this is written up to
- * sixty times a second per person, and nothing should re-render because of it.
+ * Emotes rise from the top of somebody's card and thrown things fly between
+ * cards, so the effects layer measures them. Anything that draws the people in
+ * a space puts `data-hub-member` on each one, inside a `data-hub-stage`.
  */
+export type Anchor = { x: number; y: number; /** Roughly how big a person is on screen, for scaling effects. */ h: number }
 
-export type Anchor = { x: number; y: number; /** Rough on-screen character height, for scaling effects. */ h: number }
-
-const projected = new Map<string, Anchor & { at: number }>()
-
-export function publishAnchor(id: string, x: number, y: number, h: number) {
-  projected.set(id, { x, y, h, at: performance.now() })
-}
-
-export function forgetAnchor(id: string) {
-  projected.delete(id)
-}
-
-/** The person's head, from the 3D scene if it is current, else from the DOM. */
 export function anchorFor(id: string): Anchor | null {
-  const fresh = projected.get(id)
-  if (fresh && performance.now() - fresh.at < 1500) return fresh
-
-  const plate = document.querySelector<HTMLElement>(`[data-hub-member="${CSS.escape(id)}"]`)
-  const stage = document.querySelector<HTMLElement>('[data-hub-stage]')
-  if (!plate || !stage) return fresh ?? null
-  const p = plate.getBoundingClientRect()
-  const s = stage.getBoundingClientRect()
-  return { x: p.left + p.width / 2, y: s.top + s.height * 0.16, h: s.height * 0.8 }
+  const card = document.querySelector<HTMLElement>(`[data-hub-member="${CSS.escape(id)}"]`)
+  if (!card) return null
+  const box = card.getBoundingClientRect()
+  return { x: box.left + box.width / 2, y: box.top + box.height * 0.3, h: box.height * 1.8 }
 }
 
-/**
- * Ask a character to act something out. `move` is an index into the avatar
- * system's EMOTES; without one they do whatever they chose as their hello.
- */
+/** Ask somebody's card to hop, because they just reacted. */
 const waves = new EventTarget()
-export function requestWave(id: string, move?: number) {
-  waves.dispatchEvent(new CustomEvent('wave', { detail: { id, move } }))
+export function requestWave(id: string) {
+  waves.dispatchEvent(new CustomEvent('wave', { detail: id }))
 }
-export function onWave(handler: (id: string, move?: number) => void) {
-  const listener = (event: Event) => {
-    const { id, move } = (event as CustomEvent<{ id: string; move?: number }>).detail
-    handler(id, move)
-  }
+export function onWave(handler: (id: string) => void) {
+  const listener = (event: Event) => handler((event as CustomEvent<string>).detail)
   waves.addEventListener('wave', listener)
   return () => waves.removeEventListener('wave', listener)
 }

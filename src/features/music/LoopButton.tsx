@@ -38,7 +38,7 @@ export function LoopButton({ className, iconClassName = 'size-5' }: { className?
     >
       <Icon aria-hidden className={iconClassName} />
       {mode === 'always' && (
-        <span aria-hidden className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-ultra text-[0.85rem] font-bold leading-none text-card">
+        <span aria-hidden className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-spades text-[0.85rem] font-bold leading-none text-press">
           ∞
         </span>
       )}

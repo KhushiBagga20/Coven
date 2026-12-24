@@ -27,7 +27,7 @@ export function InvitePage() {
       <div>
         <h1 className="title title-xl">Wrong door</h1>
         <p className="mx-auto mt-5 max-w-[44ch] text-[1.1rem] text-mist">{error}. The owner may have changed the code since they sent you this link. Ask them for a new one.</p>
-        <Link to={CLUB.spaces} className="btn btn-blue mt-8">Go to your spaces</Link>
+        <Link to={CLUB.home} className="btn btn-main mt-8">Go to your spaces</Link>
       </div>
     </main>
   )

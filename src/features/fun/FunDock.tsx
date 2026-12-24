@@ -1,4 +1,4 @@
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus } from 'lucide-react'
@@ -100,14 +100,14 @@ export function FunDock({
   return (
     <div className="pointer-events-auto relative">
       <span className="sr-only" role="status" aria-live="polite">{latest ? describe(latest, youId) : ''}</span>
-      <div className="flex items-center rounded-full border-[1.5px] border-press bg-card p-1 text-press">
-        {QUICK_EMOTES.slice(0, 4).map((emote, i) => <button key={emote.id} type="button" onClick={() => onEmote(emote.id)} title={`${emote.label}, or press ${i + 1}`} aria-label={emote.label} className="grid size-11 place-items-center rounded-full text-[1.45rem] transition-transform hover:-translate-y-1 active:scale-90 max-[380px]:last-of-type:hidden"><span aria-hidden>{emote.glyph}</span></button>)}
-        <button ref={button} type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" className={cn('flex min-h-11 items-center gap-1.5 rounded-full pl-3.5 pr-4 font-semibold', open ? 'bg-press text-paper' : 'hover:bg-press/10')}><Plus aria-hidden className={cn('size-5 transition-transform', open && 'rotate-45')} /> More</button>
+      <div className="flex items-center rounded-full bg-bone p-1 text-press">
+        {QUICK_EMOTES.slice(0, 4).map((emote, i) => <button key={emote.id} type="button" onClick={() => onEmote(emote.id)} title={`${emote.label}, or press ${i + 1}`} aria-label={emote.label} className="grid size-11 place-items-center rounded-full text-[1.45rem] transition-transform hover:-translate-y-1 active:scale-90 max-sm:hidden"><span aria-hidden>{emote.glyph}</span></button>)}
+        <button ref={button} type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" className={cn('flex min-h-11 items-center gap-1.5 rounded-full pl-3.5 pr-4 font-semibold', open ? 'bg-press text-bone' : 'hover:bg-press/10')}><Plus aria-hidden className={cn('size-5 transition-transform', open && 'rotate-45')} /> <span className="sm:hidden">Emotes</span><span className="max-sm:hidden">More</span></button>
       </div>
 
       <AnimatePresence>
         {open && (
-          <motion.div ref={panel} role="dialog" aria-label="Emotes, things to throw, and toys" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="absolute bottom-[calc(100%+0.6rem)] left-0 w-[min(24rem,calc(100vw-2rem))] rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-3.5">
+          <motion.div ref={panel} role="dialog" aria-label="Emotes, things to throw, and toys" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="absolute bottom-[calc(100%+0.6rem)] left-0 w-[min(24rem,calc(100vw-2rem))] rounded-[1.25rem] border border-line bg-void p-3.5">
             <div role="tablist" aria-label="Kind" className="mb-3 flex gap-1.5">
               {([['emotes', 'Emotes'], ['throw', 'Throw'], ['toys', 'Toys']] as const).map(([key, label]) => <button key={key} role="tab" type="button" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { setTab(key); setItem(null) }} className="choice min-h-10">{label}</button>)}
             </div>

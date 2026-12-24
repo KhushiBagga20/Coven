@@ -1,4 +1,4 @@
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Maximize2, MicOff, Minimize2, PictureInPicture2, VideoOff, WifiOff, X } from 'lucide-react'

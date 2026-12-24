@@ -188,7 +188,7 @@ export function DrawTable({
                             setPicking(false)
                           }
                         }}
-                        className="btn border-card bg-card capitalize text-press hover:bg-gold hover:text-press"
+                        className="btn border-bone bg-bone capitalize text-press hover:bg-clubs hover:text-press"
                       >
                         {choice}
                       </button>

@@ -53,7 +53,7 @@ export function QueuePanel({
           return (
             <li key={item.id} className="group border-b border-line py-3">
               <button type="button" className="flex w-full items-center gap-3 text-left" disabled={disabled} onClick={() => onPlayNow(item)} aria-label={current ? `Back to ${item.title}` : `Play ${item.title} for everyone`}>
-                <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-[0.5rem] border-[1.5px] border-chalk bg-elevated">{item.thumbnail && <img src={apiUrl(item.thumbnail)} alt="" loading="lazy" className="size-full object-cover" />}</span>
+                <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-[0.5rem] border border-line bg-elevated">{item.thumbnail && <img src={apiUrl(item.thumbnail)} alt="" loading="lazy" className="size-full object-cover" />}</span>
                 <span className="min-w-0">
                   <strong className="line-clamp-2 font-semibold leading-snug">{item.title}</strong>
                   <span className="block truncate text-[0.95rem] text-mist">{current ? 'On now' : `From ${item.addedBy.name}`}{item.duration ? `, ${formatTime(item.duration)}` : ''}</span>

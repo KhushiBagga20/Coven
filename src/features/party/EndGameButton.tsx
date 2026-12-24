@@ -35,7 +35,7 @@ export function EndGameButton({ label, allowed, connected, onEnd }: {
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-[200] bg-press/60" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[1.25rem] border-[1.5px] border-chalk bg-void p-7 text-chalk outline-none">
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[1.25rem] border border-line bg-void p-7 text-chalk outline-none">
           <AlertDialog.Title className="title title-m">End {label}?</AlertDialog.Title>
           <AlertDialog.Description className="mt-3 text-mist">It ends for everyone in the room.</AlertDialog.Description>
           {error && <p role="alert" className="mt-3 font-medium text-signal-bright">{error}</p>}

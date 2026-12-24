@@ -33,9 +33,8 @@ export function fromOldLink(search: string) {
 /** The club's own pages, around the spaces. */
 export const CLUB = {
   home: '/dashboard',
-  spaces: '/spaces',
   games: '/games',
-  wardrobe: '/wardrobe',
+  card: '/card',
   commons: '/commons',
 } as const
 

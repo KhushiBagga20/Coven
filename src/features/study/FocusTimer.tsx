@@ -42,7 +42,7 @@ export function TimerChip({ timer, open, onOpen }: { timer: Timer; open: boolean
   useTick(!!snapshot?.running)
   if (!snapshot) return null
   return (
-    <span className={cn('flex items-center rounded-full border-[1.5px] border-chalk', snapshot.running && snapshot.phase === 'focus' && 'border-vermilion bg-vermilion text-press', !connected && 'opacity-50')}>
+    <span className={cn('flex items-center rounded-full border border-line', snapshot.running && snapshot.phase === 'focus' && 'border-diamonds bg-diamonds text-press', !connected && 'opacity-50')}>
       <button type="button" onClick={onOpen} aria-pressed={open} title={connected ? 'The room’s timer' : 'Reconnecting'} className="min-h-9 rounded-l-full pl-4 pr-1.5 font-semibold tabular-nums"><span className="sr-only">{PHASE[snapshot.phase]}, </span>{clock(remaining())}</button>
       <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} aria-label={snapshot.running ? 'Pause the timer' : 'Start the timer'} className="grid size-9 place-items-center rounded-full">{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}</button>
     </span>
@@ -62,9 +62,9 @@ export function FocusTimer({ timer }: { timer: Timer }) {
       <p className="text-[1.3rem] font-medium">{finished ? `${PHASE[snapshot.phase]}, done. Next: ${PHASE[snapshot.next].toLowerCase()}.` : PHASE[snapshot.phase]}</p>
       {/* Not a live region: reading every second aloud would be unusable. */}
       <p className="title tabular-nums text-[clamp(6rem,27vw,22rem)] leading-[0.86]" aria-live="off">{clock(left)}</p>
-      <div aria-hidden className="mt-7 h-2 max-w-4xl bg-line"><div className={cn('h-full origin-left transition-transform duration-1000 ease-linear', snapshot.phase === 'focus' ? 'bg-vermilion' : 'bg-sage')} style={{ transform: `scaleX(${total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 0})` }} /></div>
+      <div aria-hidden className="mt-7 h-2 max-w-4xl bg-line"><div className={cn('h-full origin-left transition-transform duration-1000 ease-linear', snapshot.phase === 'focus' ? 'bg-diamonds' : 'bg-mint')} style={{ transform: `scaleX(${total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 0})` }} /></div>
       <div className="mt-7 flex flex-wrap items-center gap-2.5">
-        <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} className="btn btn-blue min-h-14 px-8 text-[1.1rem]">{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}{snapshot.running ? 'Pause' : 'Start for everyone'}</button>
+        <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} className="btn btn-main min-h-14 px-8 text-[1.1rem]">{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 fill-current" />}{snapshot.running ? 'Pause' : 'Start for everyone'}</button>
         <button type="button" onClick={() => send({ action: 'skip' })} className="btn min-h-14"><SkipForward aria-hidden className="size-5" /> {snapshot.next === 'focus' ? 'Back to it' : 'Take the break'}</button>
         <button type="button" onClick={() => send({ action: 'reset' })} className="btn btn-quiet min-h-14"><RotateCcw aria-hidden className="size-5" /> Reset</button>
       </div>

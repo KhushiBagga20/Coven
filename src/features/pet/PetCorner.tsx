@@ -372,7 +372,7 @@ export function PetCorner({
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
-                  className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
+                  className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.95rem] outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   <span className="font-semibold text-chalk">{pets.pet.name}</span>
                   <span className={cn('text-[0.95rem]', pets.pet.mood === 'hungry' || pets.pet.mood === 'sad' ? 'text-signal-bright' : 'text-mist')}>
@@ -384,7 +384,7 @@ export function PetCorner({
             ) : (
               <button type="button" onClick={() => setOpen(true)} className="group flex flex-col items-center outline-none" aria-label="Adopt a room pet">
                 <Egg />
-                <span className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 rounded-full px-3.5 py-1.5 text-[0.95rem] font-semibold text-chalk transition-transform group-">
+                <span className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] -mt-1 rounded-full px-3.5 py-1.5 text-[0.95rem] font-semibold text-chalk">
                   Adopt a pet
                 </span>
               </button>
@@ -420,7 +420,7 @@ export function PetCorner({
                   onClick={() => (tucked ? tuck(false) : setOpen(true))}
                   aria-label={tucked ? `Bring ${pets.pet.name} back` : `Open ${pets.pet.name}`}
                   title={tucked ? `Bring ${pets.pet.name} back` : `${pets.pet.name} made room — tap to open`}
-                  className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
+                  className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-11 place-items-center rounded-full text-[1.3rem] outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-signal"
                 >
                   {FACE[pets.pet.species]}
                 </button>
@@ -447,7 +447,7 @@ export function PetCorner({
                     <button
                       type="button"
                       onClick={() => setOpen(true)}
-                      className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
+                      className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] rounded-full px-2.5 py-1 text-[0.95rem] font-semibold text-chalk outline-none transition-transform  focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       {pets.pet.name}
                     </button>
@@ -456,7 +456,7 @@ export function PetCorner({
                       onClick={() => tuck(true)}
                       aria-label={`Tuck ${pets.pet.name} away`}
                       title={`Tuck ${pets.pet.name} away`}
-                      className="border-[1.5px] border-press bg-card text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
+                      className="bg-bone text-press [--color-chalk:var(--color-press)] [--color-mist:#4a4337] grid size-6 place-items-center rounded-full text-[0.95rem] leading-none text-mist outline-none hover:text-chalk focus-visible:outline-2 focus-visible:outline-signal"
                     >
                       –
                     </button>
@@ -488,7 +488,7 @@ export function PetCorner({
 }
 
 /** An egg that can't keep still. */
-export function Egg({ className = 'h-24 w-20 sm:h-32 sm:w-28' }: { className?: string }) {
+export function Egg({ className = 'h-16 w-14' }: { className?: string }) {
   return (
     <motion.svg
       viewBox="0 0 120 140"
@@ -498,11 +498,11 @@ export function Egg({ className = 'h-24 w-20 sm:h-32 sm:w-28' }: { className?: s
       transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
       style={{ originX: 0.5, originY: 1 }}
     >
-      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#16130f" />
-      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f9f2de" stroke="#16130f" strokeWidth="2" />
-      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44 26-14 32-34 30-62C88 42 76 18 60 8Z" fill="#cbbd97" />
-      <g fill="#2331d6"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
-      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#16130f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="66" cy="131" rx="38" ry="6" fill="#0b1713" />
+      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44S12 116 12 88C12 62 28 8 60 8Z" fill="#f7ecd4" stroke="#0b1713" strokeWidth="2" />
+      <path d="M60 8C92 8 108 62 108 88c0 28-22 44-48 44 26-14 32-34 30-62C88 42 76 18 60 8Z" fill="#d9c9a4" />
+      <g fill="#ff7fae"><circle cx="42" cy="58" r="7" /><circle cx="70" cy="46" r="5" /><circle cx="76" cy="92" r="8" /><circle cx="38" cy="100" r="5" /></g>
+      <path d="M22 78l12-9 9 9 11-10 11 10 10-9 13 10" fill="none" stroke="#0b1713" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </motion.svg>
   )
 }

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { Check, X } from 'lucide-react'
 
-import { FaceOf } from '@/features/avatar/known'
+import { FaceOf } from '@/features/deck/Face'
 import { ClipPlayer, type ClipMedia, type ClipStatus } from '@/features/party/ClipPlayer'
 import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'
@@ -87,8 +87,8 @@ const SONG_DIFFICULTIES: { id: SongDifficulty; label: string; hint: string }[] =
 ]
 
 /* The four answers, in the four inks. Letters carry the meaning; colour is decoration. */
-const TILES = ['bg-ultra text-card', 'bg-vermilion text-press', 'bg-gold text-press', 'bg-bottle text-card']
-const CONFETTI = ['#2331d6', '#e4452a', '#f0b429', '#f1e7cb']
+const TILES = ['bg-spades text-press', 'bg-diamonds text-press', 'bg-clubs text-press', 'bg-mint text-press']
+const CONFETTI = ['#8f9bff', '#ff6038', '#ffc83d', '#f7ecd4']
 const REACTIONS = ['🔥', '😂', '😱', '👏', '💀', '🤯', '❤️', '😭'] as const
 
 // ── setup ─────────────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ export function QuizTable({
               <motion.div key={`next-${view.round}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="my-auto">
                 <p className="text-[1.2rem] text-mist">Next, a question about</p>
                 <p className="title title-xl mt-2">{item.tag}</p>
-                <p className="title mt-8 text-[4rem] text-gold tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</p>
+                <p className="title mt-8 text-[4rem] text-clubs tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</p>
               </motion.div>
             ) : (
               <motion.div key={`q-${view.round}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="my-auto">
@@ -262,7 +262,7 @@ export function QuizTable({
               </motion.div>
             )}
           </AnimatePresence>
-          {!playing && <button type="button" onClick={onJoin} className="btn btn-blue mt-6 self-start">Join in</button>}
+          {!playing && <button type="button" onClick={onJoin} className="btn btn-main mt-6 self-start">Join in</button>}
           {error && <p role="alert" className="mt-4 font-medium text-signal-bright">{error}</p>}
           {playing && !song && <PowerUps view={view} act={act} answered={mine !== undefined} />}
           <details className="mt-5 border-t border-line pt-4 lg:hidden"><summary className="cursor-pointer font-semibold">Scores</summary><Scores players={view.players} scores={view.scores} gains={revealed ? view.gains : undefined} done={view.phase === 'question' ? view.answered : undefined} selfId={selfId} /></details>
@@ -312,7 +312,7 @@ function Verdict({ view, playing, gain, skipped, answered, streak }: { view: Qui
   const title = gain > 0 ? `Right, plus ${gain}` : skipped ? 'Skipped' : answered ? 'Not that one' : 'Out of time'
   return (
     <div ref={box} role="status" className="mt-7">
-      {playing && <p className={cn('title title-m', gain > 0 && 'text-gold')}>{title}{gain > 0 && streak >= 2 && <span className="text-chalk">. {streak} in a row</span>}</p>}
+      {playing && <p className={cn('title title-m', gain > 0 && 'text-clubs')}>{title}{gain > 0 && streak >= 2 && <span className="text-chalk">. {streak} in a row</span>}</p>}
       {view.fact && <p className="mt-2 max-w-[60ch] text-[1.1rem] text-mist">{view.fact}</p>}
     </div>
   )
@@ -343,8 +343,8 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
   if (view.playbackError) heading = 'The music stopped'
   let below: ReactNode = <p className="mt-3 text-mist">{view.item!.tag}{view.item!.difficulty ? `, ${view.item!.difficulty}` : ''}</p>
   if (reveal) below = reveal.artist && <p className="mt-3 text-[1.15rem] text-mist">{reveal.artist}</p>
-  else if (view.playbackError) below = <><p role="alert" className="mt-3 max-w-[44ch] font-medium text-signal-bright">{view.playbackError}</p>{onRetry && <button type="button" onClick={onRetry} className="btn btn-blue mt-4">Try again</button>}</>
-  else if (clip === 'blocked') below = <><p className="mt-3 max-w-[44ch] text-mist">Your browser wants you to say yes first.{view.phase === 'ready' ? ' The round hasn’t started.' : ''}</p><button type="button" onClick={onUnlock} className="btn btn-blue mt-4">Turn the sound on</button></>
+  else if (view.playbackError) below = <><p role="alert" className="mt-3 max-w-[44ch] font-medium text-signal-bright">{view.playbackError}</p>{onRetry && <button type="button" onClick={onRetry} className="btn btn-main mt-4">Try again</button>}</>
+  else if (clip === 'blocked') below = <><p className="mt-3 max-w-[44ch] text-mist">Your browser wants you to say yes first.{view.phase === 'ready' ? ' The round hasn’t started.' : ''}</p><button type="button" onClick={onUnlock} className="btn btn-main mt-4">Turn the sound on</button></>
   else if (view.phase === 'question' && clip === 'error') below = <p role="status" className="mt-3 font-medium text-signal-bright">YouTube couldn’t play this clip.</p>
   return (
     <div className="flex items-center gap-6 sm:gap-10">
@@ -358,13 +358,13 @@ function SongStage({ view, clip, left, onUnlock, onRetry }: { view: QuizView; cl
 export function Disc({ spinning, artwork = null, count = null, className = 'size-[clamp(6.5rem,17vw,13rem)]' }: { spinning: boolean; artwork?: string | null; count?: number | null; className?: string }) {
   return (
     <div className={cn('relative shrink-0', className)} aria-hidden>
-      <div className="absolute inset-0 rounded-full border-[1.5px] border-dusk" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a08 0 3px, #2b2721 3px 4px)', animation: 'music-spin 2.4s linear infinite', animationPlayState: spinning ? 'running' : 'paused' }}>
-        <div className="absolute inset-[30%] overflow-hidden rounded-full bg-vermilion">
+      <div className="absolute inset-0 rounded-full border border-dusk" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a08 0 3px, #2b2721 3px 4px)', animation: 'music-spin 2.4s linear infinite', animationPlayState: spinning ? 'running' : 'paused' }}>
+        <div className="absolute inset-[30%] overflow-hidden rounded-full bg-diamonds">
           {artwork ? <img src={artwork} alt="" className="size-full object-cover" /> : <span className="absolute left-1/2 top-[12%] h-[18%] w-[8%] -translate-x-1/2 rounded-full bg-press" />}
         </div>
-        <div className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-paper" />
+        <div className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bone" />
       </div>
-      {count !== null && <span className="title absolute inset-[30%] grid place-items-center rounded-full bg-gold text-[2.4rem] text-press">{count}</span>}
+      {count !== null && <span className="title absolute inset-[30%] grid place-items-center rounded-full bg-clubs text-[2.4rem] text-press">{count}</span>}
     </div>
   )
 }

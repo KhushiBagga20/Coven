@@ -2,8 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
 import type { User } from '@/features/auth/api'
-import { avatarFor } from '@/features/avatar/codec'
-import type { Avatar } from '@/features/avatar/options'
+import { cardFor, type PlayerCard } from '@/features/deck/player'
 import type { Room } from '@/features/rooms/api'
 import type { Present } from '@/features/rooms/usePresence'
 import { usePresenceWatch } from '@/features/rooms/usePresenceWatch'
@@ -13,7 +12,7 @@ import { useRooms } from '@/features/rooms/useRooms'
 export type Person = {
   id: string
   name: string
-  avatar: Avatar
+  card: PlayerCard
   /** The space they are standing in right now, if any. */
   at: Room | null
   /** How many spaces you have in common. */
@@ -54,12 +53,12 @@ export function useClubState(user: User | null) {
         if (known) {
           known.shared += 1
           if (!known.at && room.online.includes(member.id)) known.at = room
-          if (present?.characterId) known.avatar = avatarFor(member.id, present.characterId)
+          if (present?.characterId) known.card = cardFor(member.id, present.characterId)
         } else {
           found.set(member.id, {
             id: member.id,
             name: member.name,
-            avatar: avatarFor(member.id, present?.characterId, member.avatar),
+            card: cardFor(member.id, present?.characterId, member.avatar),
             at: room.online.includes(member.id) ? room : null,
             shared: 1,
           })
@@ -69,7 +68,7 @@ export function useClubState(user: User | null) {
     return [...found.values()].sort((a, b) => Number(!!b.at) - Number(!!a.at) || b.shared - a.shared || a.name.localeCompare(b.name))
   }, [rooms, roster, user?.id])
 
-  const me = useMemo(() => (user ? avatarFor(user.id, user.avatar) : null), [user])
+  const me = useMemo(() => (user ? cardFor(user.id, user.avatar) : null), [user])
   return { ...club, people, user, me }
 }
 

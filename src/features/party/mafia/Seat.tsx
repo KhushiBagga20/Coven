@@ -2,32 +2,18 @@ import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { MicOff, Armchair } from 'lucide-react'
 
-import type { Character } from '@/lib/characters'
+import { CourtChip } from '@/features/deck/CourtCard'
+import { courtOf } from '@/features/deck/player'
+import { characterFor, type Character } from '@/lib/characters'
 import { cn } from '@/lib/utils'
 import { callName } from './helpers'
-import { usePortrait, useSpeaking } from './hooks'
+import { useSpeaking } from './hooks'
 import { ROLE_TITLE, isFamily, type SeatView } from './types'
 
 export function Portrait({ name, character, className }: { name: string; character?: Character; className?: string }) {
-  const src = usePortrait(character)
-  const initials = name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
   return (
-    <div className={cn('relative grid place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,var(--noir-ink-4),var(--noir-panel-lo))] noir-sepia', className)}>
-      {src ? (
-        <img
-          src={src}
-          alt=""
-          draggable={false}
-          className="size-full max-w-none object-cover opacity-95 [filter:grayscale(0.35)_sepia(0.3)_contrast(1.05)]"
-        />
-      ) : (
-        <span className="font-deco text-[2rem] text-[var(--noir-brass)] opacity-80">{initials}</span>
-      )}
+    <div className={cn('relative grid place-items-center overflow-hidden noir-sepia', className)}>
+      <CourtChip court={courtOf((character ?? characterFor(name)).card)} className="size-full opacity-95 [filter:grayscale(0.3)_sepia(0.25)_contrast(1.05)]" />
     </div>
   )
 }
