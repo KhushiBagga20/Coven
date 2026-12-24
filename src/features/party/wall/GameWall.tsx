@@ -6,7 +6,6 @@ import { GAMES, gameById, type Game, type GameId } from '@/components/coven/game
 import { CourtCard } from '@/features/deck/CourtCard'
 import { SUIT_ORDER } from '@/features/deck/inks'
 import { Pip } from '@/features/deck/pieces'
-import { rankOf } from '@/features/deck/Card'
 import { ripple } from '@/features/play/Board'
 import { OnNow } from '@/features/play/OnNow'
 import { StageTitle } from '@/features/play/StageTitle'
@@ -135,7 +134,7 @@ function Tile({ game, awake, picked, on, short, people }: { game: Game; awake: b
   const big = game.id === 'mafia'
   const wide = big || game.id === 'fightkaro'
   const suit = game.court.suit
-  const notch = <span aria-hidden className="notch">{rankOf(game.title)}<Pip suit={suit} /></span>
+  const notch = <span aria-hidden className="notch"><Pip suit={suit} /></span>
   const more = game.lo - people
   return (
     <span data-suit={suit} data-field={FIELD[suit]} className={cn('picture-card game-tile', awake && 'awake', picked && 'picked')}>

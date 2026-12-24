@@ -30,6 +30,10 @@
 .wall button:hover > .game-tile, .wall button:focus-visible > .game-tile, .game-tile.picked { translate: 0 -0.4rem; scale: 1.015; }
 .wall button:active > .game-tile { scale: 0.975; transition-duration: 90ms; }
 
+/* Just the suit. A letter here looks like a key to press, and it isn't one. */
+.game-tile > .notch { min-width: 0; padding: 0.15rem 0.5rem 0.5rem 0.2rem; }
+.game-tile > .notch svg { width: 1.05rem; height: 1.05rem; }
+
 /* The picture takes whatever the words leave it, so a long name never runs over it. */
 .game-tile .act { flex: 1; min-height: 0; padding-top: 0.5rem; }
 .wall > [data-game='mafia'] .act { padding-top: 0; }
