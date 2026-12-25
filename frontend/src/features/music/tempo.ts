@@ -1,0 +1,147 @@
+/**
+ * How fast a song goes, and where its beats fall.
+ *
+ * YouTube's sound can't be listened to from a page, but the tempo of the song
+ * can still be known: Apple publishes half a minute of nearly every song, and
+ * that much is plenty to count. Where the beats land is worked out from when
+ * the words are sung, and set exactly by anybody tapping along.
+ */
+
+/** Beats a minute from a stretch of sound, or null if it hasn't got a steady one. */
+export function tempoOf(sound: ArrayLike<number>, rate: number): number | null {
+  const hop = Math.round(rate / 100)
+  const fps = rate / hop
+  const count = Math.floor(sound.length / hop)
+  if (count < fps * 8) return null
+
+  /* How much louder it just got, low end and the rest apart, so a kick isn't lost under a voice. */
+  const rise = new Float64Array(count)
+  const keep = Math.exp((-2 * Math.PI * 160) / rate)
+  let [low, lowBefore, highBefore] = [0, 0, 0]
+  for (let i = 0; i < count; i += 1) {
+    let [lows, highs] = [0, 0]
+    for (let j = i * hop; j < (i + 1) * hop; j += 1) {
+      low = low * keep + sound[j]! * (1 - keep)
+      lows += low * low
+      highs += (sound[j]! - low) ** 2
+    }
+    const [a, b] = [Math.log1p((lows / hop) * 4000), Math.log1p((highs / hop) * 4000)]
+    if (i) rise[i] = Math.max(0, a - lowBefore) + 0.7 * Math.max(0, b - highBefore)
+    ;[lowBefore, highBefore] = [a, b]
+  }
+  /* Against its own surroundings, so a loud chorus doesn't outvote the verse. */
+  const reach = Math.round(fps / 2)
+  const flat = rise.map((value, i) => {
+    let [sum, n] = [0, 0]
+    for (let j = Math.max(0, i - reach); j <= Math.min(count - 1, i + reach); j += 1) { sum += rise[j]!; n += 1 }
+    return value - sum / n
+  })
+
+  const likeness = (lag: number) => {
+    const [whole, part] = [Math.floor(lag), lag % 1]
+    let sum = 0
+    for (let i = 0; i + whole + 1 < count; i += 1) sum += flat[i]! * (flat[i + whole]! * (1 - part) + flat[i + whole + 1]! * part)
+    return sum / (count - whole)
+  }
+  const self = likeness(0)
+  if (!(self > 0)) return null
+  let best = { bpm: 0, score: 0 }
+  for (let bpm = 64; bpm <= 184; bpm += 0.5) {
+    const lag = (fps * 60) / bpm
+    /* A foot taps somewhere near 115; far from it is more likely half or double. */
+    const usual = Math.exp(-0.5 * (Math.log2(bpm / 115) / 0.55) ** 2)
+    const score = ((likeness(lag) + likeness(lag * 2) + likeness(lag * 4)) / 3 / self) * usual
+    if (score > best.score) best = { bpm, score }
+  }
+  if (best.score < 0.03) return null
+
+  /* Then finely, by how well the whole stretch lines up with it. */
+  const agrees = (bpm: number) => [1, 2, 4].reduce((sum, times) => {
+    const turn = (2 * Math.PI * bpm * times) / 60 / fps
+    let [x, y] = [0, 0]
+    for (let i = 0; i < count; i += 1) { x += flat[i]! * Math.cos(turn * i); y += flat[i]! * Math.sin(turn * i) }
+    return sum + Math.hypot(x, y)
+  }, 0)
+  let fine = { bpm: best.bpm, score: 0 }
+  for (let bpm = best.bpm - 1.2; bpm <= best.bpm + 1.2; bpm += 0.04) {
+    const score = agrees(bpm)
+    if (score > fine.score) fine = { bpm, score }
+  }
+  /* Songs made on a computer are set to a whole number, and over five minutes the difference adds up. */
+  const whole = Math.round(fine.bpm)
+  return Math.abs(fine.bpm - whole) < 0.16 ? whole : Math.round(fine.bpm * 100) / 100
+}
+
+/** The beat a song's words are sung on: a moment, in seconds, that a beat falls on. Null when they don't agree. */
+export function beatOfWords(lines: { at: number; text: string }[], bpm: number): number | null {
+  const length = 60 / bpm
+  let [x, y, n] = [0, 0, 0]
+  for (const { at, text } of lines) {
+    if (!text) continue
+    x += Math.cos((2 * Math.PI * at) / length)
+    y += Math.sin((2 * Math.PI * at) / length)
+    n += 1
+  }
+  if (n < 6 || Math.hypot(x, y) / n < 0.25) return null
+  return ((((Math.atan2(y, x) / (2 * Math.PI)) * length) % length) + length) % length
+}
+
+export type Beat = { bpm: number | null; on: number | null; taps: number[] }
+
+/** Somebody tapped along at `at` seconds into the song. */
+export function tapped(beat: Beat, at: number): Beat {
+  const before = beat.taps
+  const last = before.at(-1)
+  /* Taps in a row are one go at it. */
+  const taps = last !== undefined && at > last && at - last < 2 ? [...before, at].slice(-12) : [at]
+  if (taps.length < 2) {
+    /* One tap, a good while after the last: the same beat, seen from further off, so the speed can be trued up. */
+    if (beat.bpm && beat.on !== null && Math.abs(at - beat.on) > 15) {
+      const length = 60 / beat.bpm
+      const exact = (at - beat.on) / Math.round((at - beat.on) / length)
+      if (Math.abs(exact / length - 1) < 0.004) return { bpm: 60 / exact, on: at, taps }
+    }
+    return { ...beat, on: beat.bpm ? at : beat.on, taps }
+  }
+  const gaps = taps.slice(1).map((tap, i) => tap - taps[i]!).sort((a, b) => a - b)
+  const typical = gaps[gaps.length >> 1]!
+  const bpm = beat.bpm ?? (taps.length >= 4 ? Math.min(200, Math.max(50, 60 / typical)) : null)
+  if (!bpm) return { ...beat, taps }
+  const length = 60 / bpm
+  /* The middle of them all, since no one tap is ever dead on. */
+  const off = taps.map((tap) => { const from = (tap - at) / length; return (from - Math.round(from)) * length })
+  return { bpm, on: at + off.reduce((sum, one) => sum + one, 0) / off.length, taps }
+}
+
+/** "My Only Vice [From GTAVI: Original Score]" is a title and a note about it. */
+export function titleParts(title: string) {
+  const found = /^(.*\S)\s*[[(]([^\])]+)[\])]\s*$/.exec(title)
+  if (!found) return { name: title, note: null }
+  /* What kind of upload it is says nothing about the song. */
+  const note = /\b(official|lyrics?|audio|video|visuali[sz]er|hd|4k)\b/i.test(found[2]!) ? null : found[2]!.trim()
+  return { name: found[1]!, note }
+}
+
+const plain = (text: string) => text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** Find the song's sample and count it. Null when there isn't one, or it isn't this song. */
+export async function findTempo(title: string, artist: string | null, duration: number | null): Promise<number | null> {
+  const { name } = titleParts(title)
+  const query = new URLSearchParams({ entity: 'song', limit: '6', term: `${artist ?? ''} ${name}`.trim() })
+  const answer = await fetch(`https://itunes.apple.com/search?${query}`)
+  if (!answer.ok) throw new Error('No answer')
+  const { results } = (await answer.json()) as { results: { trackName?: string; artistName?: string; previewUrl?: string; trackTimeMillis?: number }[] }
+  const wanted = plain(name)
+  const by = plain(artist ?? '').split(' ').filter((word) => word.length > 2)
+  const same = results.filter((one) => {
+    const [found, who] = [plain(titleParts(one.trackName ?? '').name), plain(one.artistName ?? '')]
+    return one.previewUrl && found && (wanted === found || wanted.includes(found) || found.includes(wanted)) && (!by.length || by.some((word) => who.includes(word) || wanted.includes(who)))
+  })
+  /* The same recording if we can tell: a remix is another speed. */
+  const off = (one: { trackTimeMillis?: number }) => Math.abs((one.trackTimeMillis ?? 0) / 1000 - (duration ?? 0))
+  const pick = duration ? [...same].sort((a, b) => off(a) - off(b))[0] : same[0]
+  if (!pick?.previewUrl) return null
+  const sample = await (await fetch(pick.previewUrl)).arrayBuffer()
+  const sound = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(sample)
+  return tempoOf(sound.getChannelData(0), sound.sampleRate)
+}

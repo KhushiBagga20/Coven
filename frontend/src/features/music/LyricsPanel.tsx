@@ -5,15 +5,16 @@ import { useMusic } from '@/features/music/MusicContext'
 import type { Lyrics } from '@/features/music/types'
 import { activeLineAt } from '@/features/music/useLyrics'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { cn } from '@/lib/utils'
+import { cn, type CSSVars } from '@/lib/utils'
 
 /**
  * The words, following the record.
  *
- * The line being sung is the only one at full weight; everything else is
- * dimmed and smaller. That is the whole design — a lyric view is read at a
- * glance from across a room, so the question it answers has to be "where are
- * we" rather than "what does the page say".
+ * Written straight onto the room, with no box round them. The line being sung
+ * is full size and fills with light as it goes; the others get smaller, softer
+ * and dimmer the further they are from it. A lyric view is read at a glance
+ * from across a room, so the question it answers has to be "where are we"
+ * rather than "what does the page say".
  *
  * Lines are seekable. Once the words are on screen with timings against them,
  * they are the most precise scrubber the song has, and tapping the line you
@@ -39,12 +40,26 @@ export function LyricsPanel({
   const lineRefs = useRef<(HTMLButtonElement | null)[]>([])
   /* When the reader took over. Autoscroll stands down until it lapses. */
   const heldUntil = useRef(0)
-  /* Set while this component is the one scrolling, so its own smooth scroll
-     is not mistaken for the reader grabbing the view. */
-  const selfScrolling = useRef(false)
 
   const lines = lyrics?.kind === 'synced' ? lyrics.lines : null
-  const [, force] = useState(0)
+
+  /* A reader looking around should not be dragged back mid-verse. Their hand on it
+     is what counts, not the scroll itself, which this does plenty of on its own. */
+  const [held, setHeld] = useState(false)
+  const lapse = useRef(0)
+  const follow = () => {
+    window.clearTimeout(lapse.current)
+    heldUntil.current = 0
+    setHeld(false)
+  }
+  const wander = () => {
+    if (!lines) return
+    heldUntil.current = performance.now() + MANUAL_HOLD_MS
+    setHeld(true)
+    window.clearTimeout(lapse.current)
+    lapse.current = window.setTimeout(follow, MANUAL_HOLD_MS)
+  }
+  useEffect(() => () => window.clearTimeout(lapse.current), [])
 
   /*
    * The sung line is found from the player's own clock, read per frame.
@@ -85,6 +100,15 @@ export function LyricsPanel({
           indexRef.current = next
           setIndex(next)
         }
+        /* How much of the line has gone. Until the next one starts, or as long as
+           saying it would take, so it doesn't crawl through a held silence. */
+        const line = current[next]
+        const node = lineRefs.current[next]
+        if (line && node) {
+          const lasts = Math.max(0.6, Math.min((current[next + 1]?.at ?? Infinity) - line.at, 0.7 + line.text.length * 0.085))
+          const gone = Math.min(1, (clock.current() - line.at) / lasts)
+          node.style.setProperty('--sung', `${(gone * 104).toFixed(1)}%`)
+        }
       }
       frame = requestAnimationFrame(read)
     }
@@ -106,35 +130,10 @@ export function LyricsPanel({
     const target = node.offsetTop - box.clientHeight / 2 + node.clientHeight / 2
     if (Math.abs(box.scrollTop - target) < 4) return
 
-    selfScrolling.current = true
     box.scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' })
-    /* Cleared on a timer rather than a scroll-end event, which Safari does
-       not fire. Generous enough to cover a smooth scroll, short enough that a
-       reader taking over immediately afterwards is still noticed. */
-    window.setTimeout(() => {
-      selfScrolling.current = false
-    }, 700)
-  }, [index, lines, reduced])
+  }, [index, lines, reduced, held])
 
-  /* A reader scrolling away should not be dragged back mid-verse. */
-  useEffect(() => {
-    const box = scroller.current
-    if (!box) return
-
-    const onScroll = () => {
-      if (selfScrolling.current) return
-      heldUntil.current = performance.now() + MANUAL_HOLD_MS
-      /* Re-render so the "following" affordance updates immediately. */
-      force((n) => n + 1)
-    }
-
-    box.addEventListener('scroll', onScroll, { passive: true })
-    return () => box.removeEventListener('scroll', onScroll)
-  }, [])
-
-  const held = performance.now() < heldUntil.current
-
-  const box = 'relative min-h-0 min-w-0 flex-1'
+  const box = 'relative min-h-0 min-w-0 flex-1 overflow-hidden'
   if (loading) return <CovenLoader line="Finding the words" className={box} />
   if (!lyrics || lyrics.kind === 'none') return <div className={cn(box, 'grid place-items-center p-8')}><p className="max-w-[40ch] text-center text-mist">Nobody’s written the words down for this one. New and regional songs are often missing.</p></div>
   if (lyrics.kind === 'plain') {
@@ -145,21 +144,21 @@ export function LyricsPanel({
     )
   }
   return (
-    <div className={cn(box, 'max-[899px]:min-h-[60vh]')}>
+    <div className={cn(box, 'arrive')}>
       {/* Air above and below, so the first and last lines can reach the middle. */}
-      <div ref={scroller} data-lenis-prevent className="scrollbar-none absolute inset-0 overflow-y-auto overscroll-contain px-6 py-[36vh] sm:px-12">
-        <div className="mx-auto max-w-3xl">
+      <div ref={scroller} data-lenis-prevent onWheel={wander} onTouchMove={wander} className="words scrollbar-none absolute inset-0 overflow-y-auto overscroll-contain px-6 sm:px-10">
+        <div className="mx-auto max-w-[46rem] py-[36vh]">
           {lyrics.lines.map((line, at) => {
             const current = at === index
+            const away = Math.abs(at - Math.max(0, index))
+            const fade = { '--near': (at < index ? 0.42 : 0.72) * Math.max(0.35, 1 - (away - 1) * 0.16), '--soft': `${held ? 0 : Math.min(3, Math.max(0, away - 1) * 0.7)}px` } as CSSVars
             /* Instrumental gaps carry no words. Marked rather than skipped, because the pause is part of the song. */
-            if (!line.text) return <div key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node as unknown as HTMLButtonElement }} aria-hidden className={cn('my-4 h-[1.5px] w-16', current ? 'bg-chalk' : 'bg-line')} />
-            return (
-              <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => onSeek(line.at)} aria-current={current ? 'true' : undefined} className={cn('title block w-full rounded-lg py-2 text-left text-[clamp(1.6rem,3.4vw,2.9rem)] leading-[1.12] transition-colors duration-300', current ? 'text-chalk' : at < index ? 'text-line' : 'text-dusk/60 hover:text-mist')}>{line.text}</button>
-            )
+            if (!line.text) return <div key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node as unknown as HTMLButtonElement }} aria-hidden className={cn('flex gap-3 py-4 transition-opacity duration-500', current ? 'opacity-100' : 'opacity-25')}>{[0, 1, 2].map((one) => <span key={one} className="size-3.5 rotate-45 rounded-[0.15rem] bg-hearts" />)}</div>
+            return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,3.7rem)] leading-[1.04]"><span>{line.text}</span></button>
           })}
         </div>
       </div>
-      {held && <button type="button" onClick={() => { heldUntil.current = 0; force((n) => n + 1) }} className="btn btn-ink btn-small absolute bottom-5 left-1/2 -translate-x-1/2">Back to the song</button>}
+      {held && <button type="button" onClick={follow} className="btn btn-ink btn-small absolute bottom-4 left-1/2 -translate-x-1/2">Back to the song</button>}
     </div>
   )
 }

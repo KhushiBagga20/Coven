@@ -242,7 +242,7 @@ export function Crate({ library, alone }: { library: ReturnType<typeof useLibrar
   const piles: [View, string][] = [['next', queue.length ? `Up next, ${queue.length}` : 'Up next'], ['played', 'Played here'], ['liked', 'Liked'], ['playlists', 'Playlists']]
 
   return (
-    <div className="fade-end min-w-0 flex-1 min-[900px]:overflow-y-auto" data-lenis-prevent>
+    <div className="fade-end min-w-0 flex-1 overflow-y-auto" data-lenis-prevent>
       <input ref={filePicker} type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/opus,audio/wav,audio/flac" className="hidden" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }} />
       <Sheet open={newListFor !== null} onClose={() => setNewListFor(null)} title="A new playlist" lead={newListFor ? `“${newListFor.title}” goes in first. Everyone in the space can see it.` : undefined}>
         <NameForm action="Make it" onSubmit={(name) => {

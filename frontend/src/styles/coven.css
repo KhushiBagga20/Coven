@@ -116,19 +116,30 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 /* The little players: the song's colour coming off the cover, then the usual ground. */
 .song-ground { background: linear-gradient(160deg, color-mix(in oklab, var(--tint-room) 85%, var(--color-deep)), var(--color-deep) 78%); }
 
-/* The light in the room while it plays. Two pools of it, drifting. */
-.song-light { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--tint-room) 42%, transparent), transparent 70%); }
-.song-light::before, .song-light::after { content: ''; position: absolute; width: 90vmax; aspect-ratio: 1; border-radius: 50%; animation: song-drift 26s ease-in-out infinite alternate; }
-.song-light::before { left: -22vmax; top: -34vmax; background: radial-gradient(closest-side, color-mix(in oklab, var(--tint-room) 92%, transparent), transparent); }
-.song-light::after { right: -26vmax; bottom: -44vmax; background: radial-gradient(closest-side, color-mix(in oklab, var(--tint-room-2) 95%, transparent), transparent); animation-duration: 34s; animation-direction: alternate-reverse; }
-@keyframes song-drift { to { transform: translate(16vmax, 9vmax) scale(1.18); } }
+/* The room the record plays in. The cover, out of focus, is the wall; Floor.tsx draws the rest. */
+.floor { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--tint-room) 55%, #050404), color-mix(in oklab, var(--tint-room) 80%, #050404) 54%, color-mix(in oklab, var(--tint-room-2) 40%, #050404) 60%, #050404); }
+.floor-haze { position: absolute; inset: -12% -8% 38%; opacity: 0.62; mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.floor-haze img { width: 100%; height: 100%; object-fit: cover; filter: blur(3.4rem) saturate(1.5) brightness(0.72); }
+/* So the title and what you press can always be read, whatever's lit under them. */
+.floor-shade { position: absolute; inset: 0; background: radial-gradient(46% 24% at 50% 80%, rgb(5 4 4 / 0.55), transparent), linear-gradient(to top, rgb(5 4 4 / 0.8), rgb(5 4 4 / 0.66) 12rem, transparent 18rem); }
 
 /* The record, big enough to be the room. */
-.disc { --beat: 0; position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; }
-.disc-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, var(--tint) 52%, transparent); opacity: calc(0.24 + var(--beat) * 0.42); scale: calc(1 + var(--beat) * 0.07); filter: blur(1.4rem); }
+.disc-room { container-type: size; display: grid; place-items: center; flex: 1; min-height: 6rem; width: 100%; }
+.disc { --beat: 0; position: relative; display: grid; place-items: center; width: min(94cqh, 84cqw, 34rem); aspect-ratio: 1; border-radius: 50%; scale: calc(1 + var(--beat) * 0.022); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.disc-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, var(--tint) 52%, transparent); opacity: calc(0.3 + var(--beat) * 0.5); scale: calc(1 + var(--beat) * 0.08); filter: blur(1.4rem); }
 .disc-vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle at center, #0b0909 0 2px, #1f1817 2px 3px); box-shadow: 0 2rem 4rem -1rem #000, inset 0 0 0 1px rgb(245 238 225 / 0.14); }
 /* The shine stays where the lamp is while the record goes round under it. */
 .disc-shine { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 8%, color-mix(in oklab, var(--tint) 46%, white 22%) 13%, transparent 19% 50%, transparent 58%, color-mix(in oklab, var(--tint-2) 50%, white 14%) 63%, transparent 69%); opacity: 0.4; mix-blend-mode: screen; }
+
+/* The songs, in the room with the record: the light goes down behind them, with no edge to it. */
+.song-shelf { background: linear-gradient(to right, transparent, rgb(12 10 10 / 0.72) 9%); }
+
+/* The words. The line being sung fills up as it's sung; the rest fall away from it. */
+.words { mask-image: linear-gradient(to bottom, transparent 2%, #000 24% 74%, transparent 98%); }
+.word-line { display: block; width: 100%; padding: 0.2em 0; text-align: left; text-wrap: balance; transform-origin: 0 50%; opacity: var(--near); scale: 0.8; filter: blur(var(--soft)); transition: opacity 500ms ease, scale 620ms var(--spring), filter 500ms ease; }
+.word-line:hover, .word-line:focus-visible { opacity: 0.9; filter: none; }
+.word-line[aria-current] { opacity: 1; scale: 1; filter: drop-shadow(0 0 0.7em color-mix(in oklab, var(--tint) 65%, transparent)); }
+.word-line[aria-current] > span { --sung: 0%; color: transparent; background: linear-gradient(to right, var(--color-bone) var(--sung), color-mix(in oklab, var(--tint) 45%, white) calc(var(--sung) + 1%), rgb(245 238 225 / 0.42) calc(var(--sung) + 9%)); background-clip: text; -webkit-background-clip: text; box-decoration-break: slice; }
 
 /* A panel: the ground, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }
@@ -230,7 +241,7 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
   a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift { transform: none; }
   .picture-card { transition: none; }
   .group:hover .picture-card { transform: none; }
-  .song-light::before, .song-light::after { animation: none; }
+  .word-line { transition: none; }
   .song-ink, .stage.song-ink { transition: none; }
   .arrive, .hop, .lit, .figure-body, .figure-head, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }

@@ -38,7 +38,8 @@ const MOOD_LINE: Record<Pet['mood'], string> = {
 /** Where the companion sits in each activity, clear of that activity's own controls. */
 const COMPANION_SPOT: Record<string, string> = {
   watch: 'bottom-[10rem] left-3 sm:bottom-[7.5rem] sm:left-5',
-  music: 'bottom-[10rem] left-3 sm:bottom-[8rem] sm:left-5',
+  /* Beside the dock where there's room, or else in the top corner: the foot of this one is all buttons. */
+  music: 'top-3 left-3 xl:top-auto xl:bottom-4 xl:left-5',
   games: 'bottom-20 left-3 sm:bottom-5 sm:left-5',
   study: 'bottom-3 left-3 sm:bottom-5 sm:left-5',
 }
