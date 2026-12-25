@@ -5,179 +5,193 @@ import type { Pulse } from '@/features/music/usePulse'
 import { calm } from '@/lib/motion'
 
 type Colour = [number, number, number]
-const toward = (from: Colour, to: Colour, by: number): Colour => [from[0] + (to[0] - from[0]) * by, from[1] + (to[1] - from[1]) * by, from[2] + (to[2] - from[2]) * by]
-const css = (colour: Colour, alpha: number) => `rgb(${colour.map(Math.round).join(' ')} / ${alpha.toFixed(3)})`
-/** The same square always gets the same number, so nothing has to be remembered between frames. */
-const dice = (a: number, b: number, c: number) => {
-  const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
-  return n - Math.floor(n)
-}
-const mod = (n: number, by: number) => ((n % by) + by) % by
 
-/** Where the floor meets the wall, as a share of the height. */
-const HORIZON = 0.56
-/** How deep a square is, and how far back we bother drawing them. */
-const DEEP = 0.3
-const FAR = 9
+const CORNERS = `#version 300 es
+in vec2 spot;
+void main() { gl_Position = vec4(spot, 0.0, 1.0); }`
+
+/*
+ * The whole room, worked out for each point of it. What comes out is light to
+ * be added (colour) and how much of the wall behind to cover (alpha).
+ */
+const ROOM = `#version 300 es
+precision highp float;
+uniform vec2 size;
+uniform vec3 disc;     // x, y, radius
+uniform vec3 one;
+uniform vec3 two;
+uniform float roll;    // squares gone by
+uniform float flow;    // beats gone by
+uniform float hit;
+uniform float drift;   // seconds, for what isn't in time with anything
+out vec4 light;
+const float TURN = 6.2831853;
+
+/* A chessboard that melts to grey as it gets too small to draw, so nothing shimmers far off. */
+float board(vec2 p, vec2 w) {
+  vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+  return 0.5 - 0.5 * i.x * i.y;
+}
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
+  float horizon = size.y * 0.56;
+  float drop = size.y - horizon;
+  float wide = max(size.x / 8.0, 92.0);
+  vec3 sum = vec3(0.0);
+  float cover = 0.0;
+
+  if (p.y > horizon) {
+    float z = drop / (p.y - horizon);
+    vec2 at = vec2((p.x - disc.x) / wide * z, z / 0.3);
+    vec2 fine = vec2(z / wide, z * z / drop / 0.3) + 0.001;
+    vec2 tile = at + vec2(0.0, roll);
+    float pale = board(tile, fine);
+    /* Each square is lit as one, until they're too small for it to matter. */
+    vec2 whole = floor(tile) + 0.5 - vec2(0.0, roll);
+    vec2 place = mix(whole, at, smoothstep(0.25, 0.9, max(fine.x, fine.y)));
+
+    /* One long swell a bar, going out from under the record. */
+    float away = length((place - vec2(0.0, 11.0)) * vec2(1.0, 0.75));
+    float wave = 0.5 + 0.5 * cos(TURN * (away * 0.085 - flow * 0.25));
+    wave = wave * wave * (3.0 - 2.0 * wave);
+    /* Slow pools of the two colours, wandering. */
+    float pool = 0.5 + 0.25 * sin(place.x * 0.62 + drift * 0.21) + 0.25 * sin(place.y * 0.37 - place.x * 0.3 - drift * 0.16);
+    vec3 colour = mix(one, two, smoothstep(0.3, 0.75, pool));
+    float fog = exp(-(z - 1.0) * 0.17);
+    float heat = (0.2 + 0.55 * wave * (0.55 + 0.45 * pool)) * (1.0 + 0.16 * hit) * exp(-away * 0.035);
+    sum += colour * heat * mix(0.42, 1.0, pale) * fog;
+    sum += vec3(0.96, 0.93, 0.88) * 0.05 * pale * fog;
+    cover = 0.35 * fog;
+  }
+
+  /* Light pooled where the floor meets the wall, and round the record. */
+  vec2 far = (p - vec2(disc.x, horizon)) / vec2(size.x * 0.5, drop * 0.34);
+  sum += one * (0.34 + 0.07 * hit) * exp(-dot(far, far) * 2.2);
+  float from = length(p - disc.xy) / max(disc.z, 1.0);
+  sum += one * (0.2 + 0.12 * hit) * exp(-max(from - 0.9, 0.0) * 3.2) * step(1.0, disc.z);
+
+  /* Lamps, swinging very slowly. Soft all the way across, with no edge to catch the eye. */
+  for (int i = 0; i < 5; i++) {
+    float n = float(i);
+    float top = size.x * (n + 0.5) / 5.0;
+    float foot = top + sin(drift * 0.13 + n * 1.9) * size.x * 0.13;
+    float down = p.y / (horizon * 1.3);
+    float across = (p.x - mix(top, foot, down)) / (size.x * mix(0.006, 0.075, down));
+    sum += mix(one, two, mod(n, 2.0)) * 0.3 * exp(-across * across) * (1.0 - smoothstep(0.0, 1.0, down));
+  }
+
+  /* A grain too fine to see, or the long fades would show as stripes. */
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  light = vec4(max(sum + grain / 255.0, 0.0), cover);
+}`
 
 /**
  * The room the record plays in: COVEN's board, laid down as a dancefloor.
  *
- * On every beat a ring of squares lights up and runs out across it, a few more
- * go off on their own, the lamps come up, and a wave leaves the record. The
- * floor itself rolls towards you half a square a beat, so it's always in time
- * even when you're not looking at the lights.
+ * Nothing in here flashes. The floor glides at one speed, one long swell of
+ * light a bar rolls out from under the record, and each beat only lifts the
+ * light a little, rising and falling. Whatever the song does, what's drawn is
+ * eased towards it, so a skip or a tap never makes it jump.
  */
 export function Floor({ ink, artwork, read, playing, disc }: { ink: Ink; artwork: string | null; read: () => Pulse; playing: boolean; disc: RefObject<HTMLElement | null> }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const haze = useRef<HTMLDivElement>(null)
-  const wanted = useRef(ink)
-  wanted.current = ink
-  const shown = useRef<[Colour, Colour] | null>(null)
+  const now = useRef({ ink, read, playing })
+  now.current = { ink, read, playing }
+  const wake = useRef<() => void>(() => undefined)
 
   useEffect(() => {
     const surface = canvas.current
-    const paint = surface?.getContext('2d')
-    if (!surface || !paint) return
+    const gl = surface?.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'low-power' })
+    /* Without it there's still the wall. */
+    if (!surface || !gl) return
+    const program = gl.createProgram()!
+    for (const [kind, text] of [[gl.VERTEX_SHADER, CORNERS], [gl.FRAGMENT_SHADER, ROOM]] as const) {
+      const shader = gl.createShader(kind)!
+      gl.shaderSource(shader, text)
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+    }
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
+    gl.useProgram(program)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(gl.getAttribLocation(program, 'spot'), 2, gl.FLOAT, false, 0, 0)
+    const put = Object.fromEntries(['size', 'disc', 'one', 'two', 'roll', 'flow', 'hit', 'drift'].map((name) => [name, gl.getUniformLocation(program, name)]))
+
     const still = calm()
-    let [width, height, frame, then] = [0, 0, 0, 0]
+    const s = { frame: 0, then: 0, roll: 0, flow: 0, hit: 0, drift: 0, speed: 0, one: null as Colour | null, two: null as Colour | null, x: 0, y: 0, r: 0 }
 
-    const draw = () => {
-      const time = performance.now()
-      const pulse = playing ? read() : { hit: 0, at: Math.floor(read().at) + 0.5 }
-      const { hit } = still ? { hit: 0.35 } : pulse
-      const at = still ? 0.4 : pulse.at
-      const [count, part] = [Math.floor(at), at - Math.floor(at)]
+    const draw = (time: number) => {
+      const passed = s.then ? Math.min(0.1, (time - s.then) / 1000) : 0
+      s.then = time
+      const { ink: wanted, read: ask, playing: on } = now.current
+      const pulse = on && !still ? ask() : { hit: 0, at: s.flow, rate: 0 }
+      /* Comes to rest and gets going again, rather than stopping dead. */
+      s.speed += (pulse.rate - s.speed) * (1 - Math.exp(-passed * 2.5))
+      s.roll = (s.roll + passed * s.speed * 0.34) % 1000
+      s.drift += passed * (0.25 + 0.75 * Math.min(1, s.speed))
+      /* The swell goes at the song's speed and is only leaned towards the bar, never put there. */
+      const off = pulse.at - s.flow
+      s.flow += passed * s.speed + (off - 4 * Math.round(off / 4)) * (1 - Math.exp(-passed * 1.5))
+      s.hit += (pulse.hit - s.hit) * (1 - Math.exp(-passed / 0.03))
 
-      const by = playing && shown.current ? (then ? Math.min(1, (time - then) / 500) : 0) : 1
-      then = time
-      const goal: [Colour, Colour] = [keyOf(wanted.current).colour, keyOf({ hue: wanted.current.hue2, chroma: wanted.current.chroma2 }).colour]
-      shown.current = shown.current ? [toward(shown.current[0], goal[0], by), toward(shown.current[1], goal[1], by)] : goal
-      const [one, two] = shown.current
+      const goal = [keyOf(wanted).colour, keyOf({ hue: wanted.hue2, chroma: wanted.chroma2 }).colour] as [Colour, Colour]
+      const by = s.one && !still ? 1 - Math.exp(-passed * 2) : 1
+      s.one = goal[0].map((value, i) => { const was = s.one?.[i] ?? value; return was + (value - was) * by }) as Colour
+      s.two = goal[1].map((value, i) => { const was = s.two?.[i] ?? value; return was + (value - was) * by }) as Colour
 
+      /* Where the record is laid out, not where it's got to, so its own swell doesn't shake the room. */
       const box = disc.current?.getBoundingClientRect()
-      const own = surface.getBoundingClientRect()
-      const middle = box?.width ? { x: box.left + box.width / 2 - own.left, y: box.top + box.height / 2 - own.top, r: box.width / 2 } : null
-      const [centre, horizon] = [middle?.x ?? width / 2, height * HORIZON]
-      paint.clearRect(0, 0, width, height)
-
-      /* The floor. Rows run away from you; `z` is how far, 1 being the front edge. */
-      const wide = Math.max(width / 8, 92)
-      const rolled = still ? 0 : (count + part * part * (3 - 2 * part)) * 0.5
-      const [step, slide] = [Math.floor(rolled), rolled - Math.floor(rolled)]
-      const drop = height - horizon
-      for (let row = -1; row < (FAR - 1) / DEEP; row += 1) {
-        const near = 1 + (row + 1 - slide - 1) * DEEP
-        const z = Math.max(1, near)
-        const back = near + DEEP
-        if (back <= 1) continue
-        const [front, rear] = [horizon + drop / z, horizon + drop / back]
-        const fog = Math.min(1, 2.6 / back) * Math.min(1, (FAR - back) / 2.5)
-        if (fog <= 0) continue
-        const [w, v] = [wide / z, wide / back]
-        const from = Math.floor(-centre / v) - 1
-        const to = Math.ceil((width - centre) / v) + 1
-        for (let column = from; column < to; column += 1) {
-          /* The same square as it comes nearer, whichever row it's got to. */
-          const square = row + step
-          const pale = mod(column + square, 2) === 0
-          const reach = Math.hypot(column + 0.5, (back - 3.4) / DEEP * 0.8)
-          let heat = 0
-          for (let ago = 0; ago < 3; ago += 1) {
-            const age = part + ago
-            const strength = mod(count - ago, 4) === 0 ? 1 : 0.62
-            heat += Math.max(0, 1 - Math.abs(reach - age * 4.6) / 2) * Math.exp(-age * 0.6) * strength * 1.25
-          }
-          if (dice(column, square, count) > 0.8) heat += 0.2 + hit * 0.9
-          if (dice(column, square, count - 1) > 0.8) heat += Math.exp(-2.2 * (part + 0.3)) * 0.8
-          const alpha = Math.min(0.92, heat * (pale ? 1 : 0.55)) * fog
-          paint.beginPath()
-          paint.moveTo(centre + column * w, front)
-          paint.lineTo(centre + (column + 1) * w, front)
-          paint.lineTo(centre + (column + 1) * v, rear)
-          paint.lineTo(centre + column * v, rear)
-          if (pale) {
-            paint.fillStyle = `rgb(245 238 225 / ${(0.1 * fog).toFixed(3)})`
-            paint.fill()
-          }
-          if (alpha > 0.015) {
-            paint.fillStyle = css(dice(column, square, 9) > 0.62 ? two : one, alpha)
-            paint.fill()
-          }
-        }
+      if (box?.width) {
+        const own = surface.getBoundingClientRect()
+        const ease = s.r && !still ? 1 - Math.exp(-passed * 9) : 1
+        s.x += (box.left + box.width / 2 - own.left - s.x) * ease
+        s.y += (box.top + box.height / 2 - own.top - s.y) * ease
+        s.r += (disc.current!.offsetWidth / 2 - s.r) * ease
+      } else {
+        s.x = surface.clientWidth / 2
+        s.r = 0
       }
-
-      paint.globalCompositeOperation = 'lighter'
-      /* Light pooling where the floor meets the wall. */
-      const pool = paint.createRadialGradient(centre, horizon * 5, 0, centre, horizon * 5, drop * 0.9)
-      pool.addColorStop(0, css(one, 0.3 + hit * 0.3))
-      pool.addColorStop(1, css(one, 0))
-      paint.save()
-      paint.scale(1, 0.2)
-      paint.fillStyle = pool
-      paint.fillRect(0, horizon * 5 - drop, width, drop * 2)
-      paint.restore()
-      /* Lamps, up in the dark, swinging a bar at a time. */
-      for (let lamp = 0; lamp < 6; lamp += 1) {
-        const x = (width * (lamp + 0.5)) / 6
-        const swing = Math.sin((at * Math.PI) / 8 + lamp * 1.9) * width * 0.16
-        const [foot, half] = [x + swing + (width / 2 - x) * 0.25, width * 0.055]
-        const lit = mod(lamp + count, 2) === 0 ? 0.1 + hit * 0.2 : 0.06
-        const beam = paint.createLinearGradient(0, 0, 0, horizon * 1.25)
-        const colour = lamp % 3 === 1 ? two : one
-        beam.addColorStop(0, css(colour, lit))
-        beam.addColorStop(1, css(colour, 0))
-        paint.fillStyle = beam
-        paint.beginPath()
-        paint.moveTo(x - 5, -10)
-        paint.lineTo(x + 5, -10)
-        paint.lineTo(foot + half, horizon * 1.25)
-        paint.lineTo(foot - half, horizon * 1.25)
-        paint.fill()
-      }
-      /* What comes off the record. */
-      if (middle && !still) {
-        for (let ago = 0; ago < 2; ago += 1) {
-          const age = part + ago
-          paint.strokeStyle = css(ago % 2 ? two : one, 0.5 * Math.exp(-age * 2) * (playing ? 1 : 0))
-          paint.lineWidth = 2.5
-          paint.beginPath()
-          paint.arc(middle.x, middle.y, middle.r * (1.03 + age * 0.34), 0, Math.PI * 2)
-          paint.stroke()
-        }
-      }
-      paint.globalCompositeOperation = 'source-over'
-      disc.current?.style.setProperty('--beat', (playing ? hit : 0).toFixed(3))
-      if (haze.current) haze.current.style.opacity = (0.62 + (playing ? hit : 0) * 0.22).toFixed(3)
+      gl.uniform2f(put.size!, surface.width, surface.height)
+      gl.uniform3f(put.disc!, s.x, s.y, s.r)
+      gl.uniform3f(put.one!, s.one[0] / 255, s.one[1] / 255, s.one[2] / 255)
+      gl.uniform3f(put.two!, s.two[0] / 255, s.two[1] / 255, s.two[2] / 255)
+      gl.uniform1f(put.roll!, s.roll)
+      gl.uniform1f(put.flow!, s.flow % 4000)
+      gl.uniform1f(put.hit!, s.hit)
+      gl.uniform1f(put.drift!, s.drift)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      disc.current?.style.setProperty('--beat', s.hit.toFixed(3))
     }
-
-    const loop = () => {
-      draw()
-      frame = requestAnimationFrame(loop)
+    const loop = (time: number) => {
+      draw(time)
+      /* Paused, it settles and then stops asking for frames. */
+      s.frame = !still && (now.current.playing || s.speed > 0.01) ? requestAnimationFrame(loop) : 0
     }
-    const fit = () => {
-      /* It's all soft light, so it needn't be drawn at a screen's full sharpness. */
-      const sharp = Math.min(1.5, window.devicePixelRatio || 1)
-      width = surface.clientWidth
-      height = surface.clientHeight
-      surface.width = Math.round(width * sharp)
-      surface.height = Math.round(height * sharp)
-      paint.setTransform(sharp, 0, 0, sharp, 0, 0)
-      draw()
-    }
-    const watcher = new ResizeObserver(fit)
+    wake.current = () => { if (!s.frame) { s.then = 0; s.frame = requestAnimationFrame(loop) } }
+    const watcher = new ResizeObserver(() => {
+      /* One dot a point is plenty: it's all soft light. */
+      surface.width = surface.clientWidth
+      surface.height = surface.clientHeight
+      gl.viewport(0, 0, surface.width, surface.height)
+      draw(performance.now())
+    })
     watcher.observe(surface)
-    fit()
-    if (playing && !still) frame = requestAnimationFrame(loop)
+    wake.current()
     return () => {
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(s.frame)
       watcher.disconnect()
+      wake.current = () => undefined
     }
-  }, [read, playing, disc, ink])
+  }, [disc])
+  useEffect(() => wake.current(), [ink, playing])
 
   return (
     <div aria-hidden className="floor">
-      <div ref={haze} className="floor-haze">{artwork && <img key={artwork} src={artwork} alt="" className="arrive" />}</div>
+      <div className="floor-haze">{artwork && <img key={artwork} src={artwork} alt="" className="arrive" />}</div>
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <span className="floor-shade" />
     </div>

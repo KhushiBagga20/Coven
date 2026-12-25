@@ -1,4 +1,5 @@
-import { beatOfWords, tapped, tempoOf, titleParts, type Beat } from '@/features/music/tempo'
+import { ALWAYS, NO_BEAT, tapped, tempoOf, titleParts, type Beat } from '@/features/music/tempo'
+import { swell } from '@/features/music/usePulse'
 
 const RATE = 11025
 /** A kick on every beat and a tick between, under a steady hum. */
@@ -21,25 +22,42 @@ test('silence and scraps have no tempo', () => {
   expect(tempoOf(song(120, 3), RATE)).toBeNull()
 })
 
-test('words sung on the beat say where it is, and words sung anywhere don’t', () => {
-  const on = Array.from({ length: 20 }, (_, i) => ({ at: 0.3 + i * 4 * 0.5, text: 'la' }))
-  expect(beatOfWords(on, 120)).toBeCloseTo(0.3, 3)
-  expect(beatOfWords(on.map((line, i) => ({ ...line, at: line.at + (i % 4) * 0.125 })), 120)).toBeNull()
+const sure: Beat = { ...NO_BEAT, bpm: 90, good: ALWAYS }
+/** How far the lights are from the song, in seconds, `at` seconds in. */
+const slip = (beat: Beat, bpm: number, first: number, at: number) => {
+  const next = first + Math.round(((at - first) * bpm) / 60) * (60 / bpm)
+  const lit = beat.on! + Math.round(((next - beat.on!) * beat.bpm!) / 60) * (60 / beat.bpm!)
+  return Math.abs(lit - next)
+}
+
+test('tapping again never changes a speed we know, however clumsy, so it can’t drift', () => {
+  let beat = sure
+  for (const [bar, late] of [[10, 0.05], [35, -0.06], [60, 0.04], [140, 0.05]] as const) beat = tapped(beat, bar * (60 / 90) * 4 + late)
+  expect(beat.bpm).toBe(90)
+  expect(slip(beat, 90, 0, 298)).toBeLessThan(0.07)
 })
 
-test('one tap sets the beat, and tapping alone finds the tempo', () => {
-  const known: Beat = { bpm: 90, on: null, taps: [] }
-  expect(tapped(known, 10).on).toBe(10)
-  let blank: Beat = { bpm: null, on: null, taps: [] }
-  for (const at of [5, 5.5, 6.01, 6.49, 7]) blank = tapped(blank, at)
-  expect(blank.bpm).toBeGreaterThan(115)
-  expect(blank.bpm).toBeLessThan(125)
-  expect(blank.on).toBeCloseTo(7, 1)
+test('tapping a few times in a row evens out the clumsy ones', () => {
+  let beat = sure
+  for (const [i, late] of [0.05, -0.04, 0.03, -0.05, 0.04, -0.03].entries()) beat = tapped(beat, 20 + i * (60 / 90) + late)
+  expect(slip(beat, 90, 20, 290)).toBeLessThan(0.02)
 })
 
-test('tapping again later trues up the speed', () => {
-  const first = tapped({ bpm: 90, on: null, taps: [] }, 10)
-  expect(tapped(first, 10 + 150 * (60 / 90.1)).bpm).toBeCloseTo(90.1, 2)
+test('tapping alone finds the speed, is only trusted near by, and gets better', () => {
+  let beat = NO_BEAT
+  for (const at of [5, 5.52, 5.99, 6.51, 7.01, 7.49, 8]) beat = tapped(beat, at)
+  expect(Math.abs(beat.bpm! - 120)).toBeLessThan(1.5)
+  expect(beat.good).toBeLessThan(12)
+  expect(slip(beat, 120, 5, 8 + beat.good / 2)).toBeLessThan(0.08)
+  const better = tapped(beat, 14.02)
+  expect(Math.abs(better.bpm! - 120)).toBeLessThan(0.5)
+  expect(better.good).toBeGreaterThan(beat.good)
+})
+
+test('the light only ever swells: full on the beat, and never a jump', () => {
+  expect(swell(0)).toBe(1)
+  const steps = Array.from({ length: 1000 }, (_, i) => Math.abs(swell(((i + 1) % 1000) / 1000) - swell(i / 1000)))
+  expect(Math.max(...steps)).toBeLessThan(0.01)
 })
 
 test('a title loses its brackets', () => {

@@ -30,7 +30,7 @@ export function Deck({ liked, onToggleLike, beside, onBeside, hasWords, selfId }
   const recorders = listeners.filter((one) => one.recording)
   const trouble = error ?? singalong.error
   const waiting = queue.filter((one) => one.id !== track?.id).length
-  const pill = 'btn btn-small bg-press/45! backdrop-blur-md hover:bg-press/70! aria-pressed:bg-chalk! aria-pressed:text-void'
+  const pill = 'btn btn-small bg-press/60! hover:bg-press/80! aria-pressed:bg-chalk! aria-pressed:text-void'
   const toggle = (which: 'words' | 'songs') => onBeside(beside === which ? null : which)
   const doing = [...listeners.filter((one) => one.singing).map((one) => `${one.id === selfId ? 'You’re' : `${one.name} is`} singing`), ...(recorders.length ? [`${recorders.map((one) => (one.id === selfId ? 'you' : one.name)).join(' and ')} recording`] : [])].join(', ')
   const note = trouble ?? (elsewhere ? 'Playing in your other tab. Press anywhere to hear it here.' : soundHeld && snapshot?.playing ? 'Tap anywhere to hear it.' : null)

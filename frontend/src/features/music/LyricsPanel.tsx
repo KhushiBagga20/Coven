@@ -11,8 +11,8 @@ import { cn, type CSSVars } from '@/lib/utils'
  * The words, following the record.
  *
  * Written straight onto the room, with no box round them. The line being sung
- * is full size and fills with light as it goes; the others get smaller, softer
- * and dimmer the further they are from it. A lyric view is read at a glance
+ * is full size and fills with light as it goes; the others get smaller and
+ * dimmer the further they are from it. A lyric view is read at a glance
  * from across a room, so the question it answers has to be "where are we"
  * rather than "what does the page say".
  *
@@ -151,7 +151,7 @@ export function LyricsPanel({
           {lyrics.lines.map((line, at) => {
             const current = at === index
             const away = Math.abs(at - Math.max(0, index))
-            const fade = { '--near': (at < index ? 0.42 : 0.72) * Math.max(0.35, 1 - (away - 1) * 0.16), '--soft': `${held ? 0 : Math.min(3, Math.max(0, away - 1) * 0.7)}px` } as CSSVars
+            const fade = { '--near': (at < index ? 0.42 : 0.72) * Math.max(0.35, 1 - (away - 1) * 0.16) } as CSSVars
             /* Instrumental gaps carry no words. Marked rather than skipped, because the pause is part of the song. */
             if (!line.text) return <div key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node as unknown as HTMLButtonElement }} aria-hidden className={cn('flex gap-3 py-4 transition-opacity duration-500', current ? 'opacity-100' : 'opacity-25')}>{[0, 1, 2].map((one) => <span key={one} className="size-3.5 rotate-45 rounded-[0.15rem] bg-hearts" />)}</div>
             return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,3.7rem)] leading-[1.04]"><span>{line.text}</span></button>

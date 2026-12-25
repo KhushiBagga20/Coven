@@ -39,7 +39,7 @@ export function MusicStage({ insetRight = 0, selfId }: { insetRight?: number; se
   useEffect(() => { if (available === false) setBeside((now) => (now === 'words' ? null : now)) }, [available])
 
   const disc = useRef<HTMLButtonElement>(null)
-  const pulse = usePulse(lyrics?.kind === 'synced' ? lyrics.lines : null)
+  const pulse = usePulse()
 
   const asTrack = useMemo<LibraryTrack | null>(
     () => track ? { source: track.source, ref: track.ref, title: track.title, artist: track.artist, album: track.album, artwork: track.artwork, duration: track.duration } : null,

@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useMusic } from '@/features/music/MusicContext'
-import { beatOfWords, findTempo, tapped, type Beat } from '@/features/music/tempo'
-import type { LyricLine } from '@/features/music/types'
+import { findTempo, NO_BEAT, tapped, type Beat } from '@/features/music/tempo'
 
-/** Where the beat is this instant. Read by the floor and the record, once a frame. */
+/** Where the beat is this instant. Read by the floor, once a frame. */
 export type Pulse = {
-  /** 1 on the beat, falling away until the next. */
+  /** Swells to 1 on the beat and sinks away after it, always smoothly. */
   hit: number
-  /** Beats so far, counting up smoothly: 12.5 is halfway between two. */
+  /** Beats so far: 12.5 is halfway between two. */
   at: number
+  /** Beats a second. */
+  rate: number
 }
 
-const KEPT = 'coven.beat.'
+/* The first ones kept could have the wrong speed in them. */
+const KEPT = 'coven.beat2.'
 const kept = (key: string): Beat | null => {
   try {
     return JSON.parse(localStorage.getItem(KEPT + key) ?? 'null') as Beat | null
@@ -28,17 +30,32 @@ const keep = (key: string, beat: Beat) => {
   }
 }
 
-/** With no tempo to go on, the room breathes at this instead: beats a second. */
-const BREATH = 1 / 3.2
+/** How far ahead to look, in seconds: easing the light, and getting it onto the screen, takes this long. */
+const AHEAD = 0.06
+
+/** With no tempo to go on, the light moves at this: beats a second. */
+const EASY = 1.2
+
+/**
+ * A swell, `part` of the way from one beat to the next: up over the last sixth
+ * of the way, down over most of what follows. Never a jump, which is the
+ * difference between a light that breathes and one that flashes.
+ */
+export const swell = (part: number) => {
+  if (part < 0.72) return 0.5 + 0.5 * Math.cos((Math.PI * part) / 0.72)
+  if (part < 0.82) return 0
+  return 0.5 - 0.5 * Math.cos((Math.PI * (part - 0.82)) / 0.18)
+}
 
 /**
  * The song's beat.
  *
- * An uploaded song is heard for real. A YouTube one can't be, so its tempo
- * comes from a sample of the same song and its beat from the words, or from
- * you: tapping the record sets it. See tempo.ts.
+ * An uploaded song is heard for real. A YouTube one can't be, so its speed
+ * comes from a sample of the same song and its beat from you: tapping the
+ * record sets it. Until then nothing pretends to be on the beat; the light only
+ * moves at the song's speed. See tempo.ts.
  */
-export function usePulse(lines: LyricLine[] | null) {
+export function usePulse() {
   const { snapshot, analyserSource, handle, targetPosition } = useMusic()
   const track = snapshot?.track ?? null
   const playing = !!snapshot?.playing
@@ -51,33 +68,22 @@ export function usePulse(lines: LyricLine[] | null) {
   useEffect(() => {
     setBeat(key ? kept(key) : null)
     const song = about.current
-    if (!key || !song || heard || kept(key)?.bpm) return
+    if (!key || !song || song.source === 'file' || kept(key)?.bpm) return
     let live = true
-    findTempo(song.title, song.artist, song.duration).then((bpm) => {
-      if (!live) return
+    findTempo(song.title, song.artist, song.duration).then((found) => {
+      if (!live || !found) return
       setBeat((now) => {
-        const next = { bpm: bpm ?? now?.bpm ?? null, on: now?.on ?? null, taps: now?.taps ?? [] }
-        if (next.bpm) keep(key, next)
+        const next = { ...NO_BEAT, ...now, ...found }
+        keep(key, next)
         return next
       })
     }).catch(() => undefined)
     return () => { live = false }
-  }, [key, heard])
+  }, [key])
 
-  const sung = useMemo(() => (beat?.bpm && beat.on === null && lines ? beatOfWords(lines, beat.bpm) : null), [beat, lines])
-
-  /* The player only says where it is a few times a second, so what's between is filled in. It
-     reports late and never early, so the furthest-on reading is the true one. */
+  /* The player's own clock, which is good to a few thousandths of a second. */
   const clock = useRef<() => number>(() => 0)
   clock.current = () => handle?.getPosition() ?? targetPosition()
-  const ahead = useRef<number | null>(null)
-  const now = useCallback(() => {
-    const time = performance.now() / 1000
-    const gap = clock.current() - time
-    const was = ahead.current
-    ahead.current = was === null || Math.abs(gap - was) > 0.4 ? gap : Math.max(gap, was - 0.0002)
-    return time + ahead.current
-  }, [])
 
   const ears = useRef<{ analyser: AnalyserNode; levels: Uint8Array<ArrayBuffer> } | null>(null)
   useEffect(() => {
@@ -93,7 +99,7 @@ export function usePulse(lines: LyricLine[] | null) {
     }
   }, [heard])
 
-  const memory = useRef({ floor: 1, peak: 0, hit: 0, beats: 0, at: 0, then: 0, last: 0 })
+  const memory = useRef({ floor: 1, peak: 0, hit: 0, up: false, at: 0, rate: EASY, then: 0, last: 0 })
   const read = useCallback((): Pulse => {
     const time = performance.now()
     const m = memory.current
@@ -109,35 +115,44 @@ export function usePulse(lines: LyricLine[] | null) {
       const drift = 1 - 0.617 ** passed
       m.floor = low < m.floor ? low : m.floor + (low - m.floor) * drift
       m.peak = low > m.peak ? low : m.peak + (low - m.peak) * drift
-      const push = low < 0.05 ? 0 : (low - m.floor) / Math.max(0.12, m.peak - m.floor)
-      m.hit = Math.max(push, m.hit * 0.0068 ** passed)
-      if (push > 0.65 && time - m.last > 300) {
-        m.beats += 1
+      const push = low < 0.05 ? 0 : Math.min(1, (low - m.floor) / Math.max(0.12, m.peak - m.floor))
+      /* Eased both ways: quick up, slow down. */
+      m.hit += (push - m.hit) * (1 - Math.exp(-passed / (push > m.hit ? 0.05 : 0.22)))
+      m.at += passed * m.rate
+      if (push > 0.65 && !m.up && time - m.last > 300) {
+        const gap = (time - m.last) / 1000
+        if (gap < 1.2) m.rate += (1 / gap - m.rate) * 0.12
+        m.at += (Math.round(m.at) - m.at) * 0.2
         m.last = time
       }
-      m.at += (m.beats - m.at) * (1 - 0.0005 ** passed)
-      return { hit: m.hit, at: m.at }
+      m.up = push > (m.up ? 0.4 : 0.65)
+      return { hit: m.hit, at: m.at, rate: m.rate }
     }
     if (!beat?.bpm) {
-      m.at += passed * BREATH
-      return { hit: 0.5 + 0.5 * Math.cos(2 * Math.PI * m.at), at: m.at }
+      m.at += passed * EASY
+      return { hit: 0, at: m.at, rate: EASY }
     }
-    /* Never quicker than three a second: past that it's a strobe, and strobes hurt people. */
-    const length = (60 / beat.bpm) * (beat.bpm > 176 ? 2 : 1)
-    const at = (now() - (beat.on ?? sung ?? 0)) / length
-    return { hit: Math.exp(-4.4 * (at - Math.floor(at))), at }
-  }, [beat, sung, now])
+    const rate = beat.bpm / 60
+    const now = clock.current() + AHEAD
+    const at = (now - (beat.on ?? 0)) * rate
+    /* On a quick song, every other beat: more than about two swells a second is too busy to watch. */
+    const every = beat.bpm > 130 ? 2 : 1
+    const part = at / every - Math.floor(at / every)
+    /* Let go of gently, once the speed can't be trusted this far from the last tap. */
+    const trust = beat.on === null ? 0 : Math.min(1, Math.max(0, 2 - (2 * Math.abs(now - beat.on)) / Math.max(1, beat.good)))
+    return { hit: swell(part) * trust, at, rate }
+  }, [beat])
 
   /** The record was tapped. On YouTube that sets the beat; an uploaded song needs no telling. */
   const tap = useCallback(() => {
     if (!key || !playing || ears.current) return
-    const at = now()
+    const at = clock.current()
     setBeat((before) => {
-      const next = tapped(before ?? { bpm: null, on: null, taps: [] }, at)
+      const next = tapped(before ?? NO_BEAT, at)
       keep(key, next)
       return next
     })
-  }, [key, playing, now])
+  }, [key, playing])
 
-  return { read, tap, playing, tappable: !heard && playing, set: beat !== null && beat.on !== null && beat.bpm !== null }
+  return { read, tap, playing, tappable: !heard && playing, set: !!beat?.bpm && beat.on !== null }
 }
