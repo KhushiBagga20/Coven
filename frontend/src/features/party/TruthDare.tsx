@@ -5,7 +5,7 @@ import { Camera, Check, PenLine, Shuffle, X } from 'lucide-react'
 
 import { Card } from '@/features/deck/Card'
 import { CardBack } from '@/features/deck/CourtCard'
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { Lobby, Option, Picks, Tick } from '@/features/party/Lobby'
 import { Floaters, Head, Reactions, Results } from '@/features/party/Table'
 import type { Suit } from '@/features/deck/inks'

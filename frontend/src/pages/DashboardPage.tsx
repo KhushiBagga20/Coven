@@ -28,7 +28,7 @@ import { GamesStage } from '@/features/games/GamesStage'
 import { StudyStage } from '@/features/study/StudyStage'
 import { WatchStage } from '@/features/watch/WatchStage'
 import { CovenLoader } from '@/components/mobius/Mobius'
-import { noteCards } from '@/features/deck/Face'
+import { noteLooks } from '@/features/people/Face'
 import { noteVisit } from '@/features/club/visits'
 import { AboutSpace } from '@/features/space/AboutSpace'
 import { SpaceDock } from '@/features/space/SpaceDock'
@@ -361,7 +361,7 @@ export function DashboardPage() {
   }, [user, mine, activeRoom, roster])
 
   /* Every table, tile and queue in here can now find a face from an id. */
-  noteCards(everyone.map(({ id, character }) => ({ id, card: character.card })))
+  noteLooks(everyone.map(({ id, character }) => ({ id, look: character.look })))
 
   /* Watching is a room event, not a private toggle — the hub has to know a
      session is live so it can badge the button and offer the way in. */
@@ -411,7 +411,7 @@ export function DashboardPage() {
         room={activeRoom}
         rooms={rooms}
         people={everyone}
-        watching={watch.viewers.map((viewer) => (viewer.id === user?.id ? 'You' : viewer.name))}
+        watching={watch.viewers}
         onGo={go}
         onAbout={() => setAbout(true)}
         onPet={() => setPetOpen(true)}

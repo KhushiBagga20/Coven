@@ -6,6 +6,10 @@ import { cn } from '@/lib/utils'
 const LIT = '214 26 44'
 const EMBER = '109 15 26'
 
+/** How the floor lies: how far it's tipped back, and how close you stand to it as a share of its height. */
+const TURN = Math.PI / 3
+const NEAR = 1.3
+
 /** How wide a square is on a board this wide, so a whole number of them fit. */
 export const squareFor = (width: number) => width / Math.max(5, Math.round(width / 78))
 
@@ -20,15 +24,20 @@ export const ripple: Ripple = (x, y, reach) => boards.forEach((board) => board(x
  *
  * The board itself is one CSS gradient. The light is a canvas that draws only
  * while something is lit, so a still page costs nothing.
+ *
+ * `floor` lays it down flat and runs it away from you, for standing people on.
+ * The nearest edge is the bottom of whatever it's put in, and the light still
+ * finds the square you're pointing at.
  */
-export function Board({ className, live = true }: { className?: string; live?: boolean }) {
+export function Board({ className, live = true, floor = false }: { className?: string; live?: boolean; floor?: boolean }) {
   const holder = useRef<HTMLSpanElement>(null)
+  const plane = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    const [box, surface] = [holder.current, canvas.current]
+    const [box, laid, surface] = [holder.current, plane.current, canvas.current]
     const paint = surface?.getContext('2d')
-    if (!box || !surface || !paint) return
+    if (!box || !laid || !surface || !paint) return
     let [columns, rows, square] = [0, 0, 78]
     let heat = new Float32Array(0)
     let rings: { column: number; row: number; since: number; reach: number }[] = []
@@ -36,15 +45,21 @@ export function Board({ className, live = true }: { className?: string; live?: b
     let before = 0
 
     const fit = () => {
-      const { width, height } = box.getBoundingClientRect()
+      const width = box.clientWidth
+      let height = box.clientHeight
       if (!width || !height) return
-      square = squareFor(width)
+      if (floor) {
+        laid.style.transform = `perspective(${height * NEAR}px) rotateX(${TURN}rad)`
+        height = (height * NEAR) / (NEAR * Math.cos(TURN) + Math.sin(TURN))
+        laid.style.height = `${height}px`
+      }
+      square = floor ? width / Math.max(7, Math.round(width / 62)) : squareFor(width)
       columns = Math.round(width / square)
       rows = Math.ceil(height / square)
       heat = new Float32Array(columns * rows)
       surface.width = Math.round(width)
       surface.height = Math.round(height)
-      box.style.setProperty('--sq', `${square}px`)
+      laid.style.setProperty('--sq', `${square}px`)
     }
     fit()
     const watcher = new ResizeObserver(fit)
@@ -88,7 +103,14 @@ export function Board({ className, live = true }: { className?: string; live?: b
     const at = (x: number, y: number) => {
       const edge = box.getBoundingClientRect()
       if (x < edge.left || x >= edge.right || y < edge.top || y >= edge.bottom) return null
-      return { column: Math.min(columns - 1, Math.floor((x - edge.left) / square)), row: Math.floor((y - edge.top) / square) }
+      let [across, down] = [x - edge.left, y - edge.top]
+      if (floor) {
+        /* Back from where it looks to be, to where it is on the floor. */
+        const near = edge.height * NEAR
+        down = (down * near) / (near * Math.cos(TURN) + down * Math.sin(TURN))
+        across = edge.width / 2 + ((across - edge.width / 2) * (near - down * Math.sin(TURN))) / near
+      }
+      return { column: Math.min(columns - 1, Math.floor(across / square)), row: Math.min(rows - 1, Math.floor(down / square)) }
     }
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
@@ -114,7 +136,7 @@ export function Board({ className, live = true }: { className?: string; live?: b
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerdown', press)
     }
-  }, [live])
+  }, [live, floor])
 
-  return <span aria-hidden ref={holder} className={cn('board pointer-events-none absolute inset-0 -z-10 overflow-hidden', className)}><canvas ref={canvas} className="absolute inset-0 size-full" /></span>
+  return <span aria-hidden ref={holder} className={cn('pointer-events-none absolute inset-0 -z-10 overflow-hidden', className)}><span ref={plane} className={cn('board absolute inset-x-0 top-0 h-full', floor && 'board-floor origin-top')}><canvas ref={canvas} className="absolute inset-0 size-full" /></span></span>
 }

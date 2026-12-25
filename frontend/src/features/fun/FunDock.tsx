@@ -1,4 +1,4 @@
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { useEffect, useState } from 'react'
 import { SmilePlus } from 'lucide-react'
 import { Popover } from 'radix-ui'

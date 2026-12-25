@@ -9,7 +9,7 @@ import { CreateForm, JoinForm } from '@/features/club/DoorForms'
 import { useClub, type Person } from '@/features/club/useClubState'
 import { ago, readVisits } from '@/features/club/visits'
 import { CardBack, CourtCard } from '@/features/deck/CourtCard'
-import { Face } from '@/features/deck/Face'
+import { Face } from '@/features/people/Face'
 import { useGo } from '@/features/play/Curtain'
 import { HandScreen, type HandItem } from '@/features/play/HandScreen'
 import type { Room } from '@/features/rooms/api'
@@ -90,7 +90,7 @@ function Status({ room, people, last }: { room: Room; people: Person[]; last?: n
   const who = names.length === 0 ? 'Somebody’s' : names.length === 1 ? `${names[0]} is` : names.length === 2 ? `${names[0]} and ${names[1]} are` : `${names[0]}, ${names[1]} and ${names.length - 2} more are`
   return (
     <span className="flex items-center gap-x-3 gap-y-1.5 text-chalk max-sm:flex-col">
-      {people.length > 0 ? <span className="flex -space-x-2">{people.slice(0, 5).map((person) => <Face key={person.id} card={person.card} className="size-9 rounded-[28%] ring-2 ring-void" />)}</span> : <span aria-hidden className="lit" />}
+      {people.length > 0 ? <span className="flex -space-x-2">{people.slice(0, 5).map((person) => <Face key={person.id} look={person.look} className="size-9 rounded-[28%] ring-2 ring-void" />)}</span> : <span aria-hidden className="lit" />}
       {who} in there now
     </span>
   )

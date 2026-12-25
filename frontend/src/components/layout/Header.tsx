@@ -2,8 +2,8 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { Wordmark } from '@/components/coven/Wordmark'
 import { useAuth } from '@/features/auth/AuthContext'
-import { cardFor } from '@/features/deck/player'
-import { Face } from '@/features/deck/Face'
+import { lookFor } from '@/features/people/look'
+import { Face } from '@/features/people/Face'
 
 /** The masthead on the pages outside the club: the landing page and signing in. */
 export function Header() {
@@ -16,7 +16,7 @@ export function Header() {
         {/* The landing page already says it, rather larger. */}
         {!landing && <Link to="/" aria-label="Coven" className="flex rounded-lg text-[1.5rem]"><Wordmark /></Link>}
         {user ? (
-          !landing && <Link to="/dashboard" className="btn btn-small ml-auto pl-1.5"><Face card={cardFor(user.id, user.avatar)} className="size-8" /> Go in</Link>
+          !landing && <Link to="/dashboard" className="btn btn-small ml-auto pl-1.5"><Face look={lookFor(user.id, user.avatar)} className="size-8" /> Go in</Link>
         ) : (
           <nav aria-label="Account" className="ml-auto flex items-center gap-2">
             {/* On the landing page these open a panel over it instead of leaving. */}

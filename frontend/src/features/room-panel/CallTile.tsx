@@ -1,4 +1,4 @@
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { useEffect, useRef } from 'react'
 import { MicOff, PictureInPicture2 } from 'lucide-react'
 

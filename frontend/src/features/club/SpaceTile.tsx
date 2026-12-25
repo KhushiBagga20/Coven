@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { Face } from '@/features/deck/Face'
-import { cardFor } from '@/features/deck/player'
+import { Face } from '@/features/people/Face'
+import { lookFor } from '@/features/people/look'
 import type { Room } from '@/features/rooms/api'
 import { cn } from '@/lib/utils'
 
@@ -11,7 +11,7 @@ export function Faces({ room, max = 4, className, size = 'size-8' }: { room: Roo
   const people = [...room.members].sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)))
   return (
     <span className={cn('flex items-center gap-1.5', className)}>
-      {people.slice(0, max).map((member) => <Face key={member.id} card={cardFor(member.id, member.avatar)} name={member.name} live={online.has(member.id)} className={size} />)}
+      {people.slice(0, max).map((member) => <Face key={member.id} look={lookFor(member.id, member.avatar)} name={member.name} live={online.has(member.id)} className={size} />)}
       {people.length > max && <span className="text-[0.95rem] font-semibold text-mist">+{people.length - max}</span>}
     </span>
   )

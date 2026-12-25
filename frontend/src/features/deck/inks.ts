@@ -35,3 +35,6 @@ export function hashOf(text: string) {
   for (let i = 0; i < text.length; i += 1) value = Math.imul(value ^ text.charCodeAt(i), 16777619)
   return value >>> 0
 }
+
+/** A robe the same colour as the panel behind it would disappear. */
+export const clashes = (suit: number, cloth: number) => CLOTH[cloth] === SUITS[SUIT_ORDER[suit]!].field

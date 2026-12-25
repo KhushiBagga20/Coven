@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { Answers, Question } from '@/features/party/Answers'
 import { Lobby, Option } from '@/features/party/Lobby'
 import { Segmented } from '@/features/party/Segmented'

@@ -2,8 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Check, MicOff } from 'lucide-react'
 
-import { CourtChip } from '@/features/deck/CourtCard'
-import { courtOf } from '@/features/deck/player'
+import { Bust } from '@/features/people/Face'
 import { characterFor, type Character } from '@/lib/characters'
 import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -13,9 +12,7 @@ import type { SeatView } from './types'
 
 export function Portrait({ name, character, className }: { name: string; character?: Character; className?: string }) {
   return (
-    <div className={cn('relative grid place-items-center overflow-hidden', className)}>
-      <CourtChip court={courtOf((character ?? characterFor(name)).card)} className="size-full" />
-    </div>
+    <Bust look={(character ?? characterFor(name)).look} className={cn('relative', className)} />
   )
 }
 

@@ -4,9 +4,9 @@ import { useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/AuthContext'
 import type { Piece } from '@/features/deck/court'
-import { Face } from '@/features/deck/Face'
+import { Face } from '@/features/people/Face'
 import { PieceIcon } from '@/features/deck/pieces'
-import { cardFor } from '@/features/deck/player'
+import { lookFor } from '@/features/people/look'
 import { Dock, DockGap, DockMenu, KeyFace, keyLook, menuBox, menuItem } from '@/features/dock/Dock'
 import { Go, useGo } from '@/features/play/Curtain'
 import { CLUB } from '@/lib/routes'
@@ -41,12 +41,12 @@ function You({ on }: { on: boolean }) {
   return (
     <DockMenu.Root>
       <DockMenu.Trigger aria-label={`${user.name}, your menu`} aria-current={on ? 'page' : undefined} className={keyLook(on)}>
-        <KeyFace on={on} icon={<Face card={cardFor(user.id, user.avatar)} className="block size-5.5 md:size-7" />}>You</KeyFace>
+        <KeyFace on={on} icon={<Face look={lookFor(user.id, user.avatar)} className="block size-5.5 md:size-7" />}>You</KeyFace>
       </DockMenu.Trigger>
       <DockMenu.Portal>
         <DockMenu.Content side="top" align="end" sideOffset={14} collisionPadding={12} className={menuBox}>
           <p className="px-3 pb-2 pt-1.5"><span className="block font-semibold">{user.name}</span><span className="block truncate text-[0.95rem] text-dusk">{user.email}</span></p>
-          <DockMenu.Item onSelect={() => go(CLUB.card)} className={menuItem}><IdCard aria-hidden className="size-5" /> Change your card</DockMenu.Item>
+          <DockMenu.Item onSelect={() => go(CLUB.card)} className={menuItem}><IdCard aria-hidden className="size-5" /> Change how you look</DockMenu.Item>
           <DockMenu.Item
             disabled={leaving}
             onSelect={async () => {

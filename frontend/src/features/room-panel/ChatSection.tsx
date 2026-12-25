@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUp, X } from 'lucide-react'
 
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import type { ChatMessage } from '@/features/room-panel/useChat'
 import { cn } from '@/lib/utils'
 

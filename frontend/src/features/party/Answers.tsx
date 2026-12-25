@@ -4,7 +4,7 @@ import { Check, X } from 'lucide-react'
 
 import { Card } from '@/features/deck/Card'
 import { CardBack } from '@/features/deck/CourtCard'
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import type { Suit } from '@/features/deck/inks'
 import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'

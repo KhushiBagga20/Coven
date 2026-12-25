@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Circle, Heart, Mic, Pause, Play, Quote, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-react'
 
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { LoopButton } from '@/features/music/LoopButton'
 import { useMusic } from '@/features/music/MusicContext'
 import { Record } from '@/features/music/Record'

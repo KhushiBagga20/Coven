@@ -1,5 +1,5 @@
 import { Spinner } from '@/components/mobius/Spinner'
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, VolumeX } from 'lucide-react'
 

@@ -4,7 +4,7 @@ import { gameById, type GameId } from '@/components/coven/games'
 import { Spinner } from '@/components/mobius/Spinner'
 import { CourtCard } from '@/features/deck/CourtCard'
 import { Tilt } from '@/features/play/Tilt'
-import { FaceOf } from '@/features/deck/Face'
+import { FaceOf } from '@/features/people/Face'
 import { cn } from '@/lib/utils'
 import { BackToGames } from '@/features/party/chrome'
 

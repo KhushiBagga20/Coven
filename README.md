@@ -184,6 +184,12 @@ To go back, stop COVEN and start Huddle again. Anything people did in COVEN in b
 | `npm --prefix backend run db:studio` | Open Prisma Studio. |
 | `bash backend/start-server.sh` | Run the backend around the clock on Linux, with a tunnel. |
 
+## Credits
+
+The people are [Open Peeps](https://www.openpeeps.com) by Pablo Stanley (CC0), by way of
+[react-peeps](https://github.com/CeamKrier/react-peeps) by Emre Çakır (MIT). The notice is in
+`frontend/src/features/people/art/LICENSE.txt`.
+
 ---
 
 <div align="center">

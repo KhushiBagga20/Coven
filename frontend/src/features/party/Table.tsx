@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-import { CardOf, FaceOf } from '@/features/deck/Face'
+import { CardOf, FaceOf } from '@/features/people/Face'
 import { BackToGames, EndGame } from '@/features/party/chrome'
 import { ripple } from '@/features/play/Board'
 import { Poster } from '@/features/play/Poster'

@@ -1,64 +1,69 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { Shuffle } from 'lucide-react'
 
 import { MobiusMark } from '@/components/mobius/Mobius'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useClub } from '@/features/club/useClubState'
-import { CourtCard } from '@/features/deck/CourtCard'
-import { CardMaker } from '@/features/deck/CardMaker'
-import { PIECE_NAMES, PIECES } from '@/features/deck/court'
-import { CLOTH_NAMES } from '@/features/deck/inks'
-import { courtOf, encodeCard, randomCard, type PlayerCard } from '@/features/deck/player'
+import { encodeLook, randomLook, type Look } from '@/features/people/look'
+import { Maker } from '@/features/people/Maker'
+import { Mirror } from '@/features/people/Mirror'
 import { ripple } from '@/features/play/Board'
-import { Tilt } from '@/features/play/Tilt'
-import { SPRING } from '@/lib/motion'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 /** Choosing who you are at the table. Nothing is saved until you say so. */
 export default function CardPage() {
   const { me } = useClub()
-  return me ? <Maker saved={me} /> : null
+  return me ? <You saved={me} /> : null
 }
 
-function Maker({ saved }: { saved: PlayerCard }) {
+function You({ saved }: { saved: Look }) {
   const { saveAvatar } = useAuth()
   const [draft, setDraft] = useState(saved)
   const [state, setState] = useState<'idle' | 'saving' | 'account' | 'device'>('idle')
-  const changed = encodeCard(draft) !== encodeCard(saved)
-  const change = (next: PlayerCard) => {
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const changed = encodeLook(draft) !== encodeLook(saved)
+  const change = (next: Look) => {
     setDraft(next)
     setState('idle')
   }
-  const name = `${CLOTH_NAMES[draft.cloth]} ${PIECE_NAMES[PIECES[draft.piece]!].toLowerCase()}`
+
+  const keep = (
+    <>
+      <button
+        type="button"
+        disabled={!changed || state === 'saving'}
+        onClick={async (event) => {
+          const { left, top, width } = event.currentTarget.getBoundingClientRect()
+          setState('saving')
+          setState(await saveAvatar(encodeLook(draft)))
+          ripple(left + width / 2, top, 14)
+        }}
+        className="btn btn-main btn-big max-lg:flex-1"
+      >
+        {state === 'saving' && <MobiusMark />}{state === 'saving' ? 'Saving' : 'This is me'}
+      </button>
+      <button type="button" onClick={() => change(randomLook())} aria-label="Surprise me" title="Surprise me" className="btn btn-big"><Shuffle aria-hidden className="size-5" /> <span className="max-sm:hidden">Surprise me</span></button>
+      <p role="status" className="w-full text-center text-mist empty:hidden">{state === 'account' ? 'Saved. Everyone sees it now.' : state === 'device' ? 'Saved on this device only. The server didn’t take it.' : ''}</p>
+    </>
+  )
 
   return (
-    <div className="sheet @container grid items-start gap-x-16 gap-y-6 pb-6 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-20">
-      <div className="lg:sticky lg:top-20">
-        <Tilt className="mx-auto w-40 lg:w-[min(74%,calc((100svh-19rem)*5/7))]"><motion.span key={encodeCard(draft)} initial={{ rotateY: 70, scale: 0.94 }} animate={{ rotateY: 0, scale: 1 }} transition={SPRING.card} className="block"><span className="lift"><CourtCard court={courtOf(draft)} title={name} /></span></motion.span></Tilt>
-        <p className="title title-m mt-6 text-center max-lg:hidden">{name}</p>
-      </div>
-      <div>
-        <h1 className="title title-xl max-lg:text-center">Your card</h1>
-        <p className="mt-3 text-[1.08rem] text-mist max-lg:text-center">It’s how your friends see you at every table.</p>
-        <CardMaker card={draft} onChange={change} className="mt-5" />
-        <div className="sticky bottom-(--tabs) flex flex-wrap items-center gap-3 bg-void py-4 lg:static lg:bg-transparent">
-          <button
-            type="button"
-            disabled={!changed || state === 'saving'}
-            onClick={async (event) => {
-              const { left, top, width } = event.currentTarget.getBoundingClientRect()
-              setState('saving')
-              setState(await saveAvatar(encodeCard(draft)))
-              ripple(left + width / 2, top, 14)
-            }}
-            className="btn btn-main btn-big max-sm:flex-1"
-          >
-            {state === 'saving' && <MobiusMark />}{state === 'saving' ? 'Saving' : 'Make this my card'}
-          </button>
-          <button type="button" onClick={() => change(randomCard())} aria-label="Deal me one" title="Deal me one" className="btn btn-big"><Shuffle aria-hidden className="size-5" /> <span className="max-sm:hidden">Deal me one</span></button>
-          <p role="status" className="text-mist empty:hidden">{state === 'account' ? 'Saved. Everyone sees it now.' : state === 'device' ? 'Saved on this device only. The server didn’t take it.' : ''}</p>
+    <div className="sheet @container grid items-start gap-x-16 gap-y-4 pb-6 pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]">
+      <header className="max-lg:text-center lg:col-start-2">
+        <h1 className="title title-l">Make yourself</h1>
+        <p className="mt-2.5 text-[1.08rem] text-mist">You stand at the table like this, and your face is you in every game.</p>
+      </header>
+      {/* On a phone you stay in sight while you try things on. */}
+      {wide ? (
+        <div className="sticky top-20 row-span-2 row-start-1">
+          <Mirror look={draft} tall="min(100svh - 21rem, 36rem)" />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">{keep}</div>
         </div>
-      </div>
+      ) : (
+        <div className="sticky top-0 z-10 -mx-5 bg-void px-5 pb-2 pt-3"><Mirror look={draft} tall="clamp(10rem, 25svh, 15rem)" /></div>
+      )}
+      <Maker look={draft} onChange={change} />
+      {!wide && <div className="sticky bottom-(--tabs) z-10 -mx-5 flex flex-wrap items-center gap-3 bg-void px-5 py-3">{keep}</div>}
     </div>
   )
 }

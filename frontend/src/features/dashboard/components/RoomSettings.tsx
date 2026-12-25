@@ -4,8 +4,8 @@ import { Check, Copy, Crown, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Room, RoomChanges, RoomVisibility } from '@/features/rooms/api'
 import { SPACE_KINDS } from '@/components/coven/kinds'
-import { Face } from '@/features/deck/Face'
-import { cardFor } from '@/features/deck/player'
+import { Face } from '@/features/people/Face'
+import { lookFor } from '@/features/people/look'
 import { inviteLink } from '@/lib/routes'
 import { VISIBILITY_OPTIONS } from '@/features/rooms/visibility'
 import { cn } from '@/lib/utils'
@@ -173,7 +173,7 @@ export function RoomSettings({
         <ul className="mt-3 space-y-1.5">
           {room.members.map((member) => (
             <li key={member.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-              <Face card={cardFor(member.id, member.avatar)} live={room.online.includes(member.id)} className="size-11" />
+              <Face look={lookFor(member.id, member.avatar)} live={room.online.includes(member.id)} className="size-11" />
               <span className="min-w-0 flex-1 truncate font-medium">
                 {member.name}
                 {member.id === selfId && <span className="text-mist"> (you)</span>}

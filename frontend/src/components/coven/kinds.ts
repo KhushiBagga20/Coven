@@ -1,8 +1,7 @@
 import type { Court } from '@/features/deck/CourtCard'
 import type { Piece } from '@/features/deck/court'
-import { CLOTH, hashOf, SUIT_ORDER } from '@/features/deck/inks'
+import { clashes, CLOTH, hashOf, SUIT_ORDER } from '@/features/deck/inks'
 import { PATTERNS } from '@/features/deck/patterns'
-import { clashes } from '@/features/deck/player'
 
 /** The kinds of space the server knows, what we call them, and which piece stands for each. */
 export const SPACE_KINDS: { value: string; label: string; piece: Piece }[] = [
