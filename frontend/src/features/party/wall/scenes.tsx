@@ -48,15 +48,15 @@ function Mafia() {
 }
 
 function Trivia() {
-  const cards = [[BONE, RED, 'hearts'], [BONE, PRESS, 'spades'], [RED, BONE, 'diamonds'], ['#2c2423', BONE, 'clubs']] as const
+  const cards = [[BONE, RED], [BONE, PRESS], [RED, BONE], ['#2c2423', BONE]] as const
   return (
     <>
       <path d="M52 9h156" stroke="#3a302e" strokeWidth="6" strokeLinecap="round" />
       <path d="M52 9h156" stroke={RED} strokeWidth="6" strokeLinecap="round" pathLength="100" strokeDasharray="100" className="s-time" />
-      {cards.map(([stock, ink, suit], i) => (
-        <g key={suit} className={i === 1 ? 's-right' : 's-wrong'} style={{ animationDelay: `${i * 90}ms` }}>
+      {cards.map(([stock, ink], i) => (
+        <g key={i} className={i === 1 ? 's-right' : 's-wrong'} style={{ animationDelay: `${i * 90}ms` }}>
           <rect x={35 + i * 49} y="34" width="43" height="60" rx="7" fill={stock} stroke={i === 3 ? '#5c5452' : 'none'} strokeWidth="1.5" />
-          <g fill={ink} transform={`translate(${46 + i * 49} 53)`}><g transform="scale(0.88)"><PipShape suit={suit} /></g></g>
+          <path d={`M${46 + i * 49} 58h21M${46 + i * 49} 70h${[13, 17, 9, 15][i]}`} stroke={ink} strokeWidth="5" strokeLinecap="round" />
         </g>
       ))}
       <g className="s-tick"><g transform="translate(125 34)"><circle r="12" fill={GOOD} />{tick}</g></g>
@@ -113,8 +113,8 @@ function TruthDare() {
   )
   return (
     <>
-      <g className="s-truth">{card(48, BONE, PRESS, 'T', -8)}</g>
-      <g className="s-dare">{card(212, COAL, BONE, 'D', 8)}</g>
+      <g className="s-truth">{card(48, BONE, PRESS, '?', -8)}</g>
+      <g className="s-dare">{card(212, COAL, BONE, '!', 8)}</g>
       <circle cx="130" cy="62" r="51" fill="#a81222" />
       <g className="s-bottle"><path d="M125 13h10v26q11 6 11 19v48h-32V58q0-13 11-19Z" fill={WINE} {...cut} /><path d="M124 9h12v11h-12Z" fill={BONE} {...cut} /><path d="M114 66h32v22h-32Z" fill={BONE} {...cut} /></g>
     </>
@@ -123,13 +123,14 @@ function TruthDare() {
 
 function KnowMe() {
   const bubble = 'M8 0h34a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8Z'
-  const pip = (suit: 'hearts' | 'spades' | 'diamonds', name: string) => <g className={name}><g transform="translate(12 8) scale(1.1)" fill={suit === 'spades' ? BONE : RED}><PipShape suit={suit} /></g></g>
+  /* Two wrong guesses, then the heart they were thinking of. */
+  const heart = <g transform="translate(12 8) scale(1.1)" fill={RED}><PipShape suit="hearts" /></g>
   return (
     <>
       <g className="s-nod">{at(12, 25, 0.77, <Figure piece="queen" light={RED} shade="#8f0f1d" line={PRESS} />)}</g>
       <g className="s-nod2">{at(170, 25, 0.77, <Figure piece="knight" {...dark} />)}</g>
-      <g transform="translate(76 8)"><path d={bubble} fill="#fffaf1" stroke={RED} strokeWidth="3" />{pip('hearts', '')}</g>
-      <g transform="translate(134 44)"><path d={bubble} fill={COAL} />{pip('spades', 's-try1')}{pip('diamonds', 's-try2')}{pip('hearts', 's-try3')}</g>
+      <g transform="translate(76 8)"><path d={bubble} fill="#fffaf1" stroke={RED} strokeWidth="3" />{heart}</g>
+      <g transform="translate(134 44)"><path d={bubble} fill={COAL} /><circle cx="25" cy="21" r="11" fill={BONE} className="s-try1" /><rect x="15" y="11" width="20" height="20" rx="3" fill={BONE} className="s-try2" /><g className="s-try3">{heart}</g></g>
       <g className="s-match"><g transform="translate(184 46)"><circle r="12" fill={GOOD} />{tick}</g></g>
     </>
   )

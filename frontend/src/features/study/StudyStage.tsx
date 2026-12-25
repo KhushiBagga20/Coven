@@ -259,7 +259,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
                   <div aria-hidden className="mt-10 flex justify-center pb-10">
                     {['Questions', 'Notes', 'Lessons', 'One clock'].map((word, i) => (
                       <span key={word} className={cn('w-[min(24vw,min(11.5rem,22svh))]', i > 0 && '-ml-3')} style={{ rotate: `${(i - 1.5) * 5}deg`, translate: `0 ${Math.abs(i - 1.5) ** 2 * 5}px` }}>
-                        <span className="arrive block" style={{ '--i': i * 2 } as CSSVars}><Card suit={i === 1 ? 'diamonds' : 'clubs'} rank={['A', '2', '3', '4'][i]!} className="aspect-[5/7] items-center justify-center"><span className="title text-[clamp(0.95rem,2.6vw,1.6rem)]">{word}</span></Card></span>
+                        <span className="arrive block" style={{ '--i': i * 2 } as CSSVars}><Card suit={i === 1 ? 'diamonds' : 'clubs'} className="aspect-[5/7] items-center justify-center"><span className="title text-[clamp(0.95rem,2.6vw,1.6rem)]">{word}</span></Card></span>
                       </span>
                     ))}
                   </div>

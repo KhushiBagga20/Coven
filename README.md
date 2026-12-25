@@ -15,7 +15,7 @@ COVEN is a redesign of [Huddle](https://github.com/tzxh45dhff-art/Huddle) and ru
 ## Inside
 
 - **Spaces** for friends, couples, study groups, families, project teams, gaming crews and creators. Private by default; an open one is listed under Open spaces.
-- **Your card**: a chess piece on a playing card. Pick the piece, suit, robe and weave; it is saved to your account and is how friends see you everywhere.
+- **Your card**: a chess piece on a playing card. Pick the piece, colours, robe and weave; it is saved to your account and is how friends see you everywhere.
 - **Watch** YouTube, direct links and uploads in sync. **Listen** to a shared queue with timed lyrics. **Study** with a shared timer, documents and coding problems.
 - **Chat, voice and video**, emotes, things to throw at each other, and a pet.
 

@@ -134,14 +134,13 @@ function Tile({ game, awake, picked, on, short, people }: { game: Game; awake: b
   const big = game.id === 'mafia'
   const wide = big || game.id === 'fightkaro'
   const suit = game.court.suit
-  const notch = <span aria-hidden className="notch"><Pip suit={suit} /></span>
   const more = game.lo - people
   return (
     <span data-suit={suit} data-field={FIELD[suit]} className={cn('picture-card game-tile', awake && 'awake', picked && 'picked')}>
       <span className="art">
         <span className={cn('act', short && 'opacity-55')}><Scene game={game.id} tall={big} className="scene size-full" /></span>
         {/* In Mafia the floor the pieces stand on runs down behind the words. */}
-        <span className={cn('relative px-3.5 pb-3 pr-9', big ? 'bg-[#8f0f1d] pt-3' : 'pt-0.5')}>
+        <span className={cn('relative px-3.5 pb-3', big ? 'bg-[#8f0f1d] pt-3' : 'pt-0.5')}>
           <span className={cn('title block', big ? 'text-[2.6rem]' : 'text-[1.25rem] @min-[40rem]/wall:text-[1.55rem]')}>{game.title}</span>
           <span className={cn('mt-1 block text-[0.95rem] leading-snug', !wide && 'max-sm:sr-only')}>{game.how}</span>
         </span>
@@ -149,7 +148,6 @@ function Tile({ game, awake, picked, on, short, people }: { game: Game; awake: b
           {on ? <><span aria-hidden className="lit" />On now</> : short ? `Needs ${more} more` : <><Users aria-hidden className="size-4" /><span aria-hidden>{game.hi > 50 ? `${game.lo}+` : `${game.lo}–${game.hi}`}</span><span className="sr-only">{game.label}</span></>}
         </span>
       </span>
-      {notch}{notch}
     </span>
   )
 }

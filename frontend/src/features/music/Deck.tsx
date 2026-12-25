@@ -40,7 +40,7 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
     <section aria-label="On the deck" className="flex shrink-0 flex-col min-[900px]:w-[min(31rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
       <div className="m-auto w-full px-5 py-5 min-[900px]:max-w-[27rem] min-[900px]:px-8 min-[900px]:py-8">
         <div className="flex items-center gap-5 min-[900px]:block">
-          <Record title={track?.title ?? ''} artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--tabs)-21rem)*1.42)]" />
+          <Record artwork={track?.artwork ?? null} playing={!!snapshot?.playing} className="w-32 shrink-0 min-[900px]:w-full min-[900px]:max-w-[calc((100dvh-var(--tabs)-21rem)*1.42)]" />
           <div className="min-w-0 flex-1 min-[900px]:mt-9">
             <h2 className="title line-clamp-3 pb-1 text-[clamp(1.5rem,2.8vw,2.7rem)] leading-[1]">{track?.title}</h2>
             <p className="mt-1 truncate text-[1.05rem] text-mist">{[track?.artist, track?.album].filter(Boolean).join(', ') || ' '}</p>

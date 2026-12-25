@@ -59,7 +59,7 @@ export function QueuePanel({
           return (
             <li key={item.id} className="arrive w-52 shrink-0 snap-start" style={{ '--i': Math.min(place, 12) } as CSSVars}>
               <button type="button" className="group block w-full rounded-[1rem] outline-offset-4 disabled:opacity-50" disabled={disabled} onClick={() => onPlayNow(item)} aria-label={`Play ${item.title} for everyone`}>
-                <PictureCard src={item.thumbnail && apiUrl(item.thumbnail)} suit="hearts" rank={place === 0 ? 'A' : String(place + 1)} className="aspect-video"><PlayMark /></PictureCard>
+                <PictureCard src={item.thumbnail && apiUrl(item.thumbnail)} className="aspect-video"><PlayMark /></PictureCard>
               </button>
               <p className="mt-3 truncate font-semibold" title={item.title}>{item.title}</p>
               <div className="flex items-center">

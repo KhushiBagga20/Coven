@@ -8,13 +8,14 @@ export const RED = '#d61a2c'
  * Hearts and diamonds would look the same if colour were all they had, so each
  * suit also has its own card: `stock` is the card and its border, `field` is
  * the panel the figure stands in. `ink` is the suit out in the interface, and
- * `on` is what can be read on top of it.
+ * `on` is what can be read on top of it. `look` is what the card maker calls it,
+ * because the suit itself isn't drawn on a card.
  */
 export const SUITS = {
-  hearts: { name: 'Hearts', ink: RED, on: BONE, stock: BONE, field: RED },
-  diamonds: { name: 'Diamonds', ink: RED, on: BONE, stock: RED, field: BONE },
-  clubs: { name: 'Clubs', ink: BONE, on: PRESS, stock: '#1b1616', field: BONE },
-  spades: { name: 'Spades', ink: BONE, on: PRESS, stock: BONE, field: '#1b1616' },
+  hearts: { look: 'Red, bone edge', ink: RED, on: BONE, stock: BONE, field: RED },
+  diamonds: { look: 'Bone, red edge', ink: RED, on: BONE, stock: RED, field: BONE },
+  clubs: { look: 'Bone, black edge', ink: BONE, on: PRESS, stock: '#1b1616', field: BONE },
+  spades: { look: 'Black, bone edge', ink: BONE, on: PRESS, stock: BONE, field: '#1b1616' },
 } as const
 export type Suit = keyof typeof SUITS
 export const SUIT_ORDER = Object.keys(SUITS) as Suit[]

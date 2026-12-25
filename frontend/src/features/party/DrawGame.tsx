@@ -189,7 +189,7 @@ export function DrawTable({
                         className="arrive block w-[min(28cqw,11rem)] rounded-[1.1rem] outline-offset-4 transition-[translate,rotate] duration-300 ease-(--spring) enabled:hover:-translate-y-2 disabled:opacity-60"
                         style={{ '--i': i, rotate: `${(i - (view.choices.length - 1) / 2) * 3}deg` } as CSSVars}
                       >
-                        <Card suit={(['spades', 'clubs', 'hearts'] as const)[i % 3]!} rank={['A', '2', '3'][i] ?? '4'} className="aspect-[5/6] items-center justify-center px-2"><span className="title text-[clamp(0.95rem,3.6cqw,1.6rem)] capitalize [overflow-wrap:anywhere]">{choice}</span></Card>
+                        <Card suit={(['spades', 'clubs', 'hearts'] as const)[i % 3]!} className="aspect-[5/6] items-center justify-center px-2"><span className="title text-[clamp(0.95rem,3.6cqw,1.6rem)] capitalize [overflow-wrap:anywhere]">{choice}</span></Card>
                       </button>
                     ))}
                   </div>

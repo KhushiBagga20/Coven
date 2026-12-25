@@ -125,22 +125,15 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 .lift { display: block; border-radius: 8% / 5.7%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); transition: transform 420ms var(--spring), rotate 420ms var(--spring); }
 a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focus-visible > .lift, button:focus-visible > .lift { transform: translateY(-0.6rem) rotate(-1.6deg); }
 
-/* A card with something written on it: an answer, a dare, a word. The corners
-   carry the rank and suit, the same as on every other card. */
+/* A card with something written on it: an answer, a dare, a word. The suit only picks its colours. */
 .card { --ink: var(--color-press); position: relative; display: flex; flex-direction: column; border-radius: 1.1rem; background: var(--color-bone); color: var(--color-press); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
 .card[data-suit='hearts'] { --ink: var(--color-hearts); }
 .card[data-suit='diamonds'] { --ink: var(--color-bone); background: var(--color-hearts); color: var(--color-bone); }
 .card[data-suit='clubs'] { --ink: var(--color-bone); background: #1b1616; color: var(--color-bone); box-shadow: inset 0 0 0 1.5px #5c5452, 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
-.card-corner { position: absolute; left: 0.7rem; top: 0.65rem; display: grid; justify-items: center; gap: 0.2rem; color: var(--ink); font-family: var(--font-title); font-weight: 800; font-stretch: 80%; font-size: 1.35rem; line-height: 0.85; }
-.card-corner svg { width: 0.95rem; height: 0.95rem; }
-.card-corner + .card-corner { inset: auto 0.7rem 0.65rem auto; rotate: 180deg; }
 
-/* A card with a picture on it. The stock is the frame, and the corners are cut into the picture. */
-.picture-card { --stock: var(--color-bone); --ink: var(--color-hearts); position: relative; display: block; overflow: hidden; border: 0.4rem solid var(--stock); border-radius: 1rem; background: var(--stock); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
+/* A card with a picture on it. The stock is the frame. */
+.picture-card { --stock: var(--color-bone); position: relative; display: block; overflow: hidden; border: 0.4rem solid var(--stock); border-radius: 1rem; background: var(--stock); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1rem 1.8rem -0.8rem rgb(0 0 0 / 0.9); }
 .picture-card > .art { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 0.65rem; background: var(--color-hearts); color: var(--color-bone); }
-.picture-card > .notch { position: absolute; left: -1px; top: -1px; display: grid; justify-items: center; gap: 0.15rem; min-width: 1.75rem; padding: 0.1rem 0.4rem 0.4rem 0.15rem; border-end-end-radius: 0.75rem; background: var(--stock); color: var(--ink); font-family: var(--font-title); font-weight: 800; font-stretch: 80%; font-size: 1.15rem; line-height: 0.95; }
-.picture-card > .notch svg { width: 0.8rem; height: 0.8rem; }
-.picture-card > .notch + .notch { inset: auto -1px -1px auto; rotate: 180deg; }
 .group:hover .picture-card { transform: translateY(-0.45rem) rotate(-1.2deg); }
 .picture-card { transition: transform 420ms var(--spring); }
 

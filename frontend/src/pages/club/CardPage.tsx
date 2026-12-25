@@ -8,7 +8,7 @@ import { useClub } from '@/features/club/useClubState'
 import { CourtCard } from '@/features/deck/CourtCard'
 import { CardMaker } from '@/features/deck/CardMaker'
 import { PIECE_NAMES, PIECES } from '@/features/deck/court'
-import { SUIT_ORDER, SUITS } from '@/features/deck/inks'
+import { CLOTH_NAMES } from '@/features/deck/inks'
 import { courtOf, encodeCard, randomCard, type PlayerCard } from '@/features/deck/player'
 import { ripple } from '@/features/play/Board'
 import { Tilt } from '@/features/play/Tilt'
@@ -29,7 +29,7 @@ function Maker({ saved }: { saved: PlayerCard }) {
     setDraft(next)
     setState('idle')
   }
-  const name = `${PIECE_NAMES[PIECES[draft.piece]!]} of ${SUITS[SUIT_ORDER[draft.suit]!].name}`
+  const name = `${CLOTH_NAMES[draft.cloth]} ${PIECE_NAMES[PIECES[draft.piece]!].toLowerCase()}`
 
   return (
     <div className="sheet @container grid items-start gap-x-16 gap-y-6 pb-6 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-20">

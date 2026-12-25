@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { PIECE_NAMES, PIECES } from './court'
 import { CourtChip } from './CourtCard'
-import { CLOTH, CLOTH_NAMES, RED, SUIT_ORDER, SUITS } from './inks'
+import { CLOTH, CLOTH_NAMES, SUIT_ORDER, SUITS } from './inks'
 import { PATTERN_NAMES, PATTERNS } from './patterns'
-import { PieceIcon, Pip } from './pieces'
+import { PieceIcon } from './pieces'
 import { clashes, courtOf, legible, type CardField, type PlayerCard } from './player'
 
 /** The four choices that make a card. What you press is on the card in the next frame. */
@@ -24,7 +24,7 @@ export function CardMaker({ card, onChange, className }: { card: PlayerCard; onC
   return (
     <div className={cn('border-b border-line', className)}>
       {row('piece', 'Piece', PIECES.map((piece) => PIECE_NAMES[piece]), (i) => <PieceIcon piece={PIECES[i]!} className="h-10 sm:h-12" />, 'sm:size-16')}
-      {row('suit', 'Suit', SUIT_ORDER.map((suit) => SUITS[suit].name), (i) => <span className={SUITS[SUIT_ORDER[i]!].ink === RED ? 'text-hearts' : undefined}><Pip suit={SUIT_ORDER[i]!} className="size-7" /></span>, 'sm:size-14')}
+      {row('suit', 'Colours', SUIT_ORDER.map((suit) => SUITS[suit].look), (i) => <span className="h-9 w-6.5 rounded-[0.35rem] border-4 ring-1 ring-dusk/50" style={{ background: SUITS[SUIT_ORDER[i]!].field, borderColor: SUITS[SUIT_ORDER[i]!].stock }} />, 'sm:size-14')}
       {row('cloth', 'Robe', CLOTH_NAMES, (i) => <span className="size-8 rounded-full ring-1 ring-dusk/50" style={{ background: CLOTH[i] }} />, 'sm:size-13')}
       {row('pattern', 'Weave', PATTERNS.map((pattern) => PATTERN_NAMES[pattern]), (i) => <CourtChip court={courtOf({ ...card, pattern: i })} className="size-12 rounded-[0.55rem] max-sm:size-[80%]" />, 'sm:size-15')}
     </div>

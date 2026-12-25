@@ -4,7 +4,7 @@ import { Search, Upload } from 'lucide-react'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner } from '@/components/mobius/Spinner'
 import { CardBack } from '@/features/deck/CourtCard'
-import { PictureCard, rankOf } from '@/features/deck/Card'
+import { PictureCard } from '@/features/deck/Card'
 import { OnNow } from '@/features/play/OnNow'
 import { StageTitle } from '@/features/play/StageTitle'
 import * as watchApi from '@/features/watch/api'
@@ -213,7 +213,7 @@ export function WatchBrowser({
 
         {current && (
           <div className="mt-9">
-            <OnNow onClick={onResume} line={playing ? 'On now' : 'Paused'} title={current.title} action="Back to it" card={<PictureCard src={current.thumbnail && apiUrl(current.thumbnail)} suit="hearts" rank={rankOf(current.title)} className="aspect-video w-32 sm:w-44" />} />
+            <OnNow onClick={onResume} line={playing ? 'On now' : 'Paused'} title={current.title} action="Back to it" card={<PictureCard src={current.thumbnail && apiUrl(current.thumbnail)} className="aspect-video w-32 sm:w-44" />} />
           </div>
         )}
         {queue.some((item) => item.id !== current?.id) && (

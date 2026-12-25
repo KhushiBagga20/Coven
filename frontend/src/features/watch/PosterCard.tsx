@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Ellipsis, ListPlus, ListStart, Play, Trash2 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 
-import { PictureCard, rankOf } from '@/features/deck/Card'
+import { PictureCard } from '@/features/deck/Card'
 import { menuBox, menuItem } from '@/features/dock/Dock'
 import { formatTime, type WatchItem } from '@/features/watch/types'
 import { apiUrl } from '@/lib/config'
@@ -32,7 +32,7 @@ export function PosterCard({ item, at = 0, current, playing, busy, onPlay, onQue
   return (
     <li className="arrive min-w-0" style={{ '--i': Math.min(at, 12) } as CSSVars}>
       <button type="button" className="group block w-full rounded-[1rem] outline-offset-4 disabled:opacity-50" disabled={!playable || (busy && !current)} onClick={onPlay} aria-label={!playable ? `${item.title}: ${item.reason}` : current ? `Back to ${item.title}` : `Play ${item.title} for everyone`}>
-        <PictureCard src={item.thumbnail && apiUrl(item.thumbnail)} suit="hearts" rank={rankOf(item.title)} className="aspect-video">
+        <PictureCard src={item.thumbnail && apiUrl(item.thumbnail)} className="aspect-video">
           {playable && <PlayMark />}
           {!!item.duration && <span className="absolute bottom-2 left-2 rounded-[0.45rem] bg-press px-2 text-[0.9rem] font-semibold tabular-nums text-bone">{formatTime(item.duration)}</span>}
         </PictureCard>

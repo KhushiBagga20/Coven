@@ -20,7 +20,7 @@ export function YourCard() {
       <Tilt className="mx-auto w-52 sm:w-64 lg:w-[72%]" most={18}><motion.span key={encodeCard(card)} initial={{ rotateY: 70, scale: 0.94 }} animate={{ rotateY: 0, scale: 1 }} transition={SPRING.card} className="block"><span className="lift"><CourtCard court={courtOf(card)} /></span></motion.span></Tilt>
       <div>
         <h2 className="title title-xl">Be a card</h2>
-        <p className="mt-4 max-w-[44ch] text-[1.15rem] text-mist">Pick a piece, a suit and a robe. It’s how friends see you at every table. Have a go.</p>
+        <p className="mt-4 max-w-[44ch] text-[1.15rem] text-mist">Pick a piece, its colours and a robe. It’s how friends see you at every table. Have a go.</p>
         <CardMaker card={card} onChange={setCard} className="mt-8" />
         <button type="button" onClick={() => setCard(randomCard())} className="btn mt-6"><Shuffle aria-hidden className="size-5" /> Deal me one</button>
       </div>

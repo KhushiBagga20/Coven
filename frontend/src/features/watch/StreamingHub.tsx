@@ -3,9 +3,10 @@ import { ArrowUpRight, Search, X } from 'lucide-react'
 
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner } from '@/components/mobius/Spinner'
-import { PictureCard, rankOf } from '@/features/deck/Card'
+import { PictureCard } from '@/features/deck/Card'
 import { OnNow } from '@/features/play/OnNow'
 import { apiUrl } from '@/lib/config'
+import { cn } from '@/lib/utils'
 import { StreamingSetup } from './StreamingSetup'
 import {
   catalogPage, discoverPage, netMirrorTitleUrl, openStreamingTitle, PROVIDERS, streamingDetails, streamingResume, streamKey,
@@ -29,7 +30,7 @@ const about = (item: StreamTitle) => [item.kind === 'series' ? 'Series' : 'Film'
 function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: StreamTitle) => void }) {
   return (
     <button type="button" className="group block w-full min-w-0 rounded-[1rem] text-left outline-offset-4" onClick={() => onChoose(item)}>
-      <PictureCard src={item.poster} suit="hearts" rank={rankOf(item.title)} className="aspect-[2/3]" fallback={<span className="title title-s line-clamp-5 px-3 text-center">{item.title}</span>} />
+      <PictureCard src={item.poster} className="aspect-[2/3]" fallback={<span className="title title-s line-clamp-5 px-3 text-center">{item.title}</span>} />
       <strong className="title title-s mt-3 block truncate pb-0.5" title={item.title}>{item.title}</strong>
       <span className="block truncate text-[0.95rem] text-mist">{item.offers.map((offer) => PROVIDERS[offer.provider].name).join(', ')}</span>
     </button>
@@ -37,9 +38,9 @@ function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: Str
 }
 
 /** A row that scrolls sideways on its own. The last cover is always cut, so it looks like there is more. */
-function Shelf({ label, children }: { label: string; children: ReactNode }) {
+function Shelf({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className="mt-10">
+    <section aria-label={label} className={cn('mt-10', className)}>
       <h3 className="title title-m mb-2 text-center">{label}</h3>
       <div className="mx-auto flex w-fit max-w-full snap-x gap-4 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-3 [scrollbar-width:thin]" tabIndex={0}>{children}</div>
     </section>
@@ -53,11 +54,11 @@ function Titles({ items, onChoose }: { items: StreamTitle[]; onChoose: (item: St
 function Resume({ label, items, busy, installed, onResume }: { label: string; items: Checkpoint[]; busy: boolean; installed: boolean; onResume: (item: Checkpoint) => void }) {
   if (!items.length) return null
   return (
-    <Shelf label={label}>
+    <Shelf label={label} className="min-w-0 max-w-full lg:max-w-[calc(50%-1rem)]">
       {items.map((item) => {
         const look = 'group flex w-76 shrink-0 snap-start items-center gap-4 rounded-[1.1rem] bg-deep p-3 text-left transition-colors hover:bg-elevated'
         const content = <>
-          <PictureCard src={item.thumbnail} suit="hearts" rank={rankOf(item.title)} className="aspect-[2/3] w-18 shrink-0" />
+          <PictureCard src={item.thumbnail} className="aspect-[2/3] w-18 shrink-0" />
           <span className="min-w-0 flex-1 pr-1">
             <strong className="block truncate font-semibold" title={item.title}>{item.title}</strong>
             <span className="block truncate text-[0.95rem] text-mist">From {formatTime(item.position)}, {PROVIDERS[providerOf(item.mediaKey)].name}</span>
@@ -224,7 +225,7 @@ export function StreamingHub({ roomId, current, ready, visible, children }: {
   const roomProvider = roomKey ? providerOf(roomKey) : null
   const roomOpenUrl = current && roomKey && roomProvider === 'net77' && netMirrorInstalled
     ? netMirrorTitleUrl(roomKey.slice('net77:'.length), current.title) : current?.ref
-  const roomCard = { line: 'The room is watching', title: current?.title, card: <PictureCard src={current?.thumbnail && apiUrl(current.thumbnail)} suit="hearts" rank={rankOf(current?.title ?? '')} className="aspect-video w-32 sm:w-44" /> }
+  const roomCard = { line: 'The room is watching', title: current?.title, card: <PictureCard src={current?.thumbnail && apiUrl(current.thumbnail)} className="aspect-video w-32 sm:w-44" /> }
   const chosenOffers = selected?.offers.filter(offer => filter === 'all' || offer.provider === filter) ?? []
   const seasons = [...new Set((details?.episodes ?? []).filter(episode => episode.offers.some(offer => filter === 'all' || offer.provider === filter)).map(episode => episode.season))]
   const selectedSeason = seasons.includes(season) ? season : seasons[0]
@@ -285,12 +286,15 @@ export function StreamingHub({ roomId, current, ready, visible, children }: {
         </section>
       ) : (
         <>
+          {/* Side by side where there is room. Whichever is the only one stands in the middle. */}
+          <div className="flex justify-center gap-x-8 max-lg:flex-col max-lg:items-center">
           <Resume label="Carry on together" items={resume.room} busy={!ready || opening} installed={installed} onResume={(item) => void launch({
             url: item.ref, title: item.title, mode: item.mediaKey === roomKey ? 'join' : 'room', position: item.position, thumbnail: item.thumbnail,
           })} />
           <Resume label="Carry on by yourself" items={resume.personal} busy={!ready || opening} installed={installed} onResume={(item) => void launch({
             url: item.ref, title: item.title, mode: 'solo', position: item.position, thumbnail: item.thumbnail,
           })} />
+          </div>
           {!page && !browseError && <CovenLoader line="Seeing what’s on" className="py-12" />}
           {browseError && <p className="mt-8 font-medium text-signal-bright" role="alert">We couldn’t see what’s on. <button type="button" className="link" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p>}
           {shelves.map((shelf) => <Shelf key={shelf.id} label={shelf.label}>{shelf.titles.map((item) => <div key={item.id} className="w-38 shrink-0 snap-start sm:w-42"><TitleCard item={item} onChoose={choose} /></div>)}</Shelf>)}

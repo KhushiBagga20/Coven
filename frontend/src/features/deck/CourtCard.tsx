@@ -2,9 +2,9 @@ import { useId, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 import { BONE, mix, PRESS, RED, SUITS, type Suit } from './inks'
-import { PIECE_LETTERS, type Piece } from './court'
+import type { Piece } from './court'
 import type { Pattern } from './patterns'
-import { Head, PipShape } from './pieces'
+import { Head } from './pieces'
 import { Prop, type PropName } from './props'
 
 export type Court = {
@@ -14,8 +14,6 @@ export type Court = {
   pattern: Pattern
   /** Something in its hand. */
   prop?: PropName
-  /** The corner, when it isn't the piece's own letter. */
-  index?: string
 }
 
 /** What the pattern is woven in: dark on a light robe, light on a dark one. */
@@ -42,9 +40,9 @@ function Half({ court, id }: { court: Court; id: string }) {
   const line = own === SUITS.clubs.stock ? BONE : PRESS
   return (
     <g>
-      <path d="M-38 -40Q-90 -30 -90 40H90Q90 -30 38 -40Z" stroke={field === SUITS.spades.field ? BONE : PRESS} strokeWidth="3" fill={court.pattern === 'rays' ? court.cloth : `url(#${id})`} />
-      {court.pattern === 'rays' && <g fill={thread}>{[-80, -56, -32, -8, 16, 40, 64].map((a) => <path key={a} d={`M0 -44L${Math.sin((a * Math.PI) / 180) * 150} ${-44 + Math.cos((a * Math.PI) / 180) * 150}L${Math.sin(((a + 12) * Math.PI) / 180) * 150} ${-44 + Math.cos(((a + 12) * Math.PI) / 180) * 150}Z`} />)}</g>}
-      <g transform="translate(-80 -145) scale(1.6)"><Head piece={court.piece} light={own} shade={own === BONE ? mix(BONE, field, 0.36) : mix(own, own === RED ? PRESS : BONE, own === RED ? 0.36 : 0.16)} line={line} /></g>
+      <path d="M-40 -46Q-156 -36 -156 46H156Q156 -36 40 -46Z" stroke={field === SUITS.spades.field ? BONE : PRESS} strokeWidth="3" fill={court.pattern === 'rays' ? court.cloth : `url(#${id})`} />
+      {court.pattern === 'rays' && <g fill={thread}>{[-80, -56, -32, -8, 16, 40, 64].map((a) => <path key={a} d={`M0 -44L${Math.sin((a * Math.PI) / 180) * 175} ${-44 + Math.cos((a * Math.PI) / 180) * 175}L${Math.sin(((a + 12) * Math.PI) / 180) * 175} ${-44 + Math.cos(((a + 12) * Math.PI) / 180) * 175}Z`} />)}</g>}
+      <g transform="translate(-86 -153) scale(1.72)"><Head piece={court.piece} light={own} shade={own === BONE ? mix(BONE, field, 0.36) : mix(own, own === RED ? PRESS : BONE, own === RED ? 0.36 : 0.16)} line={line} /></g>
       {court.prop && <g transform="translate(16 -112)"><Prop name={court.prop} /></g>}
     </g>
   )
@@ -61,32 +59,23 @@ export function CourtCard({ court, className, title }: { court: Court; className
   const { stock, field } = SUITS[court.suit]
   const thread = threadFor(court.cloth)
   const half = <Half court={court} id={`w${id}`} />
-  const index = court.index ?? PIECE_LETTERS[court.piece]
-  const corner = (
-    <g fill={stock === BONE ? (field === RED ? RED : PRESS) : BONE}>
-      <text x="25" y="45" textAnchor="middle" fontSize={index.length > 1 ? 27 : 34} fontWeight="800" letterSpacing="-1" style={{ fontFamily: 'var(--font-title)', fontStretch: '80%' }}>{index}</text>
-      <g transform="translate(13.5 52) scale(0.96)"><PipShape suit={court.suit} /></g>
-    </g>
-  )
   return (
     <svg viewBox="0 0 250 350" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} className={cn('playing-card', className)}>
       <defs>
         <Weave id={`w${id}`} pattern={court.pattern} cloth={court.cloth} thread={thread} />
-        <clipPath id={`f${id}`}><rect x="44" y="22" width="162" height="306" rx="10" /></clipPath>
-        <clipPath id={`t${id}`}><path d="M-81 -160H81V-22L-81 22Z" /></clipPath>
+        <clipPath id={`f${id}`}><rect x="18" y="18" width="214" height="314" rx="9" /></clipPath>
+        <clipPath id={`t${id}`}><path d="M-108 -160H108V-28L-108 28Z" /></clipPath>
       </defs>
       <rect width="250" height="350" rx="20" fill={stock} />
       {stock === SUITS.clubs.stock && <rect x="1.5" y="1.5" width="247" height="347" rx="18.5" fill="none" stroke={mix(stock, BONE, 0.3)} strokeWidth="3" />}
       <g clipPath={`url(#f${id})`}>
-        <rect x="44" y="22" width="162" height="306" fill={field} />
+        <rect x="18" y="18" width="214" height="314" fill={field} />
         <g transform="translate(125 175)">
           <g transform="rotate(180)"><g clipPath={`url(#t${id})`}>{half}</g></g>
           <g clipPath={`url(#t${id})`}>{half}</g>
-          <path d="M-81 22L81 -22" stroke={PRESS} strokeWidth="5" />
+          <path d="M-108 28L108 -28" stroke={PRESS} strokeWidth="5" />
         </g>
       </g>
-      {corner}
-      <g transform="rotate(180 125 175)">{corner}</g>
     </svg>
   )
 }

@@ -224,7 +224,7 @@ function Choose({ canChoose, who, onChoose }: { canChoose: boolean; who: string;
       <div className="flex w-full max-w-3xl justify-center gap-4 py-4 sm:gap-7">
         {(['truth', 'dare'] as const).map((kind) => (
           <button key={kind} type="button" disabled={!canChoose} onClick={() => onChoose(kind)} className={cn('block w-[min(44%,calc(52dvh*5/7),20rem)] rounded-[1.1rem] outline-offset-6 transition-[translate,rotate] duration-300 ease-(--spring) enabled:hover:-translate-y-4 enabled:hover:rotate-0', kind === 'truth' ? '-rotate-3' : 'rotate-3')}>
-            <Card suit={SUIT[kind]} rank={WORD[kind][0]!} className="@container aspect-[5/7] items-center justify-center px-5 text-center">
+            <Card suit={SUIT[kind]} className="@container aspect-[5/7] items-center justify-center px-5 text-center">
               <span className="title title-xl text-[31cqw]">{WORD[kind]}</span>
               <span className="mt-3 max-w-[18ch] font-medium max-sm:hidden">{kind === 'truth' ? 'Answer it honestly, in front of everyone.' : 'Do it, and prove it.'}</span>
             </Card>
@@ -260,7 +260,7 @@ function Picker({ view, answerer, act }: { view: TruthDareView; answerer: Person
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {view.offered.map((card, i) => (
           <button key={card.id} type="button" onClick={() => act('pick', { index: i })} className="arrive block rounded-[1.1rem] text-center outline-offset-4 transition-[translate] duration-300 ease-(--spring) hover:-translate-y-3" style={{ '--i': i } as CSSVars}>
-            <Card suit={SUIT[view.choice ?? 'truth']} rank={['A', '2', '3'][i] ?? '4'} className="h-full min-h-36 items-center justify-center gap-4 px-12 py-6 sm:min-h-80 sm:px-6 sm:py-14">
+            <Card suit={SUIT[view.choice ?? 'truth']} className="h-full min-h-36 items-center justify-center gap-4 px-6 py-6 sm:min-h-80">
               <span className="title text-pretty text-[1.4rem] leading-[1.12]">{card.text}</span>
               <span className="font-medium opacity-75">{deckLabel(card.deck)}{card.fresh && ', new'}</span>
             </Card>
@@ -304,7 +304,7 @@ function Perform({ view, selfId, answerer, asker, iAnswer, iAsk, act }: { view: 
   return (
     <div className="w-full max-w-3xl">
       <motion.div initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={SPRING.page} style={{ transformPerspective: 1100 }}>
-        <Card suit={SUIT[card.kind]} rank={WORD[card.kind][0]!} className="min-h-[min(21rem,38dvh)] items-center justify-center gap-5 px-9 py-14 text-center sm:px-16">
+        <Card suit={SUIT[card.kind]} className="min-h-[min(21rem,38dvh)] items-center justify-center gap-5 px-9 py-14 text-center sm:px-16">
           <span className="font-medium">{WORD[card.kind]} for {answerer?.id === selfId ? 'you' : answerer?.name}</span>
           <span className="title text-balance text-[clamp(1.7rem,4vw,3.3rem)] leading-[1.02]">{card.text}</span>
           <span className="font-medium opacity-75">{card.custom ? `Written by ${asker?.id === selfId ? 'you' : asker?.name}` : deckLabel(card.deck)}</span>

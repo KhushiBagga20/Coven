@@ -91,7 +91,7 @@ export function RoleCard({
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className="absolute inset-0"
           >
-            <Card suit={red ? 'hearts' : 'spades'} rank="" className="h-full items-center justify-center gap-[7cqw] rounded-[7cqw] px-[9cqw] py-[12cqw] [&_.card-corner]:left-[5cqw] [&_.card-corner]:top-[5cqw] [&_.card-corner]:text-[max(0.85rem,11cqw)] [&_.card-corner+.card-corner]:inset-[auto_5cqw_5cqw_auto] [&_.card-corner_svg]:size-[max(0.6rem,7cqw)]">
+            <Card suit={red ? 'hearts' : 'spades'} className="h-full items-center justify-center gap-[7cqw] rounded-[7cqw] px-[9cqw] py-[12cqw]">
               <Emblem role={role} className={cn('w-[58%]', red ? 'text-hearts' : 'text-press')} />
               <span className="title text-center text-[clamp(1rem,13cqw,2.2rem)]" style={{ color: red ? 'var(--color-hearts)' : undefined }}>{title}</span>
             </Card>

@@ -10,7 +10,6 @@ import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 const SUITS: Suit[] = ['hearts', 'spades', 'diamonds', 'clubs']
-const RANKS = ['A', '2', '3', '4']
 
 export type Answer = {
   text: string
@@ -59,7 +58,7 @@ export function Answers({ hand, answers, locked, onPick, mine }: { /** Changes w
             className="relative block rounded-[1.1rem] text-left outline-offset-4 [perspective:60rem]"
           >
             <motion.span className="block [transform-style:preserve-3d]" animate={{ rotateY: down ? 180 : 0 }} transition={SPRING.page}>
-              <Card suit={suit} rank={RANKS[i] ?? String(i + 1)} className={cn('min-h-20 justify-center px-14 py-4 [backface-visibility:hidden] lg:h-[clamp(11rem,34svh,19rem)] lg:px-5 lg:py-14', answer.right && 'outline-4 outline-offset-3 outline-good', answer.picked && !out && 'outline-4 outline-offset-3 outline-chalk', wrong && 'opacity-45')}>
+              <Card suit={suit} className={cn('min-h-20 justify-center px-6 py-4 [backface-visibility:hidden] lg:h-[clamp(11rem,34svh,19rem)] lg:px-5 lg:py-6', answer.right && 'outline-4 outline-offset-3 outline-good', answer.picked && !out && 'outline-4 outline-offset-3 outline-chalk', wrong && 'opacity-45')}>
                 <span className={cn('title text-pretty text-center [overflow-wrap:anywhere]', answer.text.length > 34 ? 'text-[1.15rem] leading-[1.12]' : answer.text.length > 16 ? 'text-[1.3rem] leading-[1.08] xl:text-[1.5rem]' : 'text-[1.5rem] xl:text-[1.9rem]')}>{answer.text}</span>
                 {mine && answer.picked && !out && <span className="mt-1.5 block text-center text-[0.95rem] font-medium opacity-80">{mine}</span>}
               </Card>
