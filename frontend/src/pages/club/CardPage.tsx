@@ -54,7 +54,7 @@ function You({ saved }: { saved: Look }) {
   )
 
   return (
-    <div className="sheet @container grid items-start gap-x-16 gap-y-4 pb-6 pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]">
+    <div className="sheet @container grid items-start gap-x-16 gap-y-4 pb-[calc(1.5rem+var(--song,0rem))] pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]">
       <Go to={from} className="btn btn-small fixed left-4 top-4 z-60 sm:left-7 sm:top-6"><ArrowLeft aria-hidden className="size-5" /> {back}</Go>
       <header className="max-lg:text-center lg:col-start-2">
         <h1 className="title title-l">Make yourself</h1>
@@ -70,7 +70,7 @@ function You({ saved }: { saved: Look }) {
         <div className="sticky top-0 z-10 -mx-5 bg-void px-5 pb-2 pt-3"><Mirror look={draft} tall="clamp(10rem, 25svh, 15rem)" /></div>
       )}
       <Maker look={draft} onChange={change} />
-      {!wide && <div className="sticky bottom-(--tabs) z-10 -mx-5 flex flex-wrap items-center gap-3 bg-void px-5 py-3">{keep}</div>}
+      {!wide && <div className="sticky bottom-[calc(var(--tabs)+var(--song,0rem))] z-10 -mx-5 flex flex-wrap items-center gap-3 bg-void px-5 py-3">{keep}</div>}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { dashboardPath } from '@/lib/routes'
 
@@ -15,7 +15,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { StageFailed } from '@/features/dashboard/hub/StageFailed'
 import { SideDeck } from '@/features/music/SideDeck'
 import { MusicDock } from '@/features/music/MusicDock'
-import { MusicProvider } from '@/features/music/MusicProvider'
+import { useMusicSeat } from '@/features/music/musicSeat'
 import { MusicStage } from '@/features/music/MusicStage'
 import { RoomPanel, PANEL_MIN_REM, PANEL_WIDTH_REM } from '@/features/room-panel/RoomPanel'
 import { useChat } from '@/features/room-panel/useChat'
@@ -118,13 +118,13 @@ export function DashboardPage() {
    * session and stops your audio, while everyone else carries on. Opening
    * Listen again clears it and rejoins wherever the room has reached.
    */
-  const [leftMusic, setLeftMusic] = useState(false)
+  const { sit, left: leftMusic, setLeft: setLeftMusic } = useMusicSeat()
   const [fightActive, setFightActive] = useState(false)
   /* Whether a song is loaded, reported from inside the music session. */
   const [musicLoaded, setMusicLoaded] = useState(false)
   useEffect(() => {
     if (activity === 'music') setLeftMusic(false)
-  }, [activity])
+  }, [activity, setLeftMusic])
 
   /*
    * Entering, switching, or leaving a room — one navigation.
@@ -405,6 +405,15 @@ export function DashboardPage() {
   const door = useDoor(activeRoom, user?.id, everyone.length, updateRoom)
   const calling = call.peers.filter((peer) => peer.stream).map((peer) => peer.socketId).join(' ')
 
+  /* The player itself is above this page (see MusicRoom), so it's told what's going on here.
+     A film or a fight brings its own soundtrack, and pauses this client without touching the
+     room, so the queue and everyone else's playback survive. */
+  const seated = activeRoom?.id
+  const musicOn = activity !== 'watch' && !fightActive
+  useLayoutEffect(() => {
+    if (seated) sit({ roomId: seated, enabled: musicOn, onCall: calling })
+  }, [seated, musicOn, calling, sit])
+
   const phone = useMediaQuery('(max-width: 899px)')
   /* The music goes on when you leave its page. Not on a phone in an activity,
      where the screen is the activity's and its own controls sit where this would. */
@@ -430,14 +439,7 @@ export function DashboardPage() {
     )
 
   return (
-    <MusicProvider
-      roomId={activeRoom.id}
-      /* A film or a fight brings its own soundtrack, and someone who closed the
-         dock has asked to be left out. Both pause this client without touching
-         the room, so the queue and everyone else's playback survive. */
-      enabled={activity !== 'watch' && !fightActive && !leftMusic}
-      onCall={calling}
-    >
+    <>
     {/* Not visible, and not optional: this is the only surface the browser
         extension and this page can both see. See ExtensionBridge. */}
     <ExtensionBridge roomId={activeRoom.id} roomName={activeRoom.name} />
@@ -592,6 +594,6 @@ export function DashboardPage() {
     />
 
     <AboutSpace open={about} onClose={() => setAbout(false)} room={activeRoom} selfId={user?.id} onSave={(changes) => updateRoom(activeRoom.id, changes)} />
-    </MusicProvider>
+    </>
   )
 }

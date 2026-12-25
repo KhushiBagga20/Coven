@@ -22,6 +22,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
  */
 const loadDashboard = () => import('@/pages/DashboardPage').then((module) => ({ default: module.DashboardPage }))
 const DashboardPage = lazyChunk(loadDashboard)
+const MusicRoom = lazyChunk(() => import('@/features/music/MusicRoom').then((module) => ({ default: module.MusicRoom })))
 const ClubShell = lazyChunk(() => import('@/features/club/ClubShell').then((module) => ({ default: module.ClubShell })))
 const HomePage = lazyChunk(() => import('@/pages/club/HomePage'))
 const GamesPage = lazyChunk(() => import('@/pages/club/GamesPage'))
@@ -87,19 +88,22 @@ export default function App() {
         {/* Protected: everything nested here needs a signed-in user. */}
         <Route element={<RequireAuth />}>
           <Route path="/r/:code" element={<InvitePage />} />
-          <Route element={<ClubShell />}>
-            <Route path="/dashboard" element={<HomePage />} />
-            <Route path="/games" element={<GamesPage />} />
-            <Route path="/card" element={<CardPage />} />
-            <Route path="/commons" element={<CommonsPage />} />
-          </Route>
           {/* Addresses from before spaces lived on Home and characters became cards. */}
           <Route path="/spaces" element={<Navigate to="/dashboard" replace />} />
           <Route path="/wardrobe" element={<Navigate to="/card" replace />} />
-          {/* Nested and dynamic: the space and the open activity are part of the address.
-              One page draws both, so opening an activity keeps the space connected. */}
-          <Route path="/dashboard/:roomId" element={<DashboardPage />}>
-            <Route path=":activity" element={null} />
+          {/* The music is above both, so it plays on while you change how you look. */}
+          <Route element={<MusicRoom />}>
+            <Route element={<ClubShell />}>
+              <Route path="/dashboard" element={<HomePage />} />
+              <Route path="/games" element={<GamesPage />} />
+              <Route path="/card" element={<CardPage />} />
+              <Route path="/commons" element={<CommonsPage />} />
+            </Route>
+            {/* Nested and dynamic: the space and the open activity are part of the address.
+                One page draws both, so opening an activity keeps the space connected. */}
+            <Route path="/dashboard/:roomId" element={<DashboardPage />}>
+              <Route path=":activity" element={null} />
+            </Route>
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
