@@ -27,6 +27,8 @@ export type MusicContextValue = {
   duration: number
   /** True while the browser holds sound back: playing in step, muted, until the first touch. */
   soundHeld: boolean
+  /** Another tab of this browser is the one playing it. */
+  elsewhere: boolean
   /** Play or pause for the whole room. */
   playPause: () => void
   error: string | null

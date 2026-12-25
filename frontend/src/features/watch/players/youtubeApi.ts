@@ -18,6 +18,8 @@ export type YTPlayer = {
   getPlayerState: () => number
   getVideoUrl: () => string
   loadVideoById: (options: { videoId: string; startSeconds?: number }) => void
+  /** Ready to go, without starting. */
+  cueVideoById: (options: { videoId: string; startSeconds?: number }) => void
   mute: () => void
   unMute: () => void
   isMuted: () => boolean

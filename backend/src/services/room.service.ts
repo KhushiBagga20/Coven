@@ -13,6 +13,8 @@ export function serialiseRoom(room: RoomWithMembers) {
     name: room.name,
     type: room.type,
     visibility: room.visibility,
+    closed: room.closed,
+    seats: room.seats,
     createdAt: room.createdAt,
     ownerId: room.ownerId,
     members: room.members.map((member) => ({
@@ -43,7 +45,7 @@ export async function listRooms(userId: string) {
 export async function discoverRooms(userId: string) {
   const rooms = await roomModel.findDiscoverableRooms(userId)
 
-  return rooms.map((room) => ({
+  return rooms.filter((room) => room.members.length > 0 || room.seats === null || room._count.members < room.seats).map((room) => ({
     id: room.id,
     slug: room.slug,
     name: room.name,
@@ -83,6 +85,18 @@ export async function getRoom(userId: string, roomId: string) {
 }
 
 /**
+ * Whether there is a place for somebody new.
+ *
+ * Asked however they got here, so a link sent out last week cannot get past an
+ * owner who has since closed the room. Never asked of a member: closing a room
+ * is about who comes next, not about who is already in it.
+ */
+function assertPlace(room: RoomWithMembers) {
+  if (room.closed) throw HttpError.forbidden('This space isn’t taking anyone new right now')
+  if (room.seats !== null && room.members.length >= room.seats) throw HttpError.forbidden('Every seat in this space is taken')
+}
+
+/**
  * Walk into a room found on Discover.
  *
  * Gated on the room being open, which it previously was not: any signed-in
@@ -99,6 +113,7 @@ export async function joinRoom(userId: string, roomId: string) {
 
   const isMember = room.members.some((member) => member.user.id === userId)
   if (room.visibility !== 'open' && !isMember) throw HttpError.notFound('Room not found')
+  if (!isMember) assertPlace(room)
 
   await roomModel.joinRoom(userId, roomId)
   lastTouched.delete(userId)
@@ -117,6 +132,7 @@ export async function joinRoomByCode(userId: string, code: string) {
   const slug = code.trim().toLowerCase()
   const room = await roomModel.findRoomBySlug(slug)
   if (!room) throw HttpError.notFound('No room with that code')
+  if (!room.members.some((member) => member.user.id === userId)) assertPlace(room)
 
   await roomModel.joinRoom(userId, room.id)
   lastTouched.delete(userId)
@@ -175,7 +191,7 @@ export function roomsBelongedTo(userId: string, roomIds: string[]) {
 export async function updateRoom(
   userId: string,
   roomId: string,
-  changes: { name?: string; type?: RoomType; visibility?: RoomVisibility; newCode?: boolean },
+  changes: { name?: string; type?: RoomType; visibility?: RoomVisibility; closed?: boolean; seats?: number | null; newCode?: boolean },
 ) {
   const room = await roomModel.findRoomById(roomId)
   if (!room || !room.members.some((member) => member.user.id === userId)) throw HttpError.notFound('Room not found')
@@ -186,6 +202,8 @@ export async function updateRoom(
     ...(changes.name !== undefined ? { name: changes.name } : {}),
     ...(changes.type !== undefined ? { type: changes.type } : {}),
     ...(changes.visibility !== undefined ? { visibility: changes.visibility } : {}),
+    ...(changes.closed !== undefined ? { closed: changes.closed } : {}),
+    ...(changes.seats !== undefined ? { seats: changes.seats } : {}),
     ...(changes.newCode ? { slug: slugify(name) } : {}),
   })
   return serialiseRoom(updated)

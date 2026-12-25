@@ -13,6 +13,7 @@ import { useFun } from '@/features/fun/useFun'
 import { MusicLoaded } from '@/features/dashboard/hub/useMusicLoaded'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { StageFailed } from '@/features/dashboard/hub/StageFailed'
+import { SideDeck } from '@/features/music/SideDeck'
 import { MusicDock } from '@/features/music/MusicDock'
 import { MusicProvider } from '@/features/music/MusicProvider'
 import { MusicStage } from '@/features/music/MusicStage'
@@ -31,6 +32,7 @@ import { CovenLoader } from '@/components/mobius/Mobius'
 import { noteLooks } from '@/features/people/Face'
 import { noteVisit } from '@/features/club/visits'
 import { AboutSpace } from '@/features/space/AboutSpace'
+import { useDoor } from '@/features/space/useDoor'
 import { SpaceDock } from '@/features/space/SpaceDock'
 import { flood } from '@/features/play/Curtain'
 import { usePresence, type Present } from '@/features/rooms/usePresence'
@@ -39,6 +41,9 @@ import { useRooms } from '@/features/rooms/useRooms'
 import { characterFor } from '@/lib/characters'
 import { cn } from '@/lib/utils'
 
+
+/** How wide the record player beside the table is, in rem. */
+const DECK_REM = 18
 
 /**
  * The hub.
@@ -73,13 +78,38 @@ export function DashboardPage() {
   const [about, setAbout] = useState(false)
   const [petOpen, setPetOpen] = useState(false)
   const [petName, setPetName] = useState<string | null>(null)
-  const [sideOpen, setSideOpen] = useState(false)
+  /*
+   * The chat and the call, down the right. Until you say otherwise they're open
+   * at the table when there's room for them, and shut while something is on.
+   * Shutting them at the table is remembered on this device.
+   */
+  const [side, setSide] = useState<boolean | null>(null)
+  const [sideShut, setSideShut] = useState(() => {
+    try {
+      return localStorage.getItem('coven.sideShut') === '1'
+    } catch {
+      return false
+    }
+  })
+  const spacious = useMediaQuery('(min-width: 78rem)')
   const activeRoomId = roomId ?? null
   /* Validated rather than cast — the address is user-editable, and an
      unknown id would otherwise be handed straight to `findActivity`. */
   const activity = ACTIVITIES.some((entry) => entry.id === activityParam)
     ? (activityParam as ActivityId)
     : null
+  const sideOpen = side ?? (activity === null && spacious && !sideShut)
+  const setSideOpen = useCallback((open: boolean) => setSide(open), [])
+  const toggleSide = () => {
+    setSide(!sideOpen)
+    if (activity !== null || !spacious) return
+    setSideShut(sideOpen)
+    try {
+      localStorage.setItem('coven.sideShut', sideOpen ? '1' : '0')
+    } catch {
+      /* Not remembered past this visit. */
+    }
+  }
 
   /*
    * Whether you have stepped out of the room's listening session.
@@ -154,7 +184,7 @@ export function DashboardPage() {
   const callFailed = call.status === 'denied' || call.status === 'unsupported' || call.status === 'full'
   useEffect(() => {
     if (callFailed) setSideOpen(true)
-  }, [callFailed])
+  }, [callFailed, setSideOpen])
   const toggleFaces = () => {
     if (floatingId) return hideFaces()
     setFaces(true)
@@ -210,7 +240,7 @@ export function DashboardPage() {
 
   /* Nothing to talk to once you have left. */
   useEffect(() => {
-    if (!activeRoomId) setSideOpen(false)
+    if (!activeRoomId) setSide(null)
   }, [activeRoomId])
 
   /*
@@ -242,6 +272,8 @@ export function DashboardPage() {
     }
   }, [])
   const inset = sideOpen && sideBySide ? panelRem : 0
+  /* Room for the record player down the left of the table. Below this it's the small one over the dock. */
+  const roomy = useMediaQuery('(min-width: 64rem)')
   /*
    * Presence follows the room you are *standing in*, not every room you belong
    * to.
@@ -370,10 +402,13 @@ export function DashboardPage() {
   /* Emotes, throwing things and toys — the room's own small fun. */
   const fun = useFun(activeRoomId)
 
+  const door = useDoor(activeRoom, user?.id, everyone.length, updateRoom)
+  const calling = call.peers.filter((peer) => peer.stream).map((peer) => peer.socketId).join(' ')
+
   const phone = useMediaQuery('(max-width: 899px)')
   /* The music goes on when you leave its page. Not on a phone in an activity,
      where the screen is the activity's and its own controls sit where this would. */
-  const musicDockShown = musicLoaded && activity !== 'music' && activity !== 'watch' && !fightActive && !leftMusic && !(phone && activity !== null)
+  const musicDockShown = musicLoaded && activity !== 'music' && activity !== 'watch' && !fightActive && !leftMusic && !(phone && activity !== null) && !(roomy && activity === null)
 
   if (!activeRoom) return <CovenLoader screen mood="room" />
 
@@ -385,7 +420,7 @@ export function DashboardPage() {
     insetRight: inset,
     panelOpen: sideOpen,
     unread: chat.unread,
-    onTogglePanel: () => setSideOpen((open) => !open),
+    onTogglePanel: toggleSide,
   }
   const guarded = (key: ActivityId, title: string, node: ReactNode) =>
     activity === key && (
@@ -401,6 +436,7 @@ export function DashboardPage() {
          dock has asked to be left out. Both pause this client without touching
          the room, so the queue and everyone else's playback survive. */
       enabled={activity !== 'watch' && !fightActive && !leftMusic}
+      onCall={calling}
     >
     {/* Not visible, and not optional: this is the only surface the browser
         extension and this page can both see. See ExtensionBridge. */}
@@ -412,20 +448,32 @@ export function DashboardPage() {
         rooms={rooms}
         people={everyone}
         watching={watch.viewers}
+        door={door}
         onGo={go}
         onAbout={() => setAbout(true)}
         onPet={() => setPetOpen(true)}
         petName={petName}
         covered={activity !== null}
+        insetLeft={roomy ? DECK_REM + 1 : 0}
         insetRight={inset}
+        insetFoot={petName && !roomy ? 9.6 : 0}
+        roomy={roomy}
         fun={fun}
         youId={user?.id ?? null}
-        error={error}
+        error={error ?? door.problem}
       />
       {activity === null && <FunLayer events={fun.events} youId={user?.id ?? null} />}
 
-      <div className={cn('pointer-events-none absolute z-20 transition-[right,bottom] duration-350', musicDockShown ? 'bottom-[calc(var(--tabs)+5.5rem)]' : 'bottom-(--tabs)')} style={{ right: `calc(${inset}rem + 1rem)` }}>
+      {roomy && activity === null && (
+        <div className="absolute left-4 top-4 z-20" style={{ width: `${DECK_REM}rem` }}>
+          <SideDeck out={leftMusic} onOpen={() => go('music')} onLeave={() => setLeftMusic(true)} onReturn={() => setLeftMusic(false)} />
+        </div>
+      )}
+
+      {/* Under the record player where there is one, so the right is all chat. */}
+      <div className={cn('pointer-events-none absolute z-20 flex transition-[right,bottom] duration-350', roomy ? 'left-4 justify-center' : '', musicDockShown ? 'bottom-[calc(var(--tabs)+5.5rem)]' : 'bottom-(--tabs)')} style={roomy ? { width: `${DECK_REM}rem` } : { right: `calc(${inset}rem + 1rem)` }}>
         <PetCorner
+          side={roomy ? 'left' : 'right'}
           key={activeRoom.id}
           roomId={activeRoom.id}
           selfId={user?.id}
@@ -503,7 +551,7 @@ export function DashboardPage() {
     </AnimatePresence>
 
     {/* Everyone's voice, for as long as you're on the call, whatever is open. */}
-    {call.status === 'live' && <CallAudio peers={call.peers} />}
+    {call.status === 'live' && <CallAudio peers={call.peers} selfId={user?.id} />}
     {call.status === 'live' && floating && (
       <FloatingCall
         watchRoomId={activity === 'watch' ? activeRoomId : null}
@@ -527,6 +575,7 @@ export function DashboardPage() {
     <SpaceDock
       room={activeRoom}
       rooms={rooms}
+      door={door}
       activity={activity}
       live={{ watch: watch.viewers.length > 0, music: musicLoaded }}
       onGo={go}
@@ -535,7 +584,7 @@ export function DashboardPage() {
       onFaces={toggleFaces}
       talkOpen={sideOpen}
       unread={chat.unread}
-      onTalk={() => setSideOpen((open) => !open)}
+      onTalk={toggleSide}
       onAbout={() => setAbout(true)}
       onPet={() => setPetOpen(true)}
       petName={petName}

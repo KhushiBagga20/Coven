@@ -393,7 +393,7 @@ function useCardSpot() {
       .filter((y): y is number => typeof y === 'number')
     const highest = heads.length ? Math.min(...heads) : window.innerHeight * 0.3
     /* Head anchors are the crown; leave a little air above it. */
-    return { bottom: Math.max(window.innerHeight - (highest - 14), 0), minTop: 64 }
+    return { bottom: Math.min(Math.max(window.innerHeight - (highest - 14), 0), window.innerHeight - 100), minTop: 12 }
   })[0]
 }
 

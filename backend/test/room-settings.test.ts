@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test'
 
 import { api, enter, makeRoom, makeUser, next, startServer, type Client, type Harness, type User } from './harness.js'
 
-type Room = { id: string; slug: string; name: string; type: string; visibility: string }
+type Room = { id: string; slug: string; name: string; type: string; visibility: string; closed: boolean; seats: number | null }
 
 describe('room settings', () => {
   let h: Harness
@@ -51,6 +51,34 @@ describe('room settings', () => {
     await assert.rejects(api(h.base, owner, `/rooms/${room.id}`, { method: 'PATCH', body: { visibility: 'public-ish' } }), /400/)
     await assert.rejects(api(h.base, owner, `/rooms/${room.id}`, { method: 'PATCH', body: { name: '   ' } }), /400/)
     await assert.rejects(api(h.base, owner, `/rooms/${room.id}`, { method: 'PATCH', body: { ownerId: guest.id } }), /400/)
+  })
+
+  it('closed means nobody new, with the code or without, and changes nothing for members', async () => {
+    const patch = (body: Record<string, unknown>) => api<{ room: Room }>(h.base, owner, `/rooms/${room.id}`, { method: 'PATCH', body })
+    const listed = async (user: User) => (await api<{ rooms: { id: string }[] }>(h.base, user, '/rooms/discover')).rooms.some((one) => one.id === room.id)
+    const stranger = await makeUser(h.base, 'Stranger')
+    assert.equal(await listed(stranger), true)
+    assert.equal((await patch({ closed: true })).room.closed, true)
+    await assert.rejects(api(h.base, stranger, '/rooms/join', { body: { code: room.slug } }), /403/)
+    await assert.rejects(api(h.base, stranger, `/rooms/${room.id}/join`, { body: {} }), /403/)
+    assert.equal(await listed(stranger), false)
+    assert.equal(await listed(guest), true)
+    await api(h.base, guest, '/rooms/join', { body: { code: room.slug } })
+    await assert.rejects(api(h.base, guest, `/rooms/${room.id}`, { method: 'PATCH', body: { closed: false } }), /403/)
+    assert.equal((await patch({ closed: false })).room.closed, false)
+  })
+
+  it('stops at the last seat', async () => {
+    const patch = (body: Record<string, unknown>) => api<{ room: Room & { members: unknown[] } }>(h.base, owner, `/rooms/${room.id}`, { method: 'PATCH', body })
+    const { room: now } = await patch({ seats: 4 })
+    assert.equal(now.members.length, 3)
+    const [fourth, fifth] = [await makeUser(h.base, 'Fourth'), await makeUser(h.base, 'Fifth')]
+    await api(h.base, fourth, '/rooms/join', { body: { code: room.slug } })
+    await assert.rejects(api(h.base, fifth, '/rooms/join', { body: { code: room.slug } }), /403/)
+    await api(h.base, fourth, '/rooms/join', { body: { code: room.slug } })
+    await assert.rejects(patch({ seats: 1 }), /400/)
+    assert.equal((await patch({ seats: null })).room.seats, null)
+    await api(h.base, fifth, '/rooms/join', { body: { code: room.slug } })
   })
 
   it('everyone in the room is told, with what the database says', async () => {

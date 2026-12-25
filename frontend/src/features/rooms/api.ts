@@ -18,6 +18,10 @@ export type Room = {
   type: string
   /** `open` is listed on Discover; `private` is reachable only by its code. */
   visibility: RoomVisibility
+  /** Nobody new gets in. Missing from a server that can't do this yet. */
+  closed?: boolean
+  /** The most people it can have; null for no limit. */
+  seats?: number | null
   createdAt: string
   ownerId: string
   members: RoomMember[]
@@ -33,7 +37,7 @@ export function createRoom(input: { name: string; type: string; visibility: Room
   return api.post<{ room: Room }>('/rooms', input).then((r) => r.room)
 }
 
-export type RoomChanges = { name?: string; type?: string; visibility?: RoomVisibility; newCode?: boolean }
+export type RoomChanges = { name?: string; type?: string; visibility?: RoomVisibility; closed?: boolean; seats?: number | null; newCode?: boolean }
 
 /** Owner only — the server refuses anyone else. */
 export function updateRoom(id: string, changes: RoomChanges) {

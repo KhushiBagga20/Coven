@@ -6,6 +6,7 @@ import { MusicContext, type MusicContextValue } from '@/features/music/MusicCont
 import { TrackPlayer } from '@/features/music/players/TrackPlayer'
 import { YouTubeTrackPlayer } from '@/features/music/players/YouTubeTrackPlayer'
 import type { AudioHandle, QueuedTrack, ResolvedTrack } from '@/features/music/types'
+import { useHeard } from '@/features/sync/useHeard'
 import { useMusicSession } from '@/features/music/useMusicSession'
 import { useSingalong } from '@/features/music/useSingalong'
 import { useDriftCorrection, type DriftTuning } from '@/features/sync/useDriftCorrection'
@@ -72,10 +73,13 @@ export function MusicProvider({
   roomId,
   /** False while the watch stage is up — see `paused` below. */
   enabled,
+  onCall,
   children,
 }: {
   roomId: string | null
   enabled: boolean
+  /** Whose voices the call is already playing, by connection. */
+  onCall: string
   children: React.ReactNode
 }) {
   const { snapshot, queue, setQueue, connected, clockReady, targetPosition, send } = useMusicSession(
@@ -106,7 +110,11 @@ export function MusicProvider({
     roomId,
     enabled: Boolean(roomId) && enabled,
     musicSource: analyserSource,
+    onCall,
   })
+  /* Held for as long as you're in the space, whatever is open, so putting a film on here can't start the song in a tab behind it. */
+  const heard = useHeard('music', Boolean(roomId))
+  const playingHere = (snapshot?.playing ?? false) && enabled && heard
 
   useEffect(() => {
     if (!roomId) return
@@ -135,11 +143,11 @@ export function MusicProvider({
    * "tap to join": if the browser will not start sound before a touch, the
    * song plays muted and in step, and comes up at the first touch anywhere.
    * Paused when the watch stage takes over (`enabled`), so two soundtracks
-   * never play at once.
+   * never play at once, and while another tab is the one being heard.
    */
   const keeper = usePlaybackKeeper({
     handle,
-    playing: (snapshot?.playing ?? false) && enabled,
+    playing: playingHere,
     /* Only a real pause lines the song up — not the film taking over. */
     position: snapshot && !snapshot.playing ? snapshot.position : null,
     seq: snapshot?.seq ?? -1,
@@ -168,7 +176,7 @@ export function MusicProvider({
    */
   useDriftCorrection({
     handle,
-    playing: (snapshot?.playing ?? false) && enabled,
+    playing: playingHere,
     seq: snapshot?.seq ?? -1,
     targetPosition,
     enabled: clockReady,
@@ -178,7 +186,7 @@ export function MusicProvider({
   useEffect(() => {
     const tick = () => {
       if (handle) {
-        setPosition(handle.getPosition())
+        setPosition(heard ? handle.getPosition() : targetPosition())
         setDuration(handle.getDuration() || track?.duration || 0)
       } else if (snapshot) {
         setPosition(targetPosition())
@@ -188,7 +196,7 @@ export function MusicProvider({
     tick()
     const timer = setInterval(tick, 250)
     return () => clearInterval(timer)
-  }, [handle, snapshot, targetPosition, track?.duration])
+  }, [handle, heard, snapshot, targetPosition, track?.duration])
 
   useEffect(() => {
     handle?.setVolume(volume)
@@ -343,12 +351,12 @@ export function MusicProvider({
    */
   const playPause = useCallback(() => {
     if (!snapshot) return
-    const here = handle?.getPosition()
+    const here = heard ? handle?.getPosition() : undefined
     send('music:control', {
       action: snapshot.playing ? 'pause' : 'play',
       position: here !== undefined && Math.abs(here - targetPosition()) <= 1.5 ? here : undefined,
     })
-  }, [snapshot, handle, send, targetPosition])
+  }, [snapshot, handle, heard, send, targetPosition])
 
   const value = useMemo<MusicContextValue>(
     () => ({
@@ -363,6 +371,7 @@ export function MusicProvider({
       position,
       duration,
       soundHeld: keeper.soundHeld,
+      elsewhere: !heard,
       playPause,
       error,
       setError,
@@ -387,6 +396,7 @@ export function MusicProvider({
       position,
       duration,
       keeper.soundHeld,
+      heard,
       playPause,
       error,
       volume,
@@ -458,6 +468,7 @@ export function MusicProvider({
             key="youtube"
             videoId={stickyYouTubeRef}
             active={track?.source === 'youtube'}
+            quiet={!playingHere}
             startAt={targetPosition()}
             volume={volume}
             onHandle={setHandle}

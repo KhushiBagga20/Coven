@@ -28,6 +28,7 @@ type IceConfig = { iceServers: RTCIceServer[] }
 type Peer = {
   connection: RTCPeerConnection
   stream: MediaStream | null
+  sound: HTMLAudioElement | null
 }
 
 export type SingalongState = {
@@ -44,11 +45,14 @@ export function useSingalong({
   enabled,
   /** The audio graph node carrying the music, so it lands in the recording. */
   musicSource,
+  onCall,
 }: {
   roomId: string | null
   /** False while the page is closed — everything is torn down. */
   enabled: boolean
   musicSource: MediaElementAudioSourceNode | null
+  /** Connections the call is already playing the voice of, separated by spaces. */
+  onCall: string
 }) {
   const [state, setState] = useState<SingalongState>({
     singing: false,
@@ -67,6 +71,16 @@ export function useSingalong({
   const mixer = useRef<MediaStreamAudioDestinationNode | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
+
+  /*
+   * Somebody who is singing and also on the call has two microphones open to
+   * you, and hearing both is hearing them twice. The call's is the one kept.
+   */
+  const callRef = useRef(new Set<string>())
+  useEffect(() => {
+    callRef.current = new Set(onCall.split(' '))
+    for (const [socketId, peer] of peers.current) if (peer.sound) peer.sound.muted = callRef.current.has(socketId)
+  }, [onCall])
 
   const singingRef = useRef(false)
   /** Peers we currently have an offer out to — see the collision note below. */
@@ -124,6 +138,7 @@ export function useSingalong({
     peer.connection.onicecandidate = null
     peer.connection.ontrack = null
     peer.connection.close()
+    if (peer.sound) peer.sound.srcObject = null
     peers.current.delete(socketId)
     setState((current) => ({ ...current, peerCount: peers.current.size }))
   }, [])
@@ -134,7 +149,7 @@ export function useSingalong({
       if (existing) return existing.connection
 
       const connection = new RTCPeerConnection({ iceServers: ice.current })
-      const peer: Peer = { connection, stream: null }
+      const peer: Peer = { connection, stream: null, sound: null }
       peers.current.set(socketId, peer)
 
       for (const track of microphone.current?.getTracks() ?? []) {
@@ -158,7 +173,9 @@ export function useSingalong({
          * to a media element somewhere — routing it only into Web Audio yields
          * silence, which is a long-standing quirk rather than a bug here.
          */
-        const element = new Audio()
+        const element = peer.sound ?? new Audio()
+        peer.sound = element
+        element.muted = callRef.current.has(socketId)
         element.srcObject = stream
         element.autoplay = true
         void element.play().catch(() => undefined)
@@ -181,7 +198,7 @@ export function useSingalong({
 
     const onJoined = async ({ socketId }: { socketId: string }) => {
       if (!singingRef.current) return
-      const peer = peers.current.get(socketId) ?? { connection: createPeer(socketId), stream: null }
+      const peer = peers.current.get(socketId) ?? { connection: createPeer(socketId) }
       const connection = peer.connection ?? createPeer(socketId)
 
       /* Flagged for the duration, so an offer arriving from the other side

@@ -77,7 +77,7 @@ export function RoomPanel({
   return createPortal(
     <motion.aside
       /* Under the bar, over whatever the room is doing. Below the sheets, which are meant to take over. */
-      className="fixed bottom-(--tabs) right-0 top-0 z-[138] flex flex-col bg-deep max-[30rem]:!w-full sm:border-l sm:border-line min-[60rem]:bottom-0"
+      className="fixed bottom-(--tabs) right-0 top-0 z-[138] flex flex-col max-[30rem]:!w-full min-[60rem]:bottom-0 min-[60rem]:py-3 min-[60rem]:pr-3"
       /* Full width where it has to cover the room, its own column where there
          is space to sit beside it. Matches the breakpoint the hub uses to
          decide whether to inset at all, so the two can never disagree. */
@@ -135,6 +135,8 @@ export function RoomPanel({
           />
         </div>
       )}
+      {/* Beside the room it's a card laid on the board, like the music on the other side. Over the room it's a page. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-deep max-[59.99rem]:sm:border-l max-[59.99rem]:sm:border-line min-[60rem]:rounded-[1.3rem] min-[60rem]:shadow-[0_1.2rem_2.5rem_-0.8rem_#000,0_0_0_1px_var(--color-line)]">
       <CallSection
         call={call}
         selfName={selfName}
@@ -153,6 +155,7 @@ export function RoomPanel({
         onClear={chat.clear}
         owner={owner}
       />
+      </div>
     </motion.aside>,
     document.body,
   )

@@ -90,16 +90,26 @@ export function drawHead(look: Look, { hair, face, beard, specs }: Art, pulling 
   return path(head.s, SKINS[look.skin]![1]) + path(head.h, dye) + path(head.i, LINE) + path(head.H, dye) + part(face[pulling] ?? face[0]) + part(beard[look.beard - 1]) + part(specs[look.glasses - 1])
 }
 
-/** Everything of somebody, in the four layers a figure moves separately. */
-export function drawFigure(look: Look, art: Art, pulling?: number) {
+/** The space a figure takes up, on the drawing's own scale. */
+function boxOf(look: Look, art: Art) {
   const [body, hair] = [art.bodies[look.pose]!, art.hair[look.hair]!]
-  const box = {
+  return {
     left: Math.min(body.b[0], hair.b[0] + HEAD_X) - 16,
     top: hair.b[1] - 16,
     right: Math.max(body.b[2], hair.b[2] + HEAD_X) + 16,
     bottom: body.b[3] + 14,
   }
-  return { box, headEdge: drawHeadEdge(look, art), body: drawBody(look, art), head: drawHead(look, art, pulling) }
+}
+
+/** How wide somebody is, as a share of how tall a person standing is. */
+export function figureWidth(look: Look, art: Art) {
+  const { left, right } = boxOf(look, art)
+  return (right - left) / 3000
+}
+
+/** Everything of somebody, in the four layers a figure moves separately. */
+export function drawFigure(look: Look, art: Art, pulling?: number) {
+  return { box: boxOf(look, art), headEdge: drawHeadEdge(look, art), body: drawBody(look, art), head: drawHead(look, art, pulling) }
 }
 
 /** The space somebody will take up, dashed round the edge. */
@@ -107,7 +117,7 @@ export function drawGhost(look: Look, art: Art) {
   const [body, hair] = [art.bodies[look.pose]!, art.hair[look.hair]!]
   const shape = `<path d="${body.z}"/><path transform="translate(${HEAD_X} 0)" d="${hair.z}"/>`
   return {
-    box: drawFigure(look, art).box,
+    box: boxOf(look, art),
     /* Dashes first and the filling on top, so the two halves join without a line at the neck. */
     outline: `<g fill="none" stroke="currentColor" stroke-width="26" stroke-dasharray="46 40" stroke-linecap="round">${shape}</g><g fill="#1a1414" fill-opacity="0.94">${shape}</g>`,
   }

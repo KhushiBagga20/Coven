@@ -15,10 +15,11 @@ import type { RemotePeer } from '@/features/room-panel/useMeshCall'
  * If the browser won't start sound without a tap, a small button says so
  * rather than leaving a silent call that looks connected.
  */
-export function CallAudio({ peers }: { peers: RemotePeer[] }) {
+export function CallAudio({ peers, selfId }: { peers: RemotePeer[]; selfId: string | undefined }) {
   const [blocked, setBlocked] = useState(false)
   const [retry, setRetry] = useState(0)
-  const live = peers.filter((peer) => peer.stream)
+  /* Never your own voice, which is what being on the call from two places at once would play you. */
+  const live = peers.filter((peer) => peer.stream && peer.userId !== selfId)
 
   return (
     <>

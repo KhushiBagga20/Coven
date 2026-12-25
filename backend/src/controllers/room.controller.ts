@@ -20,6 +20,10 @@ const roomChanges = z
     name: z.string().trim().min(1, 'Give the room a name').max(48).optional(),
     type: z.enum(ROOM_TYPES, { errorMap: () => ({ message: 'Pick a room type' }) }).optional(),
     visibility: z.enum(ROOM_VISIBILITIES, { errorMap: () => ({ message: 'Pick who can join' }) }).optional(),
+    /** Let nobody new in, or start letting them in again. */
+    closed: z.boolean().optional(),
+    /** How many people it can hold; null for no limit. */
+    seats: z.number().int().min(2, 'A space needs at least two seats').max(50).nullable().optional(),
     /** Throw the old code away and make a new one. */
     newCode: z.boolean().optional(),
   })

@@ -25,6 +25,7 @@ import type { AudioHandle } from '@/features/music/types'
 export function YouTubeTrackPlayer({
   videoId,
   active,
+  quiet,
   startAt,
   volume,
   onHandle,
@@ -42,6 +43,8 @@ export function YouTubeTrackPlayer({
    * publishing its handle, so the sync engine ignores it.
    */
   active: boolean
+  /** Another tab is playing it, so a new song is lined up here without a sound. */
+  quiet: boolean
   startAt: number
   volume: number
   onHandle: (handle: AudioHandle | null) => void
@@ -63,6 +66,8 @@ export function YouTubeTrackPlayer({
   videoRef.current = videoId
   const activeRef = useRef(active)
   activeRef.current = active
+  const quietRef = useRef(quiet)
+  quietRef.current = quiet
   /** The video the player is actually pointed at, to spot real changes. */
   const loadedVideo = useRef<string | null>(null)
   const startRef = useRef(startAt)
@@ -224,7 +229,8 @@ export function YouTubeTrackPlayer({
 
     loadedVideo.current = videoId
     try {
-      player.current.loadVideoById({
+      /* Loading starts it, and a pause sent straight after can be lost. Cueing never makes a sound. */
+      player.current[quietRef.current ? 'cueVideoById' : 'loadVideoById']({
         videoId,
         startSeconds: startRef.current > 1 ? startRef.current : undefined,
       })

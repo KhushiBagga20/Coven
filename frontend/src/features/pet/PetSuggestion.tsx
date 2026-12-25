@@ -31,7 +31,7 @@ export function PetSuggestion({
   suggestion: Suggestion | null
   name: string
   /** Above the pet, or below it where the pet sits at the top of the screen. */
-  placement: 'above' | 'below' | 'responsive' | 'left'
+  placement: 'above' | 'below' | 'responsive' | 'left' | 'right'
   onAccept: (action: SuggestAction) => void
   onDismiss: () => void
 }) {
@@ -50,6 +50,7 @@ export function PetSuggestion({
             placement === 'below' && 'top-full mt-2',
             placement === 'responsive' && 'top-full mt-2 sm:bottom-full sm:top-auto sm:mb-2 sm:mt-0',
             /* Beside the pet, toward the middle of the screen — never over the dock it stands under. */
+            placement === 'right' && 'bottom-[30%] left-full ml-2',
             placement === 'left' && 'bottom-[30%] left-auto right-full mr-2 w-[min(15rem,calc(100vw-9rem))]',
           )}
         >

@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import { Circle, Heart, Mic, Pause, Play, Quote, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-react'
 
 import { FaceOf } from '@/features/people/Face'
 import { LoopButton } from '@/features/music/LoopButton'
 import { useMusic } from '@/features/music/MusicContext'
 import { Record } from '@/features/music/Record'
-import { formatTime } from '@/features/music/types'
+import { SongTime } from '@/features/music/SongTime'
 import { cn } from '@/lib/utils'
 
 /**
@@ -23,18 +22,10 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
   onWords: () => void
   selfId: string | undefined
 }) {
-  const { snapshot, queue, send, position, duration, soundHeld, playPause, error, volume, setVolume, singalong } = useMusic()
-  const [scrubbing, setScrubbing] = useState<number | null>(null)
+  const { snapshot, queue, send, soundHeld, elsewhere, playPause, error, volume, setVolume, singalong } = useMusic()
   const track = snapshot?.track ?? null
-  /* While a finger is down the bar follows the finger, not the room. */
-  const shown = scrubbing ?? position
-  const percent = duration > 0 ? Math.min(100, (shown / duration) * 100) : 0
   const listeners = snapshot?.listeners ?? []
   const recorders = listeners.filter((one) => one.recording)
-  const commit = () => {
-    if (scrubbing !== null) send('music:control', { action: 'seek', position: scrubbing })
-    setScrubbing(null)
-  }
   const trouble = error ?? singalong.error
   return (
     <section aria-label="On the deck" className="flex shrink-0 flex-col min-[900px]:w-[min(31rem,42%)] min-[900px]:overflow-y-auto" data-lenis-prevent>
@@ -47,16 +38,7 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-3 font-medium tabular-nums min-[900px]:mt-6">
-          <span>{formatTime(shown)}</span>
-          <label className="relative flex h-9 min-w-0 flex-1 items-center">
-            <span className="sr-only">Where in the song</span>
-            <span aria-hidden className="absolute inset-x-0 h-1.5 rounded-full bg-line" />
-            <span aria-hidden className="absolute h-1.5 rounded-full bg-hearts" style={{ width: `${percent}%` }} />
-            <input type="range" min={0} max={Math.max(1, duration)} step={0.5} value={shown} aria-valuetext={formatTime(shown)} disabled={!track || duration === 0} onChange={(event) => setScrubbing(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={() => setScrubbing(null)} className="scrub scrub-diamonds absolute inset-x-0 h-9 w-full" />
-          </label>
-          <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
-        </div>
+        <SongTime className="mt-4 min-[900px]:mt-6" />
 
         <div className="mt-1 flex items-center gap-2">
           <button type="button" onClick={() => snapshot && send('music:previous', { seq: snapshot.seq })} disabled={queue.length === 0} aria-label="The one before" className="btn btn-icon btn-quiet"><SkipBack aria-hidden className="size-5 fill-current" /></button>
@@ -87,7 +69,8 @@ export function Deck({ liked, onToggleLike, words, hasWords, onWords, selfId }: 
         )}
         {recorders.length > 0 && listeners.length < 2 && <p className="mt-4 font-semibold">Recording</p>}
         {/* Not a button: the song is already in step, only muted until the browser sees a touch. */}
-        {soundHeld && snapshot?.playing && <p role="status" className="mt-4 font-semibold">Tap anywhere to hear it.</p>}
+        {soundHeld && !elsewhere && snapshot?.playing && <p role="status" className="mt-4 font-semibold">Tap anywhere to hear it.</p>}
+        {elsewhere && <p role="status" className="mt-4 font-semibold">Playing in your other tab. Press anywhere to hear it here.</p>}
         {trouble && <p role="alert" className="mt-4 rounded-[0.9rem] bg-press px-4 py-3 text-bone">{trouble}</p>}
       </div>
     </section>

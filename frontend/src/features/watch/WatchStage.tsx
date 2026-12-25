@@ -10,6 +10,7 @@ import { YouTubePlayer } from '@/features/watch/players/YouTubePlayer'
 import { WatchBrowser } from '@/features/watch/WatchBrowser'
 import type { AudioTrackInfo, PlayerHandle, QueueItem, SubtitleTrack } from '@/features/watch/types'
 import { useDriftCorrection } from '@/features/sync/useDriftCorrection'
+import { useHeard } from '@/features/sync/useHeard'
 import { usePlaybackKeeper } from '@/features/sync/usePlaybackKeeper'
 import { useWatchSession } from '@/features/watch/useWatchSession'
 import { WatchFun } from '@/features/fun/WatchFun'
@@ -320,9 +321,13 @@ export function WatchStage({
    * YouTube pays a rebuffer for every seek, so it is only moved when it is
    * out by more than a second; a file can be placed much closer for free.
    */
+  const heard = useHeard('film', true)
+  const heardRef = useRef(heard)
+  heardRef.current = heard
+  const playingHere = (snapshot?.playing ?? false) && heard
   const keeper = usePlaybackKeeper({
     handle,
-    playing: snapshot?.playing ?? false,
+    playing: playingHere,
     position: snapshot && !snapshot.playing ? snapshot.position : null,
     rate: snapshot?.rate,
     seq: snapshot?.seq ?? -1,
@@ -334,7 +339,7 @@ export function WatchStage({
 
   useDriftCorrection({
     handle,
-    playing: snapshot?.playing ?? false,
+    playing: playingHere,
     rate: snapshot?.rate ?? 1,
     seq: snapshot?.seq ?? -1,
     targetPosition,
@@ -461,6 +466,8 @@ export function WatchStage({
     (playing: boolean) => {
       const room = snapshotRef.current
       if (!room || room.playing === playing) return
+      /* Stopped here because another tab has the film. The room's still going. */
+      if (!heardRef.current) return
       /* The keeper just started, stopped or unmuted this player itself — a
          browser can pause a video it is unmuting, and that is nobody asking
          the room to stop. */
@@ -609,7 +616,7 @@ export function WatchStage({
                     </button>
                   </div>
                 )}
-                {embeddable && !error && !item?.preparing && (buffering || snapshot?.playing && !handle) && (
+                {embeddable && !error && !item?.preparing && (heard && buffering || snapshot?.playing && !handle) && (
                   <div className="watch-player-message watch-player-center" role="status">
                     <span><Spinner aria-hidden /> {handle ? 'Catching up' : 'Loading'}</span>
                   </div>
@@ -618,6 +625,9 @@ export function WatchStage({
                   <div className="watch-player-message watch-player-bottom" role="status">
                     <span><VolumeX aria-hidden /> Tap for sound</span>
                   </div>
+                )}
+                {!heard && snapshot?.playing && !error && (
+                  <div className="watch-player-message watch-player-center" role="status"><span>Playing in your other tab. Press anywhere to watch here.</span></div>
                 )}
                 {error && (
                   <div className="watch-player-message watch-player-center" role="alert"><span>{error}</span></div>

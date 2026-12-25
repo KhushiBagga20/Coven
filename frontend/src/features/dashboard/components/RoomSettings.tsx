@@ -32,6 +32,8 @@ export function RoomSettings({
   const [name, setName] = useState(room.name)
   const [type, setType] = useState(room.type)
   const [visibility, setVisibility] = useState<RoomVisibility>(room.visibility)
+  const [closed, setClosed] = useState(room.closed ?? false)
+  const [seats, setSeats] = useState(room.seats ?? null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,9 +45,13 @@ export function RoomSettings({
     setName(room.name)
     setType(room.type)
     setVisibility(room.visibility)
-  }, [room.name, room.type, room.visibility])
+    setClosed(room.closed ?? false)
+    setSeats(room.seats ?? null)
+  }, [room.name, room.type, room.visibility, room.closed, room.seats])
 
-  const dirty = name.trim() !== room.name || type !== room.type || visibility !== room.visibility
+  const dirty = name.trim() !== room.name || type !== room.type || visibility !== room.visibility || closed !== (room.closed ?? false) || seats !== (room.seats ?? null)
+  /* A server from before closing existed never mentions it, and would refuse the change. */
+  const canClose = room.closed !== undefined
 
   async function save(changes: RoomChanges) {
     setBusy(true)
@@ -64,7 +70,7 @@ export function RoomSettings({
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!owner || busy || !dirty || !name.trim()) return
-    void save({ name: name.trim(), type, visibility })
+    void save({ name: name.trim(), type, visibility, ...(canClose ? { closed, seats } : {}) })
   }
 
   async function copy() {
@@ -114,7 +120,23 @@ export function RoomSettings({
             <span><span className="block font-semibold">{option.label}</span><span className="block text-mist">{option.hint}</span></span>
           </label>
         ))}
+        {canClose && (
+          <label className="hair flex cursor-pointer items-start gap-3 py-3">
+            <input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} className="mt-1 size-5 accent-hearts" />
+            <span><span className="block font-semibold">Closed to new people</span><span className="block text-mist">Nobody else can join, even with the link. Everyone already in it stays.</span></span>
+          </label>
+        )}
       </fieldset>
+
+      {canClose && (
+        <fieldset disabled={!owner}>
+          <legend className="font-semibold">Seats</legend>
+          <p className="text-mist">{seats === null ? 'As many people as you like.' : room.members.length >= seats ? `${room.members.length} in it already, so it’s full.` : `${room.members.length} taken, ${seats - room.members.length} left.`}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[...new Set([null, 2, 3, 4, 5, 6, 8, 10, 12, seats])].map((option) => <button key={option ?? 'any'} type="button" onClick={() => setSeats(option)} aria-pressed={seats === option} className="choice disabled:cursor-default">{option ?? 'No limit'}</button>)}
+          </div>
+        </fieldset>
+      )}
 
       {owner && (
         <div className="flex items-center gap-3">

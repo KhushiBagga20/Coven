@@ -59,6 +59,10 @@ model Room {
   /// been listed and is not is a moment's confusion, where a room that should
   /// have been shut and was listed to everybody is the actual harm.
   visibility String   @default("private")
+  /// Nobody new gets in while this is on, even with the code. Members come and go as before.
+  closed     Boolean  @default(false)
+  /// How many people it can hold. Empty means no limit.
+  seats      Int?
   createdAt  DateTime @default(now())
 
   ownerId   String

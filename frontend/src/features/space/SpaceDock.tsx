@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronsUpDown, Copy, LayoutGrid, MessageCircle, Mic, MicOff, PawPrint, PictureInPicture2, Settings2, Video } from 'lucide-react'
+import { ChevronsUpDown, Copy, DoorClosed, DoorOpen, LayoutGrid, MessageCircle, Mic, MicOff, PawPrint, PictureInPicture2, Settings2, UserPlus, Video } from 'lucide-react'
 
 import { spaceCourt } from '@/components/coven/kinds'
 import type { ActivityId } from '@/features/dashboard/hub/activities'
@@ -11,6 +11,7 @@ import { Dock, DockGap, DockMenu, KeyFace, keyLook, menuBox, menuItem } from '@/
 import { useGo } from '@/features/play/Curtain'
 import type { useMeshCall } from '@/features/room-panel/useMeshCall'
 import type { Room } from '@/features/rooms/api'
+import type { Door } from '@/features/space/useDoor'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { CLUB, dashboardPath, inviteLink } from '@/lib/routes'
 import { cn } from '@/lib/utils'
@@ -28,9 +29,10 @@ const PLACES: { id: ActivityId; label: string }[] = [
  * It never changes, whatever is open above it. An activity brings its own
  * controls for the thing itself and none for getting around.
  */
-export function SpaceDock({ room, rooms, activity, live, onGo, call, facesOn, onFaces, talkOpen, unread, onTalk, onAbout, onPet, petName, inset }: {
+export function SpaceDock({ room, rooms, door, activity, live, onGo, call, facesOn, onFaces, talkOpen, unread, onTalk, onAbout, onPet, petName, inset }: {
   room: Room
   rooms: Room[]
+  door: Door
   activity: ActivityId | null
   /** Activities with something going on in them right now. */
   live: Partial<Record<ActivityId, boolean>>
@@ -57,7 +59,7 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, facesOn, on
   }
   return (
     <Dock label="In this space" inset={inset}>
-      <RoomMenu room={room} rooms={rooms} onAbout={onAbout} onPet={onPet} petName={petName} className="flex items-center gap-2.5 rounded-[0.7rem] pl-1 pr-2.5 hover:bg-elevated max-md:hidden">
+      <RoomMenu room={room} rooms={rooms} door={door} onAbout={onAbout} onPet={onPet} petName={petName} className="flex items-center gap-2.5 rounded-[0.7rem] pl-1 pr-2.5 hover:bg-elevated max-md:hidden">
         <span className="w-7.5 shrink-0"><CourtCard court={spaceCourt(room.type, room.id)} /></span>
         <span className="max-w-36 truncate font-semibold @max-[56rem]:hidden">{room.name}</span>
         <ChevronsUpDown aria-hidden className="size-4 text-dusk" />
@@ -90,7 +92,7 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, facesOn, on
 }
 
 /** This space, and the way to the others. */
-export function RoomMenu({ room, rooms, onAbout, onPet, petName, className, side = 'top', children }: { room: Room; rooms: Room[]; onAbout: () => void; onPet: () => void; petName: string | null; className?: string; side?: 'top' | 'bottom'; children: React.ReactNode }) {
+export function RoomMenu({ room, rooms, door, onAbout, onPet, petName, className, side = 'top', children }: { room: Room; rooms: Room[]; door: Door; onAbout: () => void; onPet: () => void; petName: string | null; className?: string; side?: 'top' | 'bottom'; children: React.ReactNode }) {
   const go = useGo()
   const [copied, setCopied] = useState(false)
   const invite = async () => {
@@ -109,7 +111,11 @@ export function RoomMenu({ room, rooms, onAbout, onPet, petName, className, side
       <DockMenu.Trigger aria-label={`${room.name}: this space, and your others`} className={className}>{children}</DockMenu.Trigger>
       <DockMenu.Portal>
         <DockMenu.Content side={side} align={side === 'top' ? 'start' : 'center'} sideOffset={14} collisionPadding={12} className={menuBox}>
-          <DockMenu.Item onSelect={(event) => { event.preventDefault(); void invite() }} className={menuItem}><Copy aria-hidden className="size-5" /> {copied ? 'Invite link copied' : 'Copy invite link'}</DockMenu.Item>
+          {door.closed || door.full
+            ? <p className="px-3 py-2 text-mist">{door.closed ? 'Closed to new people' : 'Every seat is taken'}</p>
+            : <DockMenu.Item onSelect={(event) => { event.preventDefault(); void invite() }} className={menuItem}><Copy aria-hidden className="size-5" /> {copied ? 'Invite link copied' : 'Copy invite link'}</DockMenu.Item>}
+          {door.yours && <DockMenu.Item onSelect={() => door.setClosed(!door.closed)} className={menuItem}>{door.closed ? <DoorOpen aria-hidden className="size-5" /> : <DoorClosed aria-hidden className="size-5" />} {door.closed ? 'Let new people in' : 'Close to new people'}</DockMenu.Item>}
+          {door.hidden && !door.closed && !door.full && <DockMenu.Item onSelect={() => door.setHidden(false)} className={menuItem}><UserPlus aria-hidden className="size-5" /> Show the empty place</DockMenu.Item>}
           <DockMenu.Item onSelect={onAbout} className={menuItem}><Settings2 aria-hidden className="size-5" /> About this space</DockMenu.Item>
           <DockMenu.Item onSelect={onPet} className={menuItem}><PawPrint aria-hidden className="size-5" /> {petName ?? 'Adopt a pet'}</DockMenu.Item>
           <DockMenu.Separator className="hair my-1.5" />

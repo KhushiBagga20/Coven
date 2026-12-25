@@ -17,6 +17,10 @@ export type RoomWithMembers = {
   type: string
   /** open | private — see ROOM_VISIBILITIES. */
   visibility: string
+  /** Nobody new gets in, whatever they're holding. */
+  closed: boolean
+  /** The most people it can have, or null for no limit. */
+  seats: number | null
   createdAt: Date
   ownerId: string
   members: {
@@ -80,7 +84,7 @@ export async function findRoomsForUser(userId: string): Promise<RoomWithMembers[
 export function findDiscoverableRooms(userId: string, limit = 60) {
   return prisma.room.findMany({
     where: {
-      OR: [{ visibility: 'open' }, { members: { some: { userId } } }],
+      OR: [{ visibility: 'open', closed: false }, { members: { some: { userId } } }],
     },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -113,7 +117,7 @@ export function touchMembership(id: string) {
   return prisma.membership.updateMany({ where: { id }, data: { lastSeen: new Date() } })
 }
 
-/** Change what a room is called, what kind it is, who can find it, or its code. */
-export function updateRoom(id: string, data: { name?: string; type?: string; visibility?: string; slug?: string }): Promise<RoomWithMembers> {
+/** Change what a room is called, what kind it is, who can find it, who can still join, or its code. */
+export function updateRoom(id: string, data: { name?: string; type?: string; visibility?: string; closed?: boolean; seats?: number | null; slug?: string }): Promise<RoomWithMembers> {
   return prisma.room.update({ where: { id }, data, include: { members: memberSelect } })
 }

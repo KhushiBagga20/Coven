@@ -55,6 +55,7 @@ export function PetCorner({
   open,
   onOpen: setOpen,
   onName,
+  side = 'right',
 }: {
   roomId: string
   selfId: string | undefined
@@ -69,6 +70,8 @@ export function PetCorner({
   onOpen: (open: boolean) => void
   /** What it's called, for the space's menu; null when there isn't one. */
   onName: (name: string | null) => void
+  /** Which edge it sits at on the table, so it talks towards the middle. */
+  side?: 'left' | 'right'
 }) {
   const hidden = activity !== null
   const pets = usePet(roomId)
@@ -352,7 +355,7 @@ export function PetCorner({
   return (
     <MotionConfig reducedMotion="user">
       {!hidden && !pets.pet && (
-        <button type="button" onClick={() => setOpen(true)} className="group arrive pointer-events-auto mb-2 flex flex-col items-center gap-2 rounded-[1rem] p-2 outline-offset-2">
+        <button type="button" onClick={() => setOpen(true)} className="group arrive pointer-events-auto mb-2 flex flex-col max-lg:hidden items-center gap-2 rounded-[1rem] p-2 outline-offset-2">
           <motion.span className="block" style={{ originY: 1 }} animate={{ rotate: [0, -7, 6, -3, 0] }} transition={{ repeat: Infinity, repeatDelay: 4, duration: 1.1 }}><Egg className="w-14 transition-transform duration-300 ease-(--spring) group-hover:-translate-y-2 sm:w-18" /></motion.span>
           <span className="title title-s">Adopt a pet</span>
         </button>
@@ -368,11 +371,10 @@ export function PetCorner({
             data-pet-corner
             ref={hubBox}
             style={position}
-            /* In the hub's right-hand column, under the room dock; the column keeps the two apart. */
-            className="pointer-events-auto relative z-30 mb-2.5 flex w-28 flex-col items-end sm:w-48 sm:items-center"
+            className="pointer-events-auto relative z-30 mb-2.5 flex w-28 flex-col items-end lg:w-48 lg:items-center"
           >
             <>
-                <PetSuggestion suggestion={hidden ? null : suggestion} name={pets.pet.name} placement="left" onAccept={accept} onDismiss={dismiss} />
+                <PetSuggestion suggestion={hidden ? null : suggestion} name={pets.pet.name} placement={side === 'left' ? 'right' : 'left'} onAccept={accept} onDismiss={dismiss} />
                 <LivePet
                   pet={pets.pet}
                   event={pets.event}
@@ -380,8 +382,8 @@ export function PetCorner({
                   mimic={mimic.mode}
                   level={level}
                   speaker={speaker}
-                  className="h-28 w-24 sm:h-52 sm:w-48 sm:[@media(max-height:760px)]:h-40 sm:[@media(max-height:760px)]:w-36"
-                  bubbleSide="left"
+                  className="h-28 w-24 lg:h-52 lg:w-48 lg:[@media(max-height:760px)]:h-40 lg:[@media(max-height:760px)]:w-36"
+                  bubbleSide={side === 'left' ? 'right' : 'left'}
                   onStroke={() => void pets.act('pet')}
                   cue={cue}
                   scene={scene}
