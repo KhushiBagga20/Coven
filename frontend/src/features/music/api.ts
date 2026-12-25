@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
-import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
 import { getSocket } from '@/lib/socket'
+import { sendFile } from '@/lib/upload'
 import type {
   AudioLibraryEntry,
   LibraryTrack,
@@ -119,59 +119,11 @@ export function clearQueue(roomId: string) {
   })
 }
 
-/**
- * Send a local track to the server.
- *
- * XHR rather than fetch purely for `upload.onprogress` — see the watch
- * uploader, which this mirrors.
- */
-export function uploadTrack(
-  roomId: string,
-  file: File,
-  onProgress?: (fraction: number) => void,
-): Promise<ResolvedTrack> {
-  return new Promise((resolve, reject) => {
-    const body = new FormData()
-    body.append('audio', file)
-
-    const request = new XMLHttpRequest()
-    request.open('POST', `${API_BASE}/api/rooms/${roomId}/music/upload`)
-    request.withCredentials = true
-
-    const token = getToken()
-    if (token) request.setRequestHeader('Authorization', `Bearer ${token}`)
-    for (const [key, value] of Object.entries(API_HEADERS)) {
-      request.setRequestHeader(key, value)
-    }
-
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress?.(event.loaded / event.total)
-    }
-
-    request.onload = () => {
-      let parsed: unknown = null
-      try {
-        parsed = JSON.parse(request.responseText)
-      } catch {
-        /* Falls through to the generic message below. */
-      }
-
-      if (request.status >= 200 && request.status < 300) {
-        resolve((parsed as { resolved: ResolvedTrack }).resolved)
-      } else {
-        const message =
-          parsed && typeof parsed === 'object' && 'error' in parsed
-            ? String((parsed as { error: unknown }).error)
-            : 'Upload failed'
-        reject(new Error(message))
-      }
-    }
-
-    request.onerror = () => reject(new Error('That upload failed. Is the server running?'))
-    request.onabort = () => reject(new Error('Upload cancelled'))
-
-    request.send(body)
-  })
+/** Send a local track to the server. */
+export async function uploadTrack(roomId: string, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<ResolvedTrack> {
+  const body = new FormData()
+  body.append('audio', file)
+  return (await sendFile<{ resolved: ResolvedTrack }>(`/api/rooms/${roomId}/music/upload`, body, { onProgress, signal })).resolved
 }
 
 /* ── Library: playlists, likes, suggestions ───────────────────────────── */

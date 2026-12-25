@@ -178,8 +178,8 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
   return (
     <PaneShell
       title="Lessons"
-      description="Narrated walkthroughs that build the diagram as they explain it. Written from this subject's material, at the level the course is taught."
-    >
+      description="Narrated walkthroughs that draw the diagram as they explain it."
+      make={{ label: 'New lesson', count: rows?.length ?? null, seed, form: (
       <div className="study-card mb-5 p-3.5">
         <input
           value={topic}
@@ -261,7 +261,8 @@ export default function ExplainersPane({ roomId, subject, caps, capsProblem, ann
           A lesson takes a minute or two to write and record. You can leave this tab while it does.
         </p>
       </div>
-
+      ) }}
+    >
       {error && (
         <div className="pb-4">
           <Problem message={error} />

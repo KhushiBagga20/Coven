@@ -11,9 +11,10 @@ import * as watchApi from '@/features/watch/api'
 import { PosterCard, PosterGrid } from '@/features/watch/PosterCard'
 import { QueuePanel } from '@/features/watch/QueuePanel'
 import { StreamingHub } from '@/features/watch/StreamingHub'
-import { startUpload, useUpload } from '@/features/watch/uploadJobs'
+import { cancelUpload, setSeenInPlace, startUpload, useUpload } from '@/features/watch/uploadJobs'
 import type { LibraryEntry, QueueItem, ResolvedSource, SearchResult, WatchItem } from '@/features/watch/types'
 import { apiUrl } from '@/lib/config'
+import { UploadStopped } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 
 function formatBytes(bytes: number) {
@@ -104,6 +105,8 @@ export function WatchBrowser({
     try {
       await task()
     } catch (error) {
+      /* You stopped it yourself, so you know. */
+      if (error instanceof UploadStopped) return
       setMessage({ text: error instanceof Error ? error.message : fallback, error: true })
     } finally {
       inFlight.current = false
@@ -294,14 +297,24 @@ export function WatchBrowser({
 
 /** The next film, face down until somebody puts one there. */
 function UploadCard({ fraction, disabled, alone, onPick }: { fraction: number | null; disabled: boolean; alone: boolean; onPick: () => void }) {
+  const card = useRef<HTMLLIElement>(null)
+  const sending = fraction !== null
+  /* While you can see it here, the floating one would only be saying it twice. */
+  useEffect(() => {
+    if (!sending || !card.current) return
+    const watcher = new IntersectionObserver(([entry]) => setSeenInPlace(!!entry?.isIntersecting), { threshold: 0.9 })
+    watcher.observe(card.current)
+    return () => { watcher.disconnect(); setSeenInPlace(false) }
+  }, [sending])
   return (
-    <li className="arrive min-w-0">
+    <li ref={card} className="arrive relative min-w-0">
+      {fraction !== null && <button type="button" onClick={cancelUpload} className="btn btn-small absolute bottom-0 right-0">Cancel</button>}
       <button type="button" onClick={onPick} disabled={disabled} className="group block w-full rounded-[1rem] text-left outline-offset-4">
         <span className="picture-card aspect-video">
           <span className="art bg-press"><CardBack fill className="absolute inset-0 opacity-45 transition-opacity duration-300 group-hover:opacity-100" /><span className="relative grid size-16 place-items-center rounded-full bg-hearts text-bone transition-[scale] duration-300 ease-(--spring) group-hover:scale-112">{fraction === null ? <Upload aria-hidden className="size-7" /> : <span className="title text-[1.15rem] tabular-nums">{Math.round(fraction * 100)}%</span>}</span></span>
         </span>
         <span className="title title-s mt-3.5 block pl-1.5">{fraction === null ? 'Upload a film' : 'Uploading'}</span>
-        <span className="mt-0.5 block pl-1.5 text-mist">{alone ? 'It plays for everyone here, in step.' : 'Straight from this server'}</span>
+        <span className="mt-0.5 block pl-1.5 text-mist">{fraction !== null ? 'Carry on, it won’t stop' : alone ? 'It plays for everyone here, in step.' : 'Straight from this server'}</span>
       </button>
     </li>
   )

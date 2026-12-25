@@ -62,7 +62,7 @@ export function SubjectBar({
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild disabled={subjects === null}>
           <button type="button" className="flex min-w-0 items-center gap-2 rounded-lg text-left" onClick={(event) => { if (subjects?.length === 0) { event.preventDefault(); setAdding(true) } }}>
-            <span className="title truncate pb-1 text-[clamp(1.35rem,2.6vw,2.2rem)]">{subjects === null ? 'One moment' : (active?.name ?? (subjects.length ? 'Pick a subject' : 'Add a subject'))}</span>
+            <span className="title line-clamp-2 pb-1 leading-[1.05] text-[1.6rem] max-sm:text-[1.15rem]">{subjects === null ? 'One moment' : (active?.name ?? (subjects.length ? 'Pick a subject' : 'Add a subject'))}</span>
             <ChevronDown aria-hidden className="size-6 shrink-0" />
             <span className="sr-only">Change subject</span>
           </button>

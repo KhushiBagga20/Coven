@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import * as watchApi from '@/features/watch/api'
+import { UploadStopped } from '@/lib/upload'
 
 /**
  * An upload that outlives the screen it was started on.
@@ -27,6 +28,7 @@ export type UploadJob = {
 
 let job: UploadJob | null = null
 let counter = 0
+let stopper: AbortController | null = null
 let clearTimer: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<() => void>()
 
@@ -41,6 +43,9 @@ function warnBeforeLeaving(event: BeforeUnloadEvent) {
 }
 
 export const currentUpload = () => job
+
+/** Stop the one that's going. What was sent is thrown away, and nothing joins the queue. */
+export const cancelUpload = () => stopper?.abort()
 
 export function dismissUpload() {
   clearTimeout(clearTimer)
@@ -57,6 +62,20 @@ export function useUpload() {
   )
 }
 
+/** Whether the Watch page is showing the upload itself, so the floating one can step aside. */
+let seen = false
+export function setSeenInPlace(next: boolean) {
+  seen = next
+  for (const listener of listeners) listener()
+}
+export const useSeenInPlace = () => useSyncExternalStore(
+  (listener) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  },
+  () => seen,
+)
+
 /**
  * Send a film and add it to the room's queue when it lands.
  *
@@ -72,17 +91,25 @@ export async function startUpload(roomId: string, file: File): Promise<watchApi.
 
   const mine: UploadJob = { id: ++counter, roomId, name: file.name, fraction: 0, status: 'sending' }
   set(mine)
+  const mineToStop = new AbortController()
+  stopper = mineToStop
   window.addEventListener('beforeunload', warnBeforeLeaving)
 
   try {
     const resolved = await watchApi.uploadVideo(roomId, file, (fraction) => {
       if (job?.id === mine.id) set({ ...mine, fraction })
-    })
+    }, mineToStop.signal)
+    /* Past here it's on the server and joining the queue, so there's nothing left to stop. */
+    stopper = null
     const queued = await watchApi.addToQueue(roomId, resolved)
     set({ ...mine, fraction: 1, status: 'done' })
     clearTimer = setTimeout(dismissUpload, 8000)
     return queued
   } catch (error) {
+    if (error instanceof UploadStopped) {
+      set(null)
+      throw error
+    }
     set({
       ...mine,
       status: 'failed',
@@ -90,6 +117,7 @@ export async function startUpload(roomId: string, file: File): Promise<watchApi.
     })
     throw error
   } finally {
+    stopper = null
     window.removeEventListener('beforeunload', warnBeforeLeaving)
   }
 }

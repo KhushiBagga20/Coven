@@ -230,7 +230,7 @@ function Person({ person, place, pulling, dancing, onPick }: {
         onDragEnd={() => { window.setTimeout(() => { held.current = false; stamp(spot.current, 5) }, 60) }}
         className={cn('relative origin-bottom touch-pan-y', onPick ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
       >
-        {person.you && !onPick ? <Go to={CLUB.card} draggable={false} aria-label="You. Change how you look" title="Change how you look" onClick={(event) => { if (held.current) event.preventDefault() }} className="block rounded-[1.5rem] outline-offset-4">{body}</Go> : body}
+        {person.you && !onPick ? <Go to={CLUB.card} state={{ from: window.location.pathname }} draggable={false} aria-label="You. Change how you look" title="Change how you look" onClick={(event) => { if (held.current) event.preventDefault() }} className="block rounded-[1.5rem] outline-offset-4">{body}</Go> : body}
       </motion.div>
     </span>
   )

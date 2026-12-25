@@ -3,8 +3,10 @@ import { useEffect, useRef } from 'react'
 import { calm } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-const LIT = '214 26 44'
-const EMBER = '109 15 26'
+const RED = { lit: '214 26 44', ember: '109 15 26' }
+let ink = RED
+/** Light the squares in something other than red, for as long as a song is on screen. Nothing puts it back. */
+export const inkBoard = (lit?: string, ember?: string) => { ink = lit && ember ? { lit, ember } : RED }
 
 /** How the floor lies: how far it's tipped back, and how close you stand to it as a share of its height. */
 const TURN = Math.PI / 3
@@ -89,7 +91,7 @@ export function Board({ className, live = true, floor = false }: { className?: s
         warm = true
         const [column, row] = [i % columns, Math.floor(i / columns)]
         const side = square * (0.55 + 0.45 * Math.min(1, value * 1.6))
-        paint.fillStyle = `rgb(${(column + row) % 2 ? LIT : EMBER} / ${Math.min(0.9, value)})`
+        paint.fillStyle = `rgb(${(column + row) % 2 ? ink.lit : ink.ember} / ${Math.min(0.9, value)})`
         paint.fillRect((column + 0.5) * square - side / 2, (row + 0.5) * square - side / 2, side, side)
         heat[i] = value * cool
       }

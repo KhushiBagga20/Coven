@@ -120,8 +120,8 @@ export default function CodingPane({ roomId, subject, caps, capsProblem, announc
   return (
     <PaneShell
       title="Problems"
-      description="Coding questions on this subject, with visible examples and hidden cases behind them."
-    >
+      description="Coding questions, with examples you can see and cases you can't."
+      make={{ label: 'New problems', count: rows?.length ?? null, seed, form: (
       <TopicPicker
         roomId={roomId}
         subjectId={subjectId}
@@ -140,7 +140,8 @@ export default function CodingPane({ roomId, subject, caps, capsProblem, announc
         ]}
         onSubmit={(topic, options) => void generate(topic, options.difficulty, options.count, options.resourceIds)}
       />
-
+      ) }}
+    >
       {caps && caps.ai && !caps.judge && (
         <p className="mt-3 text-[0.95rem] text-[var(--study-faint)]">
           This server can’t run code yet. Problems can be written and read.

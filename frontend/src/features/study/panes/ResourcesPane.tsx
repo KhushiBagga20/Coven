@@ -1,3 +1,4 @@
+import { UploadBar } from '@/components/coven/UploadBar'
 import { Spinner as Loop } from '@/components/mobius/Spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -7,11 +8,12 @@ import {
   RotateCcw,
   ScrollText,
   Trash2,
-  Upload,
+  Plus,
 } from 'lucide-react'
 
 import * as studyApi from '@/features/study/api'
 import { Blank, bytes, PaneShell, Problem, Spinner, type PaneProps } from '@/features/study/panes/shared'
+import { UploadStopped } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 
 /**
@@ -25,10 +27,12 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
   const [rows, setRows] = useState<studyApi.StudyResource[] | null>(null)
   const [syllabus, setSyllabus] = useState<studyApi.Syllabus | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [uploading, setUploading] = useState(false)
+  const [uploading, setUploading] = useState<{ name: string; fraction: number } | null>(null)
+  const stopper = useRef<AbortController | null>(null)
   const [reading, setReading] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
+  const [side, setSide] = useState<'documents' | 'syllabus'>('documents')
 
   const subjectId = subject?.id ?? null
 
@@ -70,18 +74,23 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
 
   const upload = async (files: FileList | null) => {
     if (!files?.length || !subjectId) return
-    setUploading(true)
+    const all = Array.from(files)
+    const mine = new AbortController()
+    stopper.current = mine
     setError(null)
     try {
-      for (const file of Array.from(files)) {
-        await studyApi.uploadResource(roomId, subjectId, file)
+      for (const [at, file] of all.entries()) {
+        const name = all.length > 1 ? `${file.name} (${at + 1} of ${all.length})` : file.name
+        setUploading({ name, fraction: 0 })
+        await studyApi.uploadResource(roomId, subjectId, file, { signal: mine.signal, onProgress: (fraction) => setUploading({ name, fraction }) })
       }
+    } catch (cause) {
+      if (!(cause instanceof UploadStopped)) setError(cause instanceof Error ? cause.message : 'That upload did not work.')
+    } finally {
+      setUploading(null)
+      /* Whatever landed before a stop or a failure is on the shelf all the same. */
       await load()
       announce('resources', subjectId)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'That upload did not work.')
-    } finally {
-      setUploading(false)
     }
   }
 
@@ -91,6 +100,7 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
     try {
       const { syllabus: outline } = await studyApi.readSyllabus(roomId, resourceId)
       setSyllabus(outline)
+      setSide('syllabus')
       announce('subjects', subjectId)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'That document did not read as a syllabus.')
@@ -104,21 +114,9 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
   return (
     <PaneShell
       title="Library"
-      description="Course handouts, slides and notes for this subject. What you put here is what every question and every set of notes is written from."
+      description="Handouts, slides and notes. Everything else here is written from these."
       aside={
-        <button
-          type="button"
-          onClick={() => picker.current?.click()}
-          disabled={uploading}
-          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--study-accent)] px-4 text-[0.95rem] font-medium text-[var(--study-on-accent)] outline-none transition-opacity hover:opacity-90 disabled:opacity-40"
-        >
-          {uploading ? (
-            <Loop aria-hidden className="size-5" />
-          ) : (
-            <Upload aria-hidden className="size-5" />
-          )}
-          {uploading ? 'Uploading…' : 'Add a document'}
-        </button>
+        <button type="button" onClick={() => picker.current?.click()} disabled={uploading !== null} className="btn study-main shrink-0"><Plus aria-hidden className="size-5" /> Add documents</button>
       }
     >
       <input
@@ -143,9 +141,18 @@ export default function ResourcesPane({ roomId, subject, caps, announce }: PaneP
         </div>
       )}
 
-      {syllabus && <Outline syllabus={syllabus} />}
+      {uploading && <UploadBar className="mb-4" name={uploading.name} fraction={uploading.fraction} onCancel={() => stopper.current?.abort()} />}
+
+      {syllabus && (
+        <div role="group" aria-label="What to look at" className="mb-4 flex gap-2">
+          <button type="button" aria-pressed={side === 'documents'} onClick={() => setSide('documents')} className="choice">Documents{rows?.length ? `, ${rows.length}` : ''}</button>
+          <button type="button" aria-pressed={side === 'syllabus'} onClick={() => setSide('syllabus')} className="choice">Syllabus</button>
+        </div>
+      )}
+      {syllabus && side === 'syllabus' && <Outline syllabus={syllabus} />}
 
       <div
+        hidden={!!syllabus && side === 'syllabus'}
         onDragOver={(event) => {
           event.preventDefault()
           setDragging(true)

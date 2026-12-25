@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
 import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
+import { sendFile } from '@/lib/upload'
 
 /**
  * The study page's REST surface.
@@ -279,53 +280,15 @@ export const resources = reader<[string, string], { resources: StudyResource[] }
   (roomId, subjectId) => `${base(roomId)}/resources?subjectId=${subjectId}`,
 )
 
-/**
- * Upload a document.
- *
- * Outside `api.ts` because that helper sets a JSON content type, and a
- * multipart body must be left alone for the browser to set its own boundary.
- * The auth headers are rebuilt here for the same reason they are there —
- * cookie same-origin, bearer token across one.
- */
-export async function uploadResource(
-  roomId: string,
-  subjectId: string,
-  file: File,
-  title?: string,
-) {
+/** Upload a document. Not through `api.ts`: that sends JSON, and a file must be left to set its own boundary. */
+export async function uploadResource(roomId: string, subjectId: string, file: File, options: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {}) {
   const body = new FormData()
   body.append('document', file)
   body.append('subjectId', subjectId)
-  if (title) body.append('title', title)
-
-  const headers: Record<string, string> = { ...API_HEADERS }
-  const token = getToken()
-  if (token) headers.Authorization = `Bearer ${token}`
-
-  /* `/api` by hand, because this is the one call that does not go through
-     `api.ts` — that helper adds the prefix along with the JSON content type,
-     and a multipart body must be left alone for the browser to set its own
-     boundary. Without it this posts to a path the SPA answers with its own
-     HTML, and the failure reads as "that upload did not work" with nothing
-     in the server log, because the server never saw it. */
   changed()
-  const response = await fetch(`${API_BASE}/api${base(roomId)}/resources`, {
-    method: 'POST',
-    headers,
-    credentials: 'include',
-    body,
-  })
-
-  /* Same trap as `api.ts`: a static host answers an unmatched /api path with
-     its index page and a 200, so "ok" is not enough to trust the body. */
-  const isJson = (response.headers.get('content-type') ?? '').includes('json')
-  const payload = (isJson ? await response.json().catch(() => ({})) : {}) as {
-    resource?: StudyResource
-    error?: string
-  }
-  if (!response.ok) throw new Error(payload.error ?? 'That upload did not work.')
-  if (!payload.resource) throw new Error('The API did not answer that upload. Check the server address.')
-  return payload.resource
+  const { resource } = await sendFile<{ resource?: StudyResource }>(`/api${base(roomId)}/resources`, body, options)
+  if (!resource) throw new Error('The API did not answer that upload. Check the server address.')
+  return resource
 }
 
 export const retryResource = (roomId: string, resourceId: string) =>

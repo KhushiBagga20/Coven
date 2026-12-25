@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Link2, Plus, Search, Trash2, Upload } from 'lucide-re
 import { Sheet } from '@/components/coven/Sheet'
 import { CovenLoader } from '@/components/mobius/Mobius'
 import { Spinner } from '@/components/mobius/Spinner'
+import { UploadBar } from '@/components/coven/UploadBar'
 import * as musicApi from '@/features/music/api'
 import { useMusic } from '@/features/music/MusicContext'
 import { TrackRow } from '@/features/music/TrackRow'
@@ -11,6 +12,7 @@ import { UpNext } from '@/features/music/UpNext'
 import { isExternalPlaylistLink, trackKey, type LibraryTrack, type Playlist, type TrackSearchResult } from '@/features/music/types'
 import type { useLibrary } from '@/features/music/useLibrary'
 import { StageTitle } from '@/features/play/StageTitle'
+import { UploadStopped } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 
 type View = 'next' | 'played' | 'liked' | 'playlists'
@@ -193,16 +195,19 @@ export function Crate({ library, alone }: { library: ReturnType<typeof useLibrar
     }
   }, [query, roomId, canSearch, enqueue, importLink])
 
+  const stopper = useRef<AbortController | null>(null)
   const upload = useCallback(
     async (file: File | undefined) => {
       if (!file || !roomId) return
+      const mine = new AbortController()
+      stopper.current = mine
       setError(null)
       setUploadProgress(0)
       try {
-        const resolved = await musicApi.uploadTrack(roomId, file, setUploadProgress)
+        const resolved = await musicApi.uploadTrack(roomId, file, setUploadProgress, mine.signal)
         await enqueue(resolved, true)
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Upload failed')
+        if (!(cause instanceof UploadStopped)) setError(cause instanceof Error ? cause.message : 'Upload failed')
       } finally {
         setUploadProgress(null)
       }
@@ -253,7 +258,9 @@ export function Crate({ library, alone }: { library: ReturnType<typeof useLibrar
           <input className="field min-h-14 px-5 text-[1.1rem]" aria-label={canSearch ? 'Find a song, or paste a link' : 'Paste a link to a song'} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={canSearch ? 'Find a song, or paste a link' : 'Paste a YouTube or audio link'} spellCheck={false} autoComplete="off" />
           <button type="submit" disabled={busy || !query.trim()} className="btn btn-main min-h-14 max-sm:w-14 max-sm:px-0">{busy ? <Spinner aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}<span className="max-sm:sr-only">{canSearch ? 'Search' : 'Play'}</span></button>
         </form>
-        <p className={cn('mt-3 text-mist', alone && 'text-center')}>Spotify and Apple Music playlist links work too. Or <button type="button" className="link text-chalk" onClick={() => filePicker.current?.click()} disabled={uploadProgress !== null}><Upload aria-hidden className="mr-1 inline size-4.5 align-[-0.15em]" />{uploadProgress === null ? 'upload a file' : `uploading, ${Math.round(uploadProgress * 100)}%`}</button>.</p>
+        {uploadProgress === null
+          ? <p className={cn('mt-3 text-mist', alone && 'text-center')}>Spotify and Apple Music playlist links work too. Or <button type="button" className="link text-chalk" onClick={() => filePicker.current?.click()}><Upload aria-hidden className="mr-1 inline size-4.5 align-[-0.15em]" />upload a file</button>.</p>
+          : <UploadBar className="mt-3" name="your song" fraction={uploadProgress} onCancel={() => stopper.current?.abort()} />}
         {error && <p role="alert" className="mt-4 font-medium text-signal-bright">{error}</p>}
 
         {results ? (

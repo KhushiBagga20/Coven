@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 
-import { dismissUpload, useUpload } from '@/features/watch/uploadJobs'
+import { cancelUpload, dismissUpload, useSeenInPlace, useUpload } from '@/features/watch/uploadJobs'
 
 /**
  * Where an upload is, on every screen.
@@ -10,7 +10,8 @@ import { dismissUpload, useUpload } from '@/features/watch/uploadJobs'
  */
 export function UploadChip() {
   const job = useUpload()
-  if (!job) return null
+  const inPlace = useSeenInPlace()
+  if (!job || (inPlace && job.status === 'sending')) return null
 
   const percent = Math.round(job.fraction * 100)
 
@@ -20,7 +21,7 @@ export function UploadChip() {
         <p className="truncate font-semibold">{job.status === 'sending' ? `Uploading ${job.name}` : job.status === 'done' ? `${job.name} is up next` : 'That upload didn’t finish'}</p>
         {job.status === 'sending' ? <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-label={`${percent}%`}><div className="h-full bg-hearts transition-[width] duration-300" style={{ width: `${percent}%` }} /></div> : <p className="truncate text-mist">{job.status === 'done' ? 'It may need a minute to get ready.' : job.error}</p>}
       </div>
-      {job.status === 'sending' ? <span className="pr-2 font-semibold tabular-nums">{percent}%</span> : <button type="button" aria-label="Dismiss" onClick={dismissUpload} className="btn btn-icon btn-quiet"><X aria-hidden className="size-5" /></button>}
+      {job.status === 'sending' ? <><span className="font-semibold tabular-nums">{percent}%</span><button type="button" onClick={cancelUpload} aria-label={`Cancel uploading ${job.name}`} className="btn btn-small">Cancel</button></> : <button type="button" aria-label="Dismiss" onClick={dismissUpload} className="btn btn-icon btn-quiet"><X aria-hidden className="size-5" /></button>}
     </div>
   )
 }

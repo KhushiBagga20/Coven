@@ -169,8 +169,8 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
   return (
     <PaneShell
       title="Notes"
-      description="Written notes with tables and diagrams, on any topic from this subject. Where the library has something on it, the notes follow that."
-    >
+      description="Written up for you, with tables and diagrams, on any topic."
+      make={{ label: 'New notes', count: rows?.length ?? null, seed, form: (
       <TopicPicker
         roomId={roomId}
         subjectId={subjectId}
@@ -182,7 +182,8 @@ export default function NotesPane({ roomId, subject, caps, capsProblem, announce
         showDepth
         onSubmit={(topic, options) => void generate(topic, options.depth, options.resourceIds)}
       />
-
+      ) }}
+    >
       {error && (
         <div className="py-4">
           <Problem message={error} />

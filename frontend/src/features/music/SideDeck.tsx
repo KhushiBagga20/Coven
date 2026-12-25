@@ -3,6 +3,7 @@ import { Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { LoopButton } from '@/features/music/LoopButton'
 import { useMusic } from '@/features/music/MusicContext'
 import { Record } from '@/features/music/Record'
+import { inkStyle, useSongInk } from '@/features/music/songInk'
 import { SongTime } from '@/features/music/SongTime'
 import { cn } from '@/lib/utils'
 
@@ -22,11 +23,12 @@ export function SideDeck({ out, onOpen, onLeave, onReturn, className }: {
 }) {
   const { snapshot, queue, send, playPause, volume, setVolume, elsewhere, soundHeld, error } = useMusic()
   const track = snapshot?.track ?? null
+  const ink = useSongInk(track)
   const playing = !!snapshot?.playing
   const next = queue.filter((one) => one.id !== track?.id).slice(0, 2)
   const says = error ?? (elsewhere ? 'Playing in your other tab.' : soundHeld && playing ? 'Tap anywhere to hear it.' : null)
   return (
-    <section aria-label="Music" className={cn('arrive flex flex-col rounded-[1.3rem] bg-deep p-4 text-left shadow-[0_1.2rem_2.5rem_-0.8rem_#000,0_0_0_1px_var(--color-line)]', className)}>
+    <section aria-label="Music" style={inkStyle(ink)} className={cn('arrive flex flex-col rounded-[1.3rem] bg-deep p-4 text-left shadow-[0_1.2rem_2.5rem_-0.8rem_#000,0_0_0_1px_var(--color-line)]', ink && 'song-ink song-ground', className)}>
       <div className="flex items-center gap-3.5 [@media(min-height:820px)]:block">
         <Record artwork={track?.artwork ?? null} playing={playing} className={cn('w-26 shrink-0 [@media(min-height:820px)]:w-full', !track && 'opacity-60')} />
         <div className="min-w-0 flex-1 [@media(min-height:820px)]:mt-4">

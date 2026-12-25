@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { Card } from '@/features/deck/Card'
 import { cn, type CSSVars } from '@/lib/utils'
 import * as studyApi from '@/features/study/api'
-import { Blank, Spinner, type PaneProps } from '@/features/study/panes/shared'
+import { Blank, PaneShell, Spinner, type PaneProps } from '@/features/study/panes/shared'
 
 /**
  * Where the tab opens.
@@ -53,51 +53,65 @@ export default function HomePane({ roomId, subject, caps, go }: PaneProps) {
 
   const figures: [string, string, string][] = [
     ['mcq', accuracy === null ? '0' : `${accuracy}%`, accuracy === null ? 'questions answered' : `right, from ${quiz.answered} questions`],
-    ['coding', String(coding.solved), `of ${coding.problems} problems solved`],
+    ['coding', `${coding.solved}/${coding.problems}`, 'problems solved'],
     ['notes', String(notes), notes === 1 ? 'page of notes' : 'pages of notes'],
-    ['resources', String(ready), ready === 1 ? 'document on the shelf' : 'documents on the shelf'],
+    ['resources', String(ready), ready === 1 ? 'document' : 'documents'],
   ]
-  const weak = quiz.weakest.slice(0, 3)
-  const next = suggestions.slice(0, weak.length >= 3 ? 3 : 5)
+  const weak = quiz.weakest.slice(0, 6)
+  const next = suggestions.slice(0, 6)
+  /* One thing to do now: what you slip on most, or else the biggest thing nobody has written about. */
+  const slip = weak.find((entry) => entry.accuracy < 0.7)
+  const first = slip
+    ? { topic: slip.topic, why: `You got ${Math.round(slip.accuracy * 100)}% of these right last time.`, main: ['Practise it', 'mcq'], other: ['Read up on it', 'notes'] }
+    : next[0]
+      ? { topic: next[0].topic, why: `It’s in ${next[0].unit}, and there’s nothing written about it yet.`, main: ['Write the notes', 'notes'], other: ['Try some questions', 'mcq'] }
+      : null
   return (
-    <div data-lenis-prevent className="h-full min-h-0 overflow-y-auto pb-12">
-      <ul className="grid grid-cols-2 gap-3 pt-3 sm:gap-5 lg:grid-cols-4">
+    <PaneShell title="Overview" description={first ? undefined : subject.hasSyllabus ? 'Nothing outstanding. Answer a few more questions and what you slip on turns up here.' : 'Put the course handout in the library and this fills up with what the course will examine.'}>
+      {first && (
+        <Card suit="diamonds" className="arrive flex-row flex-wrap items-center justify-between gap-x-8 gap-y-5 px-6 py-6 sm:px-8">
+          <span className="min-w-0"><span className="block opacity-80">Do this next</span><span className="title title-l mt-1 block">{first.topic}</span><span className="mt-1.5 block opacity-80">{first.why}</span></span>
+          <span className="flex flex-wrap gap-2.5">
+            <button type="button" onClick={() => go(first.main[1]!, first.topic)} className="btn btn-ink">{first.main[0]}</button>
+            <button type="button" onClick={() => go(first.other[1]!, first.topic)} className="btn bg-press/25! text-bone!">{first.other[0]}</button>
+          </span>
+        </Card>
+      )}
+      <ul className="mt-4 grid grid-cols-2 gap-3 @container sm:grid-cols-4">
         {figures.map(([tab, figure, label], i) => (
-          <li key={tab} className="arrive" style={{ '--i': i } as CSSVars}>
-            <button type="button" onClick={() => go(tab)} className="block h-full w-full rounded-[1.1rem] text-left outline-offset-4 transition-[translate] duration-300 ease-(--spring) hover:-translate-y-2">
-              <Card suit="clubs" className="h-full min-h-44 items-center justify-center px-5 py-12 text-center sm:min-h-56">
-                <span className="title text-[clamp(2.8rem,6vw,4.6rem)] tabular-nums">{figure}</span>
-                <span className="mt-2 text-bone/75">{label}</span>
-              </Card>
+          <li key={tab} className="arrive" style={{ '--i': i + 1 } as CSSVars}>
+            <button type="button" onClick={() => go(tab)} className="h-full w-full rounded-[1.1rem] bg-[var(--study-card)] px-5 py-4 text-left transition-colors hover:bg-[var(--study-card-strong)]">
+              <span className="title block text-[2.1rem] tabular-nums leading-none">{figure}</span>
+              <span className="mt-1.5 block text-mist">{label}</span>
             </button>
           </li>
         ))}
       </ul>
 
-      <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+      <div className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
         {weak.length > 0 && (
           <section aria-labelledby="again">
-            <h2 id="again" className="title title-m">Worth another go</h2>
-            <ul className="mt-3">{weak.map((entry) => <Row key={entry.topic} title={entry.topic} line={`${Math.round(entry.accuracy * 100)}% right, out of ${entry.asked}`} onClick={() => go('mcq', entry.topic)} />)}</ul>
+            <h3 id="again" className="title title-m">How you’re doing</h3>
+            <ul className="mt-2">{weak.map((entry) => <Row key={entry.topic} title={entry.topic} line={`${Math.round(entry.accuracy * 100)}% right, out of ${entry.asked}`} share={entry.accuracy} onClick={() => go('mcq', entry.topic)} />)}</ul>
           </section>
         )}
         {next.length > 0 && (
           <section aria-labelledby="unwritten">
-            <h2 id="unwritten" className="title title-m">On the syllabus, not in your notes</h2>
-            <ul className="mt-3">{next.map((entry) => <Row key={`${entry.unit}-${entry.topic}`} title={entry.topic} line={entry.unit} onClick={() => go('notes', entry.topic)} />)}</ul>
+            <h3 id="unwritten" className="title title-m">Not covered yet</h3>
+            <ul className="mt-2">{next.map((entry) => <Row key={`${entry.unit}-${entry.topic}`} title={entry.topic} line={entry.unit} onClick={() => go('notes', entry.topic)} />)}</ul>
           </section>
         )}
-        {weak.length === 0 && next.length === 0 && <p className="max-w-[52ch] text-[1.1rem] text-mist lg:col-span-2">{subject.hasSyllabus ? 'Nothing outstanding. Answer a few more questions and the topics you slip on will turn up here.' : 'Put the course handout in the library and this fills up with what the course will examine.'}</p>}
       </div>
-    </div>
+    </PaneShell>
   )
 }
 
-function Row({ title, line, onClick }: { title: string; line: string; onClick: () => void }) {
+function Row({ title, line, share, onClick }: { title: string; line: string; /** How much of it you get right. */ share?: number; onClick: () => void }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-4 rounded-[0.9rem] px-3 py-3 text-left -outline-offset-2 transition-colors hover:bg-deep">
         <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-mist">{line}</span></span>
+        {share !== undefined && <span aria-hidden className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--study-line)]"><span className={cn('block h-full rounded-full', share >= 0.7 ? 'bg-[var(--study-good)]' : 'bg-[var(--study-accent)]')} style={{ width: `${Math.round(share * 100)}%` }} /></span>}
         <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
       </button>
     </li>

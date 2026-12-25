@@ -40,7 +40,9 @@
 .btn:disabled, .btn[aria-disabled='true'] { --key: var(--color-elevated); color: var(--color-dusk); cursor: not-allowed; }
 .btn-ink:not(:disabled) { --key: var(--color-chalk); color: var(--color-void); }
 .btn-ink:hover:not(:disabled) { background-color: color-mix(in oklab, var(--key) 86%, var(--color-void)); }
-.btn-main:not(:disabled) { --key: var(--color-hearts); color: var(--color-bone); }
+.btn-main:not(:disabled) { --key: var(--color-hearts); color: var(--on-main, var(--color-bone)); }
+/* Study's main button takes whichever colour you read in. */
+.study-main:not(:disabled) { --key: var(--study-accent); color: var(--study-on-accent); }
 .btn-big { min-height: 3.6rem; padding-inline: 1.75rem; border-radius: 0.9rem; font-size: 1.12rem; }
 .btn-small { min-height: 2.4rem; padding-inline: 0.95rem; font-size: 0.97rem; border-radius: 0.65rem; }
 .btn-icon { width: 2.65rem; min-height: 2.65rem; padding: 0; flex-shrink: 0; }
@@ -97,12 +99,36 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 
 /* Where you are in a film or a song. The handle is a chip with the suit on it. */
 .scrub { --chip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5eee1'/%3E%3Cg transform='translate(9.2 9.4) scale(.9)'%3E%3Cpath d='M12 21.5C5 15.7 1.8 12 1.8 8 1.8 4.7 4.3 2.4 7.2 2.4c2 0 3.7 1.1 4.8 3 1.1-1.9 2.8-3 4.8-3 2.9 0 5.4 2.3 5.4 5.6 0 4-3.2 7.7-10.2 13.5Z' fill='%23d61a2c'/%3E%3C/g%3E%3C/svg%3E"); appearance: none; background: transparent; cursor: pointer; }
-.scrub-diamonds { --chip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5eee1'/%3E%3Cg transform='translate(9.2 9.4) scale(.9)'%3E%3Cpath d='M12 1 20.8 12 12 23 3.2 12Z' fill='%23d61a2c'/%3E%3C/g%3E%3C/svg%3E"); }
+.scrub-diamonds { --chip: var(--tint-chip, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5eee1'/%3E%3Cg transform='translate(9.2 9.4) scale(.9)'%3E%3Cpath d='M12 1 20.8 12 12 23 3.2 12Z' fill='%23d61a2c'/%3E%3C/g%3E%3C/svg%3E")); }
 .scrub:disabled { cursor: default; }
 .scrub::-webkit-slider-thumb { appearance: none; width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; background: var(--chip) center / 100% no-repeat; transition: scale 320ms var(--spring); }
 .scrub::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; background: var(--chip) center / 100% no-repeat; }
 .scrub:hover:not(:disabled)::-webkit-slider-thumb { scale: 1.22; }
 .scrub:disabled::-webkit-slider-thumb { visibility: hidden; }
+
+/* Whatever the song's cover is made of, taken on by everything inside. songInk.ts sets the
+   colours; they're declared here so that going from one song to the next is a fade. */
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #d61a2c; }
+@property --tint-2 { syntax: '<color>'; inherits: true; initial-value: #6d0f1a; }
+@property --tint-room { syntax: '<color>'; inherits: true; initial-value: #161212; }
+@property --tint-room-2 { syntax: '<color>'; inherits: true; initial-value: #161212; }
+.song-ink { --color-hearts: var(--tint); --color-diamonds: var(--tint); transition: --tint 1.4s ease, --tint-2 1.4s ease, --tint-room 1.4s ease, --tint-room-2 1.4s ease; }
+/* The little players: the song's colour coming off the cover, then the usual ground. */
+.song-ground { background: linear-gradient(160deg, color-mix(in oklab, var(--tint-room) 85%, var(--color-deep)), var(--color-deep) 78%); }
+
+/* The light in the room while it plays. Two pools of it, drifting. */
+.song-light { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--tint-room) 42%, transparent), transparent 70%); }
+.song-light::before, .song-light::after { content: ''; position: absolute; width: 90vmax; aspect-ratio: 1; border-radius: 50%; animation: song-drift 26s ease-in-out infinite alternate; }
+.song-light::before { left: -22vmax; top: -34vmax; background: radial-gradient(closest-side, color-mix(in oklab, var(--tint-room) 92%, transparent), transparent); }
+.song-light::after { right: -26vmax; bottom: -44vmax; background: radial-gradient(closest-side, color-mix(in oklab, var(--tint-room-2) 95%, transparent), transparent); animation-duration: 34s; animation-direction: alternate-reverse; }
+@keyframes song-drift { to { transform: translate(16vmax, 9vmax) scale(1.18); } }
+
+/* The record, big enough to be the room. */
+.disc { --beat: 0; position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; }
+.disc-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, var(--tint) 52%, transparent); opacity: calc(0.24 + var(--beat) * 0.42); scale: calc(1 + var(--beat) * 0.07); filter: blur(1.4rem); }
+.disc-vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle at center, #0b0909 0 2px, #1f1817 2px 3px); box-shadow: 0 2rem 4rem -1rem #000, inset 0 0 0 1px rgb(245 238 225 / 0.14); }
+/* The shine stays where the lamp is while the record goes round under it. */
+.disc-shine { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 8%, color-mix(in oklab, var(--tint) 46%, white 22%) 13%, transparent 19% 50%, transparent 58%, color-mix(in oklab, var(--tint-2) 50%, white 14%) 63%, transparent 69%); opacity: 0.4; mix-blend-mode: screen; }
 
 /* A panel: the ground, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }
@@ -186,6 +212,8 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
   transition: padding-right 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.stage.song-ink { transition: padding-right 300ms cubic-bezier(0.22, 1, 0.36, 1), --tint 1.4s ease, --tint-2 1.4s ease, --tint-room 1.4s ease, --tint-room-2 1.4s ease; }
+
 /* The loop, at the size of a letter. */
 .mobius-mark path:last-child { animation: mobius-run 1.5s linear infinite; }
 @keyframes mobius-run { to { stroke-dashoffset: -100; } }
@@ -202,6 +230,8 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
   a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift { transform: none; }
   .picture-card { transition: none; }
   .group:hover .picture-card { transform: none; }
+  .song-light::before, .song-light::after { animation: none; }
+  .song-ink, .stage.song-ink { transition: none; }
   .arrive, .hop, .lit, .figure-body, .figure-head, .mobius-mark path:last-child { animation: none !important; }
   .mobius-mark path:last-child { stroke-dasharray: none; opacity: 0.7; }
 }

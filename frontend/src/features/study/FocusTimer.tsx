@@ -37,10 +37,18 @@ function useTick(running: boolean) {
 }
 
 /** The clock, small, above whatever you're studying. */
-export function TimerChip({ timer, open, onOpen }: { timer: Timer; open: boolean; onOpen: () => void }) {
+export function TimerChip({ timer, open, onOpen, wide }: { timer: Timer; open: boolean; onOpen: () => void; /** As the clock in the side list, with its name. */ wide?: boolean }) {
   const { snapshot, remaining, send, connected } = timer
   useTick(!!snapshot?.running)
   if (!snapshot) return null
+  if (wide) {
+    return (
+      <div className={cn('flex items-center gap-2 rounded-[0.9rem] p-1.5 pl-0', snapshot.running && snapshot.phase === 'focus' ? 'bg-diamonds text-bone' : open ? 'bg-chalk text-void' : 'bg-deep', !connected && 'opacity-50')}>
+        <button type="button" onClick={onOpen} aria-pressed={open} title={connected ? 'The room’s timer' : 'Reconnecting'} className="min-w-0 flex-1 rounded-[0.7rem] py-1 pl-4 text-left"><span className="block text-[0.95rem] opacity-75">{PHASE[snapshot.phase]}</span><span className="title block text-[1.7rem] tabular-nums leading-none">{clock(remaining())}</span></button>
+        <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} aria-label={snapshot.running ? 'Pause the timer' : 'Start the timer'} className={cn('grid size-12 shrink-0 place-items-center rounded-[0.7rem] transition-colors', snapshot.running ? 'bg-press/25 hover:bg-press/40' : 'bg-elevated text-chalk hover:bg-line')}>{snapshot.running ? <Pause aria-hidden className="size-5 fill-current" /> : <Play aria-hidden className="size-5 translate-x-px fill-current" />}</button>
+      </div>
+    )
+  }
   return (
     <span className={cn('flex items-center rounded-full border border-line', snapshot.running && snapshot.phase === 'focus' && 'border-diamonds bg-diamonds text-bone', !connected && 'opacity-50')}>
       <button type="button" onClick={onOpen} aria-pressed={open} title={connected ? 'The room’s timer' : 'Reconnecting'} className="min-h-9 rounded-l-full pl-4 pr-1.5 font-semibold tabular-nums"><span className="sr-only">{PHASE[snapshot.phase]}, </span>{clock(remaining())}</button>

@@ -122,8 +122,8 @@ export default function McqPane({ roomId, subject, caps, capsProblem, announce, 
   return (
     <PaneShell
       title="Questions"
-      description="Multiple choice that marks itself as you go. Where the library has something on the topic, the questions come from there."
-    >
+      description="Multiple choice that marks itself as you go."
+      make={{ label: 'New questions', count: sets?.length ?? null, seed, form: (
       <TopicPicker
         roomId={roomId}
         subjectId={subjectId}
@@ -137,7 +137,8 @@ export default function McqPane({ roomId, subject, caps, capsProblem, announce, 
         showCount
         showDifficulty
       />
-
+      ) }}
+    >
       {error && (
         <div className="py-4">
           <Problem message={error} />

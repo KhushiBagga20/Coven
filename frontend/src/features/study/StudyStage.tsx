@@ -7,11 +7,13 @@ import { SubjectBar } from '@/features/study/SubjectBar'
 import { Card } from '@/features/deck/Card'
 import { StageTitle } from '@/features/play/StageTitle'
 import { FocusTimer, TimerChip } from '@/features/study/FocusTimer'
+import { SECTIONS, sectionOf, type StudyTab } from '@/features/study/sections'
 import { StudySettings } from '@/features/study/StudySettings'
 import { TutorContext, type Tutor as TutorHandle, type TutorAsk } from '@/features/study/tutorContext'
 import { gateReason, useCapabilities } from '@/features/study/useCapabilities'
 import { useStudyPreferences } from '@/features/study/useStudyPreferences'
 import { useStudySync, useStudyTimer } from '@/features/study/useStudyTimer'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn, type CSSVars } from '@/lib/utils'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { petCue, useHoldPetScene } from '@/features/pet/petCues'
@@ -28,7 +30,6 @@ const PANE_CODE = [
   () => import('@/features/study/panes/NotesPane'),
   () => import('@/features/study/panes/CodingPane'),
   () => import('@/features/study/panes/ExplainersPane'),
-  () => import('@/features/study/panes/ProgressPane'),
 ] as const
 const HomePane = lazyChunk(loadHome)
 const ResourcesPane = lazyChunk(PANE_CODE[1])
@@ -36,7 +37,6 @@ const McqPane = lazyChunk(PANE_CODE[2])
 const NotesPane = lazyChunk(PANE_CODE[3])
 const CodingPane = lazyChunk(PANE_CODE[4])
 const ExplainersPane = lazyChunk(PANE_CODE[5])
-const ProgressPane = lazyChunk(PANE_CODE[6])
 const loadTutor = () => import('@/features/study/Tutor')
 const Tutor = lazyChunk(loadTutor)
 
@@ -84,27 +84,15 @@ function prefetch(roomId: string, subjectId: string | null) {
   else setTimeout(rest, 1500)
 }
 
-export type StudyTab = 'home' | 'explainers' | 'timer' | 'resources' | 'mcq' | 'notes' | 'coding' | 'progress'
-
-/* The timer isn't one of these. It is the room's clock, so it sits above all of them. */
-const TABS: { id: StudyTab; label: string }[] = [
-  { id: 'home', label: 'Overview' },
-  { id: 'resources', label: 'Library' },
-  { id: 'explainers', label: 'Lessons' },
-  { id: 'notes', label: 'Notes' },
-  { id: 'mcq', label: 'Questions' },
-  { id: 'coding', label: 'Problems' },
-  { id: 'progress', label: 'Progress' },
-]
-
 /**
  * Study.
  *
  * Everything inside belongs to one subject rather than to the room. A room
  * studying three courses is the normal case, and a shelf that mixes them is
  * worse than useless: the search that grounds every generated question would
- * pull the wrong document and answer confidently from it. So the subject is
- * the page's title, and what you can do with it is the line underneath.
+ * pull the wrong document and answer confidently from it. So the subject comes
+ * first, and what you can do with it is listed under it: down the side where
+ * there's room, across the top where there isn't.
  */
 export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string; selfId: string | undefined; insetRight?: number }) {
   const [tab, setTab] = useState<StudyTab>('home')
@@ -204,43 +192,90 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
     setSeed(topic ?? null)
   }, [])
 
+  /* Room for the list of sections down the side, once the chat has had its share. */
+  const wide = useMediaQuery(`(min-width: ${62 + insetRight}rem)`)
   const paneProps = { roomId, subject, caps, capsProblem, announce, selfId, go, seed }
+
+  const none = subjects?.length === 0
+  const section = sectionOf(tab)
+  const openTimer = () => go(tab === 'timer' ? 'home' : 'timer')
+  const subjectBar = (
+    <SubjectBar
+      roomId={roomId}
+      subjects={subjects}
+      adding={adding}
+      setAdding={setAdding}
+      activeId={subjectId}
+      onPick={(id) => {
+        setSubjectId(id)
+        setSeed(null)
+      }}
+      onChanged={() => {
+        void loadSubjects()
+        announce('subjects')
+      }}
+    />
+  )
+  const tutorButton = (look: string, word?: string) => <button type="button" onClick={() => (tutorOpen ? setTutorOpen(false) : tutor.open())} disabled={!caps?.ai || !subject} aria-pressed={tutorOpen} title={gateReason(caps, capsProblem, 'ai') ?? 'Ask about this subject'} className={cn('btn', look, tutorOpen && 'btn-ink')}><MessageCircleQuestion aria-hidden className="size-4.5" /><span className={word}>Ask the tutor</span></button>
 
   return (
     <TutorContext.Provider value={tutor}>
       <div className={cn('stage study-scope', theme === 'light' && 'stock')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
-        <header className={cn('shrink-0', subjects?.length !== 0 && 'border-b border-line')}>
-          <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-7 sm:pt-5">
-            <SubjectBar
-              roomId={roomId}
-              subjects={subjects}
-              adding={adding}
-              setAdding={setAdding}
-              activeId={subjectId}
-              onPick={(id) => {
-                setSubjectId(id)
-                setSeed(null)
-              }}
-              onChanged={() => {
-                void loadSubjects()
-                announce('subjects')
-              }}
-            />
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <TimerChip timer={timer} open={tab === 'timer'} onOpen={() => go(tab === 'timer' ? 'home' : 'timer')} />
-              <button type="button" onClick={() => (tutorOpen ? setTutorOpen(false) : tutor.open())} disabled={!caps?.ai || !subject} aria-pressed={tutorOpen} title={gateReason(caps, capsProblem, 'ai') ?? 'Ask about this subject'} className={cn('btn btn-small max-sm:size-11 max-sm:px-0', tutorOpen && 'btn-ink')}><MessageCircleQuestion aria-hidden className="size-4.5" /><span className="max-sm:sr-only">Tutor</span></button>
-              <StudySettings preferences={preferences} update={update} />
+        {!wide && (
+          <header className={cn('shrink-0', !none && 'border-b border-line')}>
+            <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-7 sm:pt-5">
+              {subjectBar}
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <TimerChip timer={timer} open={tab === 'timer'} onOpen={openTimer} />
+                {tutorButton('btn-small max-sm:size-11 max-sm:px-0', 'max-sm:sr-only')}
+                <StudySettings preferences={preferences} update={update} />
+              </div>
             </div>
-          </div>
-          {subjects?.length === 0 ? <div className="h-3" /> : <nav aria-label="In this subject" className="scrollbar-none mt-1 flex overflow-x-auto px-2 sm:mt-2 sm:px-4">
-            {TABS.map((entry) => (
-              <button key={entry.id} type="button" onClick={() => go(entry.id)} aria-current={tab === entry.id ? 'page' : undefined} className={cn('relative shrink-0 px-3 pb-3 pt-2 text-[1.0625rem] font-semibold -outline-offset-2', tab === entry.id ? 'text-chalk after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:bg-[var(--study-accent)]' : 'text-mist hover:text-chalk')}>{entry.label}</button>
-            ))}
-          </nav>}
-        </header>
+            {none ? <div className="h-3" /> : (
+              <nav aria-label="In this subject" className="px-4 pb-3 pt-3 sm:px-7">
+                <div className="grid grid-cols-3 gap-1 rounded-[0.9rem] bg-deep p-1">
+                  {SECTIONS.map((one) => (
+                    <button key={one.id} type="button" onClick={() => section?.id !== one.id && go(one.tabs[0]!.id)} aria-current={section?.id === one.id ? 'true' : undefined} className={cn('min-h-10 rounded-[0.65rem] font-semibold transition-colors', section?.id === one.id ? 'bg-chalk text-void' : 'text-mist hover:text-chalk')}>{one.label}</button>
+                  ))}
+                </div>
+                {section && section.tabs.length > 1 && (
+                  <div className="mt-2.5 flex gap-2">
+                    {section.tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} className={cn('flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[0.65rem] border font-semibold', tab === id ? 'border-[var(--study-accent)] text-chalk' : 'border-line text-mist')}><Icon aria-hidden className="size-4.5" /> {label}</button>)}
+                  </div>
+                )}
+              </nav>
+            )}
+          </header>
+        )}
 
         <div className="relative flex min-h-0 flex-1">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pt-5 sm:px-7 sm:pt-7">
+          {wide && (
+            <aside className="flex w-64 shrink-0 flex-col overflow-y-auto border-r border-line px-4 pb-5 pt-6 [@media(max-height:50rem)]:pb-3 [@media(max-height:50rem)]:pt-4" data-lenis-prevent>
+              <div className="px-3">{subjectBar}</div>
+              {!none && (
+                <nav aria-label="In this subject" className="mt-5 [@media(max-height:50rem)]:mt-2.5">
+                  {SECTIONS.map((one) => (
+                    <div key={one.id} className="mb-5 [@media(max-height:50rem)]:mb-2.5">
+                      {one.tabs.length > 1 && <p id={`study-${one.id}`} className="px-3 pb-1.5 text-[0.95rem] text-dusk">{one.label}</p>}
+                      <ul aria-labelledby={one.tabs.length > 1 ? `study-${one.id}` : undefined}>
+                        {one.tabs.map(({ id, label, icon: Icon }) => (
+                          <li key={id}><button type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} className={cn('flex min-h-11 [@media(max-height:50rem)]:min-h-9.5 w-full items-center gap-3 rounded-[0.75rem] px-3 text-left text-[1.05rem] font-semibold transition-colors', tab === id ? 'bg-chalk text-void' : 'text-mist hover:bg-elevated hover:text-chalk')}><Icon aria-hidden className="size-5 shrink-0" /> {label}</button></li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </nav>
+              )}
+              <div className="mt-auto space-y-2 pt-4 [@media(max-height:50rem)]:pt-1">
+                <TimerChip timer={timer} open={tab === 'timer'} onOpen={openTimer} wide />
+                <div className="flex gap-2">
+                  {tutorButton('flex-1')}
+                  <StudySettings preferences={preferences} update={update} />
+                </div>
+              </div>
+            </aside>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pt-5 sm:px-7 sm:pt-7"><div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
             {error && <p role="alert" className="shrink-0 pb-3 font-medium text-[var(--study-bad)]">{error}</p>}
             {/* Said once, here, rather than as a dead tooltip on six buttons. It says which machine
                 the problem is on, because whoever is reading usually isn't running the server. */}
@@ -273,17 +308,16 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
                     {tab === 'mcq' && <McqPane {...paneProps} />}
                     {tab === 'notes' && <NotesPane {...paneProps} />}
                     {tab === 'coding' && <CodingPane {...paneProps} />}
-                    {tab === 'progress' && <ProgressPane {...paneProps} />}
                   </Suspense>
                 </div>
               )}
             </div>
-          </div>
+          </div></div>
 
           {/* Beside the work wherever there is room, because every question it answers is about
               something still on screen. Over it on a narrow one. */}
           {tutorOpen && subject && (
-            <aside className="absolute inset-0 z-20 bg-void lg:relative lg:inset-auto lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-line">
+            <aside className="absolute inset-0 z-20 bg-void min-[84rem]:relative min-[84rem]:inset-auto min-[84rem]:w-[26rem] min-[84rem]:shrink-0 min-[84rem]:border-l min-[84rem]:border-line">
               <Suspense fallback={<CovenLoader mood="content" className="h-full" />}>
                 <Tutor roomId={roomId} subjectId={subject.id} subjectName={subject.name} request={handover} onConsumed={() => setHandover(null)} onClose={() => setTutorOpen(false)} />
               </Suspense>

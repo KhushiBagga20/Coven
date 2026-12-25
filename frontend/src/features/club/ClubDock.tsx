@@ -36,6 +36,7 @@ export function ClubDock() {
 function You({ on }: { on: boolean }) {
   const { user, signOut } = useAuth()
   const go = useGo()
+  const { pathname } = useLocation()
   const [leaving, setLeaving] = useState(false)
   if (!user) return null
   return (
@@ -46,7 +47,7 @@ function You({ on }: { on: boolean }) {
       <DockMenu.Portal>
         <DockMenu.Content side="top" align="end" sideOffset={14} collisionPadding={12} className={menuBox}>
           <p className="px-3 pb-2 pt-1.5"><span className="block font-semibold">{user.name}</span><span className="block truncate text-[0.95rem] text-dusk">{user.email}</span></p>
-          <DockMenu.Item onSelect={() => go(CLUB.card)} className={menuItem}><IdCard aria-hidden className="size-5" /> Change how you look</DockMenu.Item>
+          <DockMenu.Item onSelect={() => go(CLUB.card, { state: { from: pathname } })} className={menuItem}><IdCard aria-hidden className="size-5" /> Change how you look</DockMenu.Item>
           <DockMenu.Item
             disabled={leaving}
             onSelect={async () => {

@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
-import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
 import { getSocket } from '@/lib/socket'
+import { sendFile } from '@/lib/upload'
 import type {
   LibraryEntry,
   QueueItem,
@@ -40,59 +40,11 @@ export function resolveInput(roomId: string, input: string) {
     .then((response) => response.resolved)
 }
 
-/**
- * Send a local file to the server so the whole room can play it.
- *
- * Uses XHR rather than fetch purely for `upload.onprogress` — a video is big
- * enough that a spinner with no percentage feels broken.
- */
-export function uploadVideo(
-  roomId: string,
-  file: File,
-  onProgress?: (fraction: number) => void,
-): Promise<ResolvedSource> {
-  return new Promise((resolve, reject) => {
-    const body = new FormData()
-    body.append('video', file)
-
-    const request = new XMLHttpRequest()
-    request.open('POST', `${API_BASE}/api/rooms/${roomId}/watch/upload`)
-    request.withCredentials = true
-    /* Same dual-carrier auth as the fetch client — see lib/config. */
-    const token = getToken()
-    if (token) request.setRequestHeader('Authorization', `Bearer ${token}`)
-    for (const [key, value] of Object.entries(API_HEADERS)) {
-      request.setRequestHeader(key, value)
-    }
-
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress?.(event.loaded / event.total)
-    }
-
-    request.onload = () => {
-      let parsed: unknown = null
-      try {
-        parsed = JSON.parse(request.responseText)
-      } catch {
-        /* Falls through to the generic message below. */
-      }
-
-      if (request.status >= 200 && request.status < 300) {
-        resolve((parsed as { resolved: ResolvedSource }).resolved)
-      } else {
-        const message =
-          parsed && typeof parsed === 'object' && 'error' in parsed
-            ? String((parsed as { error: unknown }).error)
-            : 'Upload failed'
-        reject(new Error(message))
-      }
-    }
-
-    request.onerror = () => reject(new Error('That upload failed. Is the server running?'))
-    request.onabort = () => reject(new Error('Upload cancelled'))
-
-    request.send(body)
-  })
+/** Send a local film to the server so the whole room can play it. */
+export async function uploadVideo(roomId: string, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<ResolvedSource> {
+  const body = new FormData()
+  body.append('video', file)
+  return (await sendFile<{ resolved: ResolvedSource }>(`/api/rooms/${roomId}/watch/upload`, body, { onProgress, signal })).resolved
 }
 
 /** Videos already on the server, ready to play without uploading anything. */

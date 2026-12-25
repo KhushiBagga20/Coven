@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  * across the top and bottom of the record. Zooming by 4/3 cuts exactly to the
  * square in the middle, which is the album art.
  */
-function coverCrop(artwork: string): CSSProperties | undefined {
+export function coverCrop(artwork: string): CSSProperties | undefined {
   if (/ytimg\.com\/vi\/[^/]+\/(hq|mq|sd)?default\.jpg/.test(artwork)) {
     return { transform: 'scale(1.34)' }
   }
@@ -27,7 +27,7 @@ function coverCrop(artwork: string): CSSProperties | undefined {
  * it doesn't, YouTube answers with a 120×90 grey placeholder rather than an
  * error, so the size is checked. Falls back to 640×480, then to what we had.
  */
-function useSharpCover(artwork: string | null) {
+export function useSharpCover(artwork: string | null) {
   const [best, setBest] = useState(artwork)
   useEffect(() => {
     setBest(artwork)
@@ -67,7 +67,7 @@ export function Record({ artwork, playing, className }: { artwork: string | null
   const cover = useSharpCover(artwork)
   const image = (round: boolean) => cover
     ? <img src={cover} alt="" draggable={false} className={cn('size-full object-cover', round && 'rounded-full')} style={coverCrop(cover)} />
-    : <svg viewBox="0 0 100 100" className="size-full"><rect width="100" height="100" fill="#f5eee1" /><circle cx="50" cy="50" r="31" fill="#d61a2c" /><path d="M50 19a31 31 0 0 1 0 62z" fill="#0c0a0a" /><circle cx="50" cy="50" r="5" fill="#0c0a0a" /></svg>
+    : <svg viewBox="0 0 100 100" className="size-full"><rect width="100" height="100" fill="#f5eee1" /><circle cx="50" cy="50" r="31" fill="var(--tint)" /><path d="M50 19a31 31 0 0 1 0 62z" fill="#0c0a0a" /><circle cx="50" cy="50" r="5" fill="#0c0a0a" /></svg>
   return (
     <div aria-hidden className={cn('@container relative aspect-[1.42]', className)}>
       <div className="absolute inset-y-[3%] right-0 aspect-square rounded-full border border-line" style={{ background: 'repeating-radial-gradient(circle at center, #0c0a0a 0 3px, #372c2b 3px 4px)', animation: 'music-spin 3.4s linear infinite', animationPlayState: playing ? 'running' : 'paused' }}>
