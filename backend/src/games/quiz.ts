@@ -1,4 +1,4 @@
-import { shuffle, type Ctx, type GameDef, type Player } from './engine.js'
+import { chosen, type Ctx, type GameDef, type Player, shuffle } from './engine.js'
 
 /**
  * The shape shared by live trivia and guess the song.
@@ -281,7 +281,7 @@ export function quizGame<O extends QuizOptions>(def: {
         return state
       }
 
-      const option = Number(payload.option)
+      const option = chosen(payload.option)
       if (!Number.isInteger(option) || option < 0 || option >= item.options.length) return { error: 'Pick one of the options' }
       if ((state.hidden[by.id] ?? []).includes(option)) return { error: 'That one’s been ruled out' }
 
@@ -342,12 +342,13 @@ export function quizGame<O extends QuizOptions>(def: {
     },
 
     join(state, player) {
-      if (!state.lateJoin || state.players.some((p) => p.id === player.id) || state.players.length >= 12) return null
+      const back = player.id in state.scores
+      if ((!state.lateJoin && !back) || state.players.some((p) => p.id === player.id) || state.players.length >= 12) return null
       return {
         ...state,
         players: [...state.players, player],
-        scores: { ...state.scores, [player.id]: 0 },
-        powers: { ...state.powers, [player.id]: [...POWERS] },
+        scores: { ...state.scores, [player.id]: state.scores[player.id] ?? 0 },
+        powers: { ...state.powers, [player.id]: state.powers[player.id] ?? [...POWERS] },
       }
     },
 

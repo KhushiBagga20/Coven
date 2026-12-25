@@ -2,6 +2,9 @@ import type { Socket } from 'socket.io'
 
 import { assertMembership } from '../services/room.service.js'
 
+/** Far longer than any room id, and far shorter than something sent to fill up memory. */
+export const MAX_ID = 64
+
 /**
  * "Is this socket allowed to act in this room?"
  *
@@ -14,7 +17,7 @@ export function roomGuard(socket: Socket, userId: string) {
   const verified = new Set<string>()
 
   return async function may(roomId: unknown): Promise<string | null> {
-    if (typeof roomId !== 'string' || !roomId) return null
+    if (typeof roomId !== 'string' || !roomId || roomId.length > MAX_ID) return null
     if (verified.has(roomId)) return roomId
     try {
       await assertMembership(userId, roomId)

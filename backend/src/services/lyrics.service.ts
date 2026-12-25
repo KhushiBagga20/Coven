@@ -220,18 +220,36 @@ type Query = {
  * confirmation such a file is shown as words only, as before.
  */
 export async function lyricsFor(input: Query & { videoId?: string | null }): Promise<LyricsResult> {
-  if (!input.videoId || !isVideoId(input.videoId)) return (await lookup(input, false)).result
+  const { videoId } = input
+  if (!videoId || !isVideoId(videoId)) return (await lookup(input, false)).result
 
-  const [found, stream] = await Promise.all([lookup(input, true), captionWords(input.videoId)])
+  const [found, stream] = await Promise.all([lookup(input, true), captionWords(videoId)])
   const { result, gap } = found
   if (result.kind !== 'synced') return result
 
-  const fit = stream ? estimateOffset(result.lines, stream) : null
+  const fit = stream ? fitOf(result.lines, stream) : null
   if (fit) return Math.abs(fit.offset) < 0.25 ? result : { ...result, lines: shiftLines(result.lines, fit.offset) }
 
   /* No confirmation. A file far off in length is a different cut; keep its words, not its clock. */
   if (gap > 15) return result.plain ? { kind: 'plain', plain: result.plain } : { kind: 'plain', plain: result.lines.map((l) => l.text).join('\n') }
   return result
+}
+
+/** More than any song has. A caption file longer than this is an album, or an hour of talking. */
+const WORDS_TO_MATCH = 3000
+
+/* Sliding the lines along the captions takes real time, during which nothing
+   else on the server moves, and everyone in the room asks. Both of these are
+   the very same objects each time while they are remembered. */
+const fits = new WeakMap<LyricLine[], WeakMap<object, ReturnType<typeof estimateOffset>>>()
+function fitOf(lines: LyricLine[], words: NonNullable<Awaited<ReturnType<typeof captionWords>>>) {
+  const known = fits.get(lines) ?? new WeakMap<object, ReturnType<typeof estimateOffset>>()
+  fits.set(lines, known)
+  const found = known.get(words)
+  if (found !== undefined) return found
+  const fit = estimateOffset(lines, words.slice(0, WORDS_TO_MATCH))
+  known.set(words, fit)
+  return fit
 }
 
 /** The same track asked for twice at once — a room of six — is looked up once. */

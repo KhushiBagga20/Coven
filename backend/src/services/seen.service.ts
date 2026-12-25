@@ -24,6 +24,7 @@ export function createSeenStore(directory: string) {
     })
     .catch(() => undefined)
   let writing = Promise.resolve()
+  let next: Promise<void> | null = null
 
   const slot = (roomId: string, game: string) => `${roomId}:${game}`
 
@@ -39,14 +40,18 @@ export function createSeenStore(directory: string) {
     const fresh = new Set(keys)
     /* Re-seen keys move to the newest end, so "oldest first" stays true. */
     rooms[key] = [...(rooms[key] ?? []).filter((k) => !fresh.has(k)), ...fresh].slice(-KEEP)
-    writing = writing
+    /* Every room's history is in the one file, so rooms that finish a game while
+       it is being written all go into the next writing of it together. */
+    next ??= writing
       .then(async () => {
+        next = null
         await mkdir(directory, { recursive: true })
         await writeFile(`${file}.tmp`, JSON.stringify(rooms))
         await rename(`${file}.tmp`, file)
       })
       .catch(() => undefined)
-    await writing
+    writing = next
+    await next
   }
 
   return { seenFor, markSeen }

@@ -33,7 +33,7 @@ describe('leaving mid-game', () => {
     assert.equal(s.phase, 'play', 'Aditi is out of tries; the round waits on Rohan')
     s = wordle.leave!(s, 'r', ctx())!
     assert.deepEqual(s.players.map((p) => p.id), ['a'])
-    assert.equal(s.boards.r, undefined)
+    assert.deepEqual(Object.keys((wordle.view(s, 'a') as { boards: object }).boards), ['a'], 'off the table for everyone still at it')
     assert.equal(s.phase, 'reveal')
     assert.equal(wordle.leave!(s, 'nobody', ctx()), null)
     assert.equal(wordle.leave!(s, 'a', ctx())!.phase, 'over', 'nobody left')

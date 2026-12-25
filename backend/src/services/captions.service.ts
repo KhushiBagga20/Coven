@@ -1,3 +1,4 @@
+import { remember } from '../utils/remember.js'
 import { wordStream, type TimedWord } from './lyricsAlign.js'
 
 /**
@@ -16,9 +17,7 @@ const CLIENT = { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVer
 
 type Track = { languageCode?: string; kind?: string; baseUrl?: string; vssId?: string }
 
-const cache = new Map<string, { at: number; value: TimedWord[] | null }>()
-const TTL_MS = 1000 * 60 * 60 * 12
-const MAX_ENTRIES = 300
+const known = remember<TimedWord[] | null>(12 * 60 * 60 * 1000, 300)
 
 export const isVideoId = (raw: unknown): raw is string => typeof raw === 'string' && /^[\w-]{11}$/.test(raw)
 
@@ -77,22 +76,13 @@ async function fetchWords(videoId: string): Promise<TimedWord[] | null> {
   return stream.length > 0 ? stream : null
 }
 
-/** Timed caption words for a video, or null. Cached — a room asks once per song. */
+/** Timed caption words for a video, or null. */
 export async function captionWords(videoId: string): Promise<TimedWord[] | null> {
   if (!isVideoId(videoId)) return null
-  const hit = cache.get(videoId)
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.value
-  let value: TimedWord[] | null = null
   try {
-    value = await fetchWords(videoId)
+    return await known(videoId, () => fetchWords(videoId))
   } catch {
     /* Offline, slow, or YouTube changed something: no captions, and the lyrics stay as timed. */
     return null
   }
-  if (cache.size >= MAX_ENTRIES) {
-    const oldest = cache.keys().next().value
-    if (oldest !== undefined) cache.delete(oldest)
-  }
-  cache.set(videoId, { at: Date.now(), value })
-  return value
 }

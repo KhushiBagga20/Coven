@@ -1,6 +1,7 @@
 import { env } from '../config/env.js'
 import { HttpError } from '../utils/HttpError.js'
 import { unreachable, unreachableMessage } from '../utils/reachability.js'
+import { retryAfter } from './azure.service.js'
 
 /**
  * Gemini's embedding model, as the rung below Azure's.
@@ -56,6 +57,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
+      if (response.ok) return (await response.json()) as T
     } catch (cause) {
       /* Same reasoning as the Azure client: a missing route is not a hiccup,
          and retrying past it hides what is actually wrong. */
@@ -74,13 +76,11 @@ async function post<T>(path: string, body: unknown): Promise<T> {
       )
     }
 
-    if (response.ok) return response.json() as Promise<T>
-
     const text = await response.text().catch(() => '')
 
     if (response.status === 429 || response.status >= 500) {
       if (attempt < MAX_ATTEMPTS) {
-        await wait(RETRY_DELAY_MS * attempt)
+        await wait(retryAfter(response) ?? RETRY_DELAY_MS * attempt)
         continue
       }
       if (response.status === 429) {

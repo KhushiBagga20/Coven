@@ -238,10 +238,11 @@ export async function ask(input: {
 export async function history(roomId: string, userId: string, subjectId: string) {
   const rows = await prisma.assistantMessage.findMany({
     where: { roomId, userId, subjectId },
-    orderBy: { createdAt: 'asc' },
+    /* The latest hundred, then put back in the order they were said. */
+    orderBy: { createdAt: 'desc' },
     take: 100,
   })
-  return rows.map((row) => ({
+  return rows.reverse().map((row) => ({
     id: row.id,
     role: row.role as 'user' | 'assistant',
     content: row.content,

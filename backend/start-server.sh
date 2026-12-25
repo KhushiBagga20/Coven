@@ -27,6 +27,9 @@
 #      lid — so a laptop can serve all day.
 #
 # Logs go to ./logs. Everything this script downloads goes to ./.runtime.
+#
+# With COLD_DIR set in .env, uploads, backups and old logs live on that drive
+# instead of this one; see "storage" below.
 
 set -Eeuo pipefail
 
@@ -37,14 +40,14 @@ RUNTIME="$ROOT/.runtime"
 export NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
 LOGS="$ROOT/logs"
 BACKUPS="$ROOT/backups"
-mkdir -p "$RUNTIME/bin" "$LOGS" "$BACKUPS"
+mkdir -p "$RUNTIME/bin" "$LOGS"
 export PATH="$RUNTIME/shim:$RUNTIME/node/bin:$RUNTIME/bin:$PATH"
 
 NO_TUNNEL=0
 for arg in "$@"; do
   case "$arg" in
     --no-tunnel) NO_TUNNEL=1 ;;
-    -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^$/p' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)"; exit 2 ;;
   esac
 done
@@ -108,6 +111,13 @@ ok "curl, tar$([[ "$OS" == Linux ]] && echo ", openssl")"
 # An exported PORT wins over .env, matching how the server itself reads it.
 PORT="${PORT:-$(env_get PORT)}"; PORT="${PORT:-4000}"; export PORT
 
+# Asked before anything is touched: what follows moves files, reinstalls and
+# rebuilds, none of which may happen underneath a server that is still running.
+health() { curl -fsS -m 4 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; }
+if health; then
+  die "Something is already answering on port $PORT. Stop it first (or change PORT in .env)."
+fi
+
 # ── 2. node ──────────────────────────────────────────────────────────────────
 # process.loadEnvFile, which the server uses to read .env, arrived in 20.12.
 node_ok() {
@@ -144,6 +154,119 @@ if ! npm --version >/dev/null 2>&1; then
   hash -r
 fi
 ok "node $(node --version), npm $(npm --version)"
+
+# ── storage ──────────────────────────────────────────────────────────────────
+# The system drive is for what has to be quick: the code, the database, caches
+# and the log being written. What is large and rarely read — uploads, database
+# backups, old logs — can live on a second, slower drive: set COLD_DIR in .env.
+#
+# ./uploads and ./backups become links to that drive, so every path that worked
+# before still does. Files already here are copied over, compared byte for byte,
+# and only then removed. If the drive is missing one day the server starts
+# anyway, on plain local folders, and what was saved meanwhile is carried over
+# once the drive is back.
+COLD_DIR="$(env_get COLD_DIR)"; COLD_DIR="${COLD_DIR%/}"
+COLD_READY=0
+
+# The drive a path is on, or would be on once it is created.
+drive_of() {
+  local at="$1"
+  while [[ ! -e "$at" && "$at" == */?* ]]; do at="${at%/*}"; done
+  df -P "${at:-/}" 2>/dev/null | awk 'NR==2 {print $1}'
+}
+
+# Copy whatever $1 has that $2 lacks or has an older version of, and say no
+# unless every file then matches.
+carry_over() {
+  local from="$1" to="$2" file target list="$RUNTIME/carry-over.list"
+  find "$from" ! -type d -print0 >"$list" || return 1
+  while IFS= read -r -d '' file; do
+    target="$to/${file#"$from"/}"
+    if [[ ! -e "$target" || "$file" -nt "$target" ]]; then
+      # Under another name until it is whole, so a copy cut short by a full disk
+      # is never taken for the newer version of the file next time.
+      mkdir -p "$(dirname "$target")" || return 1
+      if ! { cp -pP "$file" "$target.part" && mv -f "$target.part" "$target"; }; then rm -f "$target.part"; return 1; fi
+    fi
+    cmp -s "$file" "$target" || return 1
+  done <"$list"
+}
+
+# Which films have been packaged, and what each upload is called, are single
+# files that both sides may have written to, so they are combined rather than
+# one copy replacing the other.
+merge_lists() {
+  local name
+  for name in .published.json .uploads.json; do
+    [[ -f "$1/$name" && -f "$2/$name" ]] || continue
+    node -e '
+      const fs = require("fs")
+      const read = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")) } catch { return {} } }
+      const [here, there] = process.argv.slice(1)
+      fs.writeFileSync(here, JSON.stringify({ ...read(there), ...read(here) }, null, 2))
+    ' "$1/$name" "$2/$name" || return 1
+  done
+}
+
+keep_cold() {
+  local here="$ROOT/$1" there="$COLD_DIR/$1"
+  # A move that was cut short between its last two steps.
+  if [[ -d "$here.moving" ]]; then
+    if [[ -e "$here" || -L "$here" ]]; then rm -rf "$here.moving"; else mv "$here.moving" "$here"; fi
+  fi
+  if ! mkdir -p "$there"; then warn "could not create $there — $1 stays on this drive"; return 0; fi
+  if [[ -d "$here" && ! -L "$here" ]]; then
+    if ! { merge_lists "$here" "$there" && carry_over "$here" "$there"; }; then
+      warn "$1 did not copy to $COLD_DIR cleanly — left where it is, nothing removed"
+      return 0
+    fi
+    mv "$here" "$here.moving"
+    ln -s "$there" "$here"
+    rm -rf "$here.moving"
+  else
+    ln -sfn "$there" "$here"
+  fi
+  ok "$1 is on $COLD_DIR ($(du -sh "$there" 2>/dev/null | cut -f1 | tr -d ' '))"
+}
+
+if [[ -n "$COLD_DIR" ]]; then
+  say "Storage"
+  if [[ "$COLD_DIR" != /* ]]; then
+    warn "COLD_DIR must be a full path starting with / — ignoring it"
+  elif [[ "$(drive_of "$COLD_DIR")" == "$(drive_of "$ROOT")" ]]; then
+    # An unplugged drive leaves its empty mount point behind, on this drive.
+    warn "$COLD_DIR is not on a separate drive right now (not mounted?) — using this drive"
+  elif ! mkdir -p "$COLD_DIR/logs" 2>/dev/null || [[ ! -w "$COLD_DIR" ]]; then
+    warn "$COLD_DIR cannot be written to — using this drive"
+  else
+    COLD_READY=1
+    [[ -n "$(env_get UPLOAD_DIR)" ]] || keep_cold uploads
+    keep_cold backups
+  fi
+fi
+# A link whose drive is gone points at nothing, and nothing can be created
+# through it. The folder it stood for comes back as an ordinary, empty one.
+for name in uploads backups; do
+  if [[ -L "$ROOT/$name" && ! -d "$ROOT/$name" ]]; then rm -f "$ROOT/$name"; fi
+  mkdir -p "$ROOT/$name"
+done
+
+# Logs are appended to for as long as the server lives, so they are cut to size
+# as they go: past 10 MB the contents are packed away and the file starts again.
+LOG_MAX=$((10 * 1024 * 1024))
+prune() { { ls -1t "$@" 2>/dev/null || true; } | tail -n +11 | while IFS= read -r old; do rm -f "$old"; done; }
+rotate_logs() {
+  local name file kept="$LOGS"
+  if [[ "$COLD_READY" == 1 && -w "$COLD_DIR/logs" ]]; then kept="$COLD_DIR/logs"; fi
+  for name in api ngrok; do
+    file="$LOGS/$name.log"
+    if [[ ! -f "$file" ]] || (( $(wc -c <"$file") <= LOG_MAX )); then continue; fi
+    # Emptied in place, not renamed: the server is still writing to this file.
+    if nice gzip -c "$file" >"$kept/$name-$(date +%Y%m%d-%H%M%S).log.gz" 2>/dev/null; then : >"$file"; fi
+    prune "$kept/$name"-*.log.gz
+  done
+}
+rotate_logs
 
 # ── 3. ngrok ─────────────────────────────────────────────────────────────────
 NGROK_DOMAIN="$(env_get NGROK_DOMAIN)"
@@ -205,13 +328,23 @@ ok "installed for $want_stamp"
 say "Database"
 db_url="$(env_get DATABASE_URL)"
 if [[ "$db_url" == file:* ]]; then
-  db_path="${db_url#file:}"
+  db_path="${db_url#file:}"; db_path="${db_path%%\?*}"
   [[ "$db_path" = /* ]] || db_path="$ROOT/prisma/${db_path#./}"
   if [[ -f "$db_path" ]]; then
-    cp "$db_path" "$BACKUPS/$(basename "$db_path" .db)-$(date +%Y%m%d-%H%M%S).db"
+    # Written by SQLite rather than copied: the newest changes can still be in
+    # the -wal file beside the database, which a copy of the one file misses.
+    backup="$BACKUPS/$(basename "$db_path" .db)-$(date +%Y%m%d-%H%M%S).db"
+    BACKUP_FROM="$db_path" BACKUP_TO="$backup" node -e '
+      const { PrismaClient } = require("@prisma/client")
+      const { BACKUP_FROM, BACKUP_TO } = process.env
+      const db = new PrismaClient({ datasourceUrl: `file:${BACKUP_FROM}` })
+      db.$executeRaw`VACUUM INTO ${BACKUP_TO}`
+        .then(() => db.$disconnect())
+        .catch((cause) => { console.error(cause.message); process.exit(1) })
+    ' 2>"$LOGS/backup.log" || die "The database could not be backed up (see logs/backup.log). Nothing was changed."
     # Keep the newest ten.
-    ls -1t "$BACKUPS"/*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
-    ok "backed up $(basename "$db_path") ($(du -h "$db_path" | cut -f1))"
+    prune "$BACKUPS"/*.db
+    ok "backed up $(basename "$db_path") ($(du -h "$backup" | cut -f1 | tr -d ' '))"
   else
     warn "no database yet at $db_path — a new one will be created"
   fi
@@ -239,10 +372,17 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   if [[ "$(docker image inspect coven-judge --format '{{ index .Config.Labels "coven.hash" }}' 2>/dev/null)" != "$judge_hash" ]]; then
     warn "building the judge image (first time takes a few minutes)"
     docker build -q -t coven-judge --label "coven.hash=$judge_hash" judge >"$LOGS/judge-build.log" 2>&1 \
-      || { tail -n 15 "$LOGS/judge-build.log" >&2; die "The judge image did not build (see logs/judge-build.log)"; }
+      || { tail -n 15 "$LOGS/judge-build.log" >&2; warn "the judge image did not build (see logs/judge-build.log) — carrying on without the new one"; }
   fi
-  export JUDGE_DOCKER_IMAGE="${JUDGE_DOCKER_IMAGE:-coven-judge}"
-  ok "local judge ready ($JUDGE_DOCKER_IMAGE)"
+  # No reason to keep everybody out of their rooms: the last image that built
+  # still works, and failing that there is the public judge.
+  if docker image inspect "${JUDGE_DOCKER_IMAGE:-coven-judge}" >/dev/null 2>&1; then
+    export JUDGE_DOCKER_IMAGE="${JUDGE_DOCKER_IMAGE:-coven-judge}"
+    ok "local judge ready ($JUDGE_DOCKER_IMAGE)"
+  else
+    export JUDGE_DOCKER_IMAGE=""
+    warn "no local judge — using the public one"
+  fi
 elif command -v docker >/dev/null 2>&1; then
   warn "Docker is installed but not usable by $(whoami) — add yourself to the docker group (sudo usermod -aG docker $(whoami)) and log in again. Using the public judge."
 else
@@ -250,12 +390,6 @@ else
 fi
 
 # ── 6. run and watch ─────────────────────────────────────────────────────────
-health() { curl -fsS -m 4 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; }
-
-if health; then
-  die "Something is already answering on port $PORT. Stop it first (or change PORT in .env)."
-fi
-
 API_PID=""; TUNNEL_PID=""; STOPPING=0
 
 start_api() {
@@ -319,9 +453,12 @@ echo
 # Watch both. A dead process restarts after a pause that grows if it keeps
 # dying, so a broken config does not spin the CPU; the API is also restarted
 # if it stops answering health checks while still alive.
-api_backoff=2; tunnel_backoff=2; misses=0
+api_backoff=2; tunnel_backoff=2; misses=0; ticks=0
 while [[ "$STOPPING" == 0 ]]; do
   sleep 5 & wait $! || true
+
+  # Every five minutes or so.
+  ticks=$((ticks + 1)); if (( ticks % 60 == 0 )); then rotate_logs; fi
 
   if ! kill -0 "$API_PID" 2>/dev/null; then
     warn "$(stamp) API exited — restarting in ${api_backoff}s"

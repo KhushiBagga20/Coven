@@ -47,6 +47,9 @@ export function embeddingsConfigured() {
   return Boolean(env.azure.embedding.endpoint && env.azure.embedding.apiKey)
 }
 
+/** It answered, and the answer was no: a wrong key, a deployment that is not there. Asking again will not help. */
+export class ModelRefused extends HttpError {}
+
 type Target = { endpoint: string; apiKey: string; apiVersion: string }
 
 function url(deployment: string, path: string, target: Target = env.azure) {
@@ -74,12 +77,30 @@ const RETRY_DELAY_MS = 1200
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function post(target: string, body: unknown, timeoutMs: number, apiKey = env.azure.apiKey, signal?: AbortSignal): Promise<unknown> {
-  return (await open(target, body, timeoutMs, apiKey, signal)).json()
+/** How long it asked us to wait, if it said — up to what a person would sit through. */
+export function retryAfter(response: Response) {
+  const seconds = Number(response.headers.get('retry-after'))
+  return seconds > 0 ? Math.min(seconds, 15) * 1000 : null
 }
 
-/** The retrying request behind `post`, handing back the response so a stream can be read from it. */
-async function open(target: string, body: unknown, timeoutMs: number, apiKey = env.azure.apiKey, signal?: AbortSignal): Promise<Response> {
+function post(target: string, body: unknown, timeoutMs: number, apiKey = env.azure.apiKey, signal?: AbortSignal): Promise<unknown> {
+  return open(target, body, timeoutMs, (response) => response.json(), apiKey, signal)
+}
+
+/**
+ * The retrying request behind `post`.
+ *
+ * `read` takes what is wanted from the response, and is part of the attempt:
+ * a connection is as likely to drop half way through the answer as before it.
+ */
+async function open<T>(
+  target: string,
+  body: unknown,
+  timeoutMs: number,
+  read: (response: Response) => T | Promise<T>,
+  apiKey = env.azure.apiKey,
+  signal?: AbortSignal,
+): Promise<T> {
   let lastError: unknown = null
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -92,6 +113,7 @@ async function open(target: string, body: unknown, timeoutMs: number, apiKey = e
         body: JSON.stringify(body),
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
       })
+      if (response.ok) return await read(response)
     } catch (cause) {
       if (signal?.aborted) throw cause
       /* No route to the host will not become one in a second and a half, and
@@ -116,8 +138,6 @@ async function open(target: string, body: unknown, timeoutMs: number, apiKey = e
       )
     }
 
-    if (response.ok) return response
-
     const text = await response.text().catch(() => '')
 
     /*
@@ -130,19 +150,19 @@ async function open(target: string, body: unknown, timeoutMs: number, apiKey = e
     if (response.status === 429 || response.status >= 500) {
       lastError = new Error(`${response.status} ${text.slice(0, 120)}`)
       if (attempt < MAX_ATTEMPTS) {
-        await wait(RETRY_DELAY_MS * attempt)
+        await wait(retryAfter(response) ?? RETRY_DELAY_MS * attempt)
         continue
       }
-      if (response.status === 429) {
-        throw HttpError.unavailable('The model is rate limited right now. Try again in a moment.')
-      }
+      throw HttpError.unavailable(
+        response.status === 429
+          ? 'The model is rate limited right now. Try again in a moment.'
+          : 'The model is having trouble right now. Try again in a moment.',
+      )
     }
 
     /* Anything else is the request's own fault and will fail identically on a
        second attempt — a bad prompt, a wrong deployment name, a dead key. */
-    throw HttpError.badGateway(
-      `The model refused the request (${response.status}). ${text.slice(0, 200)}`,
-    )
+    throw new ModelRefused(502, `The model refused the request (${response.status}). ${text.slice(0, 200)}`)
   }
 
   throw HttpError.unavailable(
@@ -257,16 +277,26 @@ export async function chatStream(
   }
   if (/^(gpt-[5-9]|o\d)/.test(env.azure.chatDeployment)) body.reasoning_effort = 'none'
 
-  const response = await open(url(env.azure.chatDeployment, 'chat/completions'), body, CHAT_TIMEOUT_MS, env.azure.apiKey, options.signal)
-  if (!response.body) throw HttpError.badGateway('The model returned nothing.')
+  const stream = await open(
+    url(env.azure.chatDeployment, 'chat/completions'),
+    body,
+    CHAT_TIMEOUT_MS,
+    (response) => response.body,
+    env.azure.apiKey,
+    options.signal,
+  )
+  if (!stream) throw HttpError.badGateway('The model returned nothing.')
 
   /* Server-sent events: `data: {json}` lines, ending with `data: [DONE]`. */
-  const reader = response.body.getReader()
+  const reader = stream.getReader()
   const decoder = new TextDecoder()
   let pending = ''
   let whole = ''
   for (;;) {
-    const { value, done } = await reader.read()
+    const { value, done } = await reader.read().catch((cause: unknown) => {
+      if (options.signal?.aborted) throw cause
+      throw HttpError.unavailable('The answer was cut off part way. Try again.')
+    })
     if (done) break
     pending += decoder.decode(value, { stream: true })
     const lines = pending.split('\n')

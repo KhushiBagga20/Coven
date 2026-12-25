@@ -1,3 +1,4 @@
+import { mergeOrder } from '../utils/order.js'
 import { prisma } from './prisma.js'
 
 /** Every track read returns this shape. */
@@ -17,7 +18,8 @@ const trackSelect = {
 export function listTracks(roomId: string) {
   return prisma.trackItem.findMany({
     where: { roomId },
-    orderBy: { position: 'asc' },
+    /* Two from before places were handed out safely can share one. */
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
     select: trackSelect,
   })
 }
@@ -34,16 +36,18 @@ export async function addTrack(input: {
   duration: number | null
 }) {
   /* Append by max+1 rather than count — removals leave gaps, and counting
-     would start reusing positions and silently reorder the queue. */
-  const last = await prisma.trackItem.findFirst({
-    where: { roomId: input.roomId },
-    orderBy: { position: 'desc' },
-    select: { position: true },
-  })
-
-  return prisma.trackItem.create({
-    data: { ...input, position: (last?.position ?? -1) + 1 },
-    select: trackSelect,
+     would start reusing positions and silently reorder the queue. In one
+     transaction, or two people adding at once are given the same place. */
+  return prisma.$transaction(async (tx) => {
+    const last = await tx.trackItem.findFirst({
+      where: { roomId: input.roomId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    })
+    return tx.trackItem.create({
+      data: { ...input, position: (last?.position ?? -1) + 1 },
+      select: trackSelect,
+    })
   })
 }
 
@@ -138,23 +142,21 @@ export function clearTracks(roomId: string) {
 }
 
 /** Rewrite the order from a list of ids, keeping anything the caller forgot. */
-export async function reorderTracks(roomId: string, ids: string[]) {
+export async function reorderTracks(roomId: string, ids: string[], playingId: string | null) {
   const existing = await prisma.trackItem.findMany({
     where: { roomId },
     orderBy: { position: 'asc' },
     select: { id: true },
   })
 
-  const known = new Set(existing.map((track) => track.id))
-  const ordered = ids.filter((id) => known.has(id))
-  for (const track of existing) {
-    if (!ordered.includes(track.id)) ordered.push(track.id)
-  }
-
+  /* What is playing stays first. Anything put ahead of it would count as already
+     been, and be cleared away unplayed when the next one starts. */
+  const wanted = playingId ? [playingId, ...ids] : ids
+  const ordered = mergeOrder(existing.map((track) => track.id), wanted)
+  /* `updateMany`, so that one removed while this was being worked out is
+     passed over instead of failing the whole reorder. */
   await prisma.$transaction(
-    ordered.map((id, index) =>
-      prisma.trackItem.update({ where: { id }, data: { position: index } }),
-    ),
+    ordered.map((id, position) => prisma.trackItem.updateMany({ where: { id, roomId }, data: { position } })),
   )
 
   return listTracks(roomId)
@@ -175,17 +177,8 @@ export async function nextTrack(roomId: string, afterId: string | null) {
   return tracks[index + 1] ?? null
 }
 
-/** The track before `beforeId` — "previous" on the controls. */
-export async function previousTrack(roomId: string, beforeId: string | null) {
-  const tracks = await listTracks(roomId)
-  if (tracks.length === 0 || !beforeId) return null
-
-  const index = tracks.findIndex((track) => track.id === beforeId)
-  if (index <= 0) return null
-  return tracks[index - 1] ?? null
-}
-
-/** Fill in a duration the client discovered once the file actually loaded. */
-export function setTrackDuration(roomId: string, id: string, duration: number) {
-  return prisma.trackItem.updateMany({ where: { id, roomId }, data: { duration } })
+/** Fill in a duration the client discovered once the file actually loaded. True if it was news. */
+export async function setTrackDuration(roomId: string, id: string, duration: number) {
+  const { count } = await prisma.trackItem.updateMany({ where: { id, roomId, duration: null }, data: { duration } })
+  return count > 0
 }

@@ -63,6 +63,8 @@ export type Seat = Player & {
   bot?: number
   /** Who they are in the story: "jazz singer at a Colaba club", "a young lawyer from the High Court". */
   cover: string
+  /** While an AI keeps the seat of somebody who had to go: who *they* are, for when they come back. */
+  ownCover?: string
 }
 
 /** A line said at the table: typed, heard through someone's microphone, or an AI's. */
@@ -752,6 +754,23 @@ const STORY_DEAL = 'The cards come round the table, face down. Turn yours over �
  * The first night is included because that is exactly when a phone that
  * dropped its connection at the deal comes back.
  */
+/** Somebody is back, and an AI is in their chair: it gets up, and they play on with the card they were dealt. */
+function takeBack(prev: Mafia, player: Player, ctx: Ctx) {
+  if (!isBot(seat(prev, player.id)!) || prev.phase === 'over') return null
+  const state: Mafia = structuredClone(prev)
+  const chair = seat(state, player.id)!
+  delete chair.bot
+  chair.name = player.name
+  chair.cover = chair.ownCover ?? chair.cover
+  delete chair.ownCover
+  /* What the AI was about to do goes with it. What it has already done stands. */
+  state.thinking = state.thinking.filter((t) => t.id !== player.id)
+  delete state.botPlans[player.id]
+  delete state.botReads[player.id]
+  if (chair.alive) hear(state, player.id, 'I’m back. I’ll take it from here.', 'bot', ctx)
+  return state
+}
+
 function canJoin(state: Mafia) {
   const early = state.phase === 'prologue' || state.phase === 'deal' || (state.phase === 'day' && state.round === 0) || (state.phase === 'night' && state.round === 1)
   if (!early) return false
@@ -1374,7 +1393,8 @@ export const mafia: GameDef<Mafia, Options> = {
    * cards are read and the night begins, it is the next game.
    */
   join(prev, player, ctx) {
-    if (!canJoin(prev) || prev.players.some((p) => p.id === player.id)) return null
+    if (seat(prev, player.id)) return takeBack(prev, player, ctx)
+    if (!canJoin(prev)) return null
     const state: Mafia = structuredClone(prev)
     const chairs = state.players.filter(isBot)
     const used = new Set(state.players.map((p) => p.cover))
@@ -1436,6 +1456,7 @@ export const mafia: GameDef<Mafia, Options> = {
     const leaver = mine.name
     mine.bot = persona
     mine.name = personas[persona]!.name
+    mine.ownCover = mine.cover
     mine.cover = personas[persona]!.blurb
     mine.presence = state.options.together ? 'table' : 'online'
     if (state.host === playerId) state.host = state.players.find((p) => !isBot(p))!.id

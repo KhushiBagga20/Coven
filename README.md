@@ -169,6 +169,8 @@ The frontend is on Vercel (project root: `frontend`). The backend needs a machin
 
 To go back, stop COVEN and start Huddle again. Anything people did in COVEN in between stays in COVEN.
 
+**A second drive.** If the machine has a small fast drive and a big slow one, put `COLD_DIR=/path/on/the/big/drive` in `backend/.env`. On its next start the script moves uploads, database backups and old logs there, checking each copy before removing the original, and leaves the database, code and caches on the fast drive. If the big drive is ever missing, the server says so and starts without it.
+
 ## Useful commands
 
 | Command | Purpose |

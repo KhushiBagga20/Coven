@@ -15,6 +15,8 @@ export type CatalogSong = {
 export type VideoDetails = { duration: number; embeddable: boolean }
 type Inspect = (results: SearchResult[]) => Promise<Map<string, VideoDetails>>
 const WEEK = 7 * 86_400_000
+/** How long somebody who pressed start is kept waiting for more songs. */
+const WAIT_MS = 12_000
 const inFlight = new Map<string, Promise<SearchResult[]>>()
 
 /**
@@ -65,23 +67,37 @@ export function parseVideoDuration(value: string) {
   return match ? Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0) : 0
 }
 
+/** As much as the search already said, when YouTube itself can't be asked. */
+const fromSearch = (result: SearchResult): VideoDetails => ({ duration: result.duration ?? 0, embeddable: !!result.duration })
+
+/** How long each video is and whether it plays elsewhere. One that is missing from the answer could not be checked. */
 async function inspectVideos(results: SearchResult[]): Promise<Map<string, VideoDetails>> {
-  if (!results.length) return new Map()
-  if (!env.youtubeApiKey) return new Map(results.filter((result) => result.duration).map((result) => [result.id, { duration: result.duration!, embeddable: true }]))
+  if (!env.youtubeApiKey) return new Map(results.map((result) => [result.id, fromSearch(result)]))
   const details = new Map<string, VideoDetails>()
-  const ids = [...new Set(results.map((result) => result.id))]
-  for (let offset = 0; offset < ids.length; offset += 50) {
+  const unique = [...new Map(results.map((result) => [result.id, result])).values()]
+  for (let offset = 0; offset < unique.length; offset += 50) {
+    const batch = unique.slice(offset, offset + 50)
     const url = new URL('https://www.googleapis.com/youtube/v3/videos')
     url.searchParams.set('part', 'contentDetails,status')
-    url.searchParams.set('id', ids.slice(offset, offset + 50).join(','))
+    url.searchParams.set('id', batch.map((result) => result.id).join(','))
     url.searchParams.set('key', env.youtubeApiKey)
-    const response = await fetch(url, { signal: AbortSignal.timeout(8_000) })
-    if (!response.ok) continue
-    const body = await response.json() as { items?: { id: string; contentDetails?: { duration?: string; contentRating?: { ytRating?: string } }; status?: { embeddable?: boolean; uploadStatus?: string } }[] }
-    for (const item of body.items ?? []) details.set(item.id, {
-      duration: parseVideoDuration(item.contentDetails?.duration ?? ''),
-      embeddable: item.status?.embeddable === true && item.status.uploadStatus === 'processed' && item.contentDetails?.contentRating?.ytRating !== 'ytAgeRestricted',
-    })
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(8_000) })
+      if (!response.ok) throw new Error(`YouTube answered ${response.status}`)
+      const body = await response.json() as { items?: { id: string; contentDetails?: { duration?: string; contentRating?: { ytRating?: string } }; status?: { embeddable?: boolean; uploadStatus?: string } }[] }
+      const items = new Map((body.items ?? []).map((item) => [item.id, item]))
+      for (const { id } of batch) {
+        const item = items.get(id)
+        details.set(id, {
+          duration: parseVideoDuration(item?.contentDetails?.duration ?? ''),
+          embeddable: item?.status?.embeddable === true && item.status.uploadStatus === 'processed' && item.contentDetails?.contentRating?.ytRating !== 'ytAgeRestricted',
+        })
+      }
+    } catch {
+      /* Slow, down, or over its quota. A game that has its songs should still
+         start; one that turns out not to play is swapped for a spare. */
+      for (const result of batch) if (result.duration) details.set(result.id, fromSearch(result))
+    }
   }
   return details
 }
@@ -146,9 +162,12 @@ export async function freshSongPool(categories: SongCategory[], dependencies: Po
   const budget = needed === 0 ? 0 : Math.min(24, needed * 2 + 4)
   const refs = new Set(cached.map((song) => song.ref))
 
-  async function resolve(songs: SongIdentity[], want: number) {
+  async function resolve(songs: SongIdentity[], want: number, until = Number.POSITIVE_INFINITY) {
     const found: CatalogSong[] = []
+    let failures = 0
     for (let offset = 0; offset < songs.length && found.length < want; offset += 4) {
+      /* Out of time, or nowhere to search: what there is will have to do. */
+      if (Date.now() > until || failures >= 2) break
       const batch = songs.slice(offset, offset + 4)
       const settled = await Promise.allSettled(batch.map(async (song) => {
         const query = `${song.title} ${song.artist}`
@@ -156,6 +175,7 @@ export async function freshSongPool(categories: SongCategory[], dependencies: Po
         return { song, results: rankSongs(results.filter((result) => matchesRecording(result, song)), query, 3) }
       }))
       const successful = settled.flatMap((result) => result.status === 'fulfilled' ? [result.value] : [])
+      failures = successful.length ? 0 : failures + 1
       const details = await inspect(successful.flatMap((result) => result.results))
       for (const { song, results } of successful) {
         const result = results.find((candidate) => {
@@ -167,7 +187,9 @@ export async function freshSongPool(categories: SongCategory[], dependencies: Po
           source: 'youtube', ref: result.id, title: song.title, artist: song.artist,
           artwork: result.thumbnail || null, duration: details.get(result.id)!.duration, category: song.category, year: song.year, rank: song.rank,
         } : null
-        if (cacheable) await catalogueCacheSet(`video:${identityKey(song)}`, resolved, resolved ? WEEK : 60 * 60 * 1000)
+        /* "None of them will do" is only worth remembering if they were all looked at. */
+        const sure = resolved || results.every((candidate) => details.has(candidate.id))
+        if (cacheable && sure) await catalogueCacheSet(`video:${identityKey(song)}`, resolved, resolved ? WEEK : 60 * 60 * 1000)
         if (!resolved) continue
         refs.add(resolved.ref)
         /* Matched now but heard before (an earlier match that expired): a filler, not a lead. */
@@ -178,7 +200,7 @@ export async function freshSongPool(categories: SongCategory[], dependencies: Po
     return found
   }
 
-  const selected = await resolve(unresolved.slice(0, budget), needed)
+  const selected = await resolve(unresolved.slice(0, budget), needed, Date.now() + WAIT_MS)
   if (cacheable) void resolve(unresolved.slice(budget, budget + 8), 8).catch(() => undefined)
 
   const pool: CatalogSong[] = []

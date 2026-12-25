@@ -1,11 +1,12 @@
-import { createHash } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile, mkdtemp, rm, stat } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { deletePrefix, publicUrl, r2Enabled, uploadDirectory } from './r2.service.js'
 import { extractPoster, extractSubtitles, probe, toHls } from './transcode.service.js'
-import { UPLOAD_DIR, UPLOAD_ROUTE } from './upload.service.js'
+import { hasSpaceFor, UPLOAD_DIR, UPLOAD_ROUTE, uploadNotes } from './upload.service.js'
+import { report } from '../utils/contain.js'
+import { jsonIndex } from '../utils/jsonIndex.js'
 
 /**
  * Getting a film from the uploads folder onto the CDN.
@@ -43,19 +44,8 @@ export type PublishedEntry = {
   publishedAt: number
 }
 
-type PublishedIndex = Record<string, PublishedEntry>
-
-const indexPath = () => path.join(UPLOAD_DIR, INDEX_FILE)
-
-export async function readPublished(): Promise<PublishedIndex> {
-  try {
-    return JSON.parse(await readFile(indexPath(), 'utf8')) as PublishedIndex
-  } catch {
-    /* Missing or unreadable means nothing has been published yet, which is a
-       perfectly ordinary state and not worth an error. */
-    return {}
-  }
-}
+const published = jsonIndex<PublishedEntry>(() => path.join(UPLOAD_DIR, INDEX_FILE))
+export const readPublished = published.read
 
 /** A film packaged onto this machine, not onto the CDN. */
 const isLocal = (entry: Pick<PublishedEntry, 'url'>) => entry.url.startsWith(`${UPLOAD_ROUTE}/hls/`)
@@ -64,12 +54,6 @@ const isLocal = (entry: Pick<PublishedEntry, 'url'>) => entry.url.startsWith(`${
 function localDir(keyPrefix: string) {
   if (!/^hls\/[a-z0-9-]+$/.test(keyPrefix)) return null
   return path.join(UPLOAD_DIR, keyPrefix)
-}
-
-async function record(entry: PublishedEntry) {
-  const index = await readPublished()
-  index[entry.file] = entry
-  await writeFile(indexPath(), JSON.stringify(index, null, 2))
 }
 
 /**
@@ -84,8 +68,7 @@ async function record(entry: PublishedEntry) {
  * nothing to undo.
  */
 export async function unpublish(file: string) {
-  const index = await readPublished()
-  const entry = index[file]
+  const entry = await publishedFor(file)
   if (!entry) return { removed: 0, wasPublished: false }
 
   let removed = 0
@@ -97,8 +80,9 @@ export async function unpublish(file: string) {
     removed = await deletePrefix(entry.keyPrefix)
   }
 
-  delete index[file]
-  await writeFile(indexPath(), JSON.stringify(index, null, 2))
+  await published.change((index) => {
+    delete index[file]
+  })
 
   return { removed, wasPublished: true }
 }
@@ -108,22 +92,29 @@ export async function publishedFor(file: string) {
   return (await readPublished())[file] ?? null
 }
 
-/**
- * Subtitle tracks for something already in the queue.
- *
- * Resolved from the published index by URL rather than stored on the queue
- * row. The row only ever held a ref, and copying the subtitle list onto it
- * would mean two records of the same fact that can disagree — republish a film
- * with different subtitles and every queue entry pointing at it would still be
- * describing the old ones.
- */
-export async function subtitlesForRef(ref: string) {
-  if (!ref.startsWith('http') && !ref.startsWith(`${UPLOAD_ROUTE}/hls/`)) return []
-  const index = await readPublished()
-  for (const entry of Object.values(index)) {
-    if (entry.url === ref) return entry.subtitles ?? []
+/** The file in the uploads folder a ref points at, or null if it points somewhere else. */
+export function uploadBehind(ref: string) {
+  const local = /^\/uploads\/([^/]+)$/.exec(ref)
+  if (!local) return null
+  try {
+    return decodeURIComponent(local[1]!)
+  } catch {
+    return null
   }
-  return []
+}
+
+/**
+ * The packaged version of something in the queue, once there is one.
+ *
+ * Asked at the moment of playing rather than stored on the queue row. An item
+ * queued straight after uploading, which is nearly always, then plays from the
+ * CDN as soon as publishing has finished instead of over this machine's home
+ * upload line; and there is only one record of its subtitles to be right.
+ */
+export async function publishedBehind(ref: string) {
+  const file = uploadBehind(ref)
+  if (file !== null) return publishedFor(file)
+  return Object.values(await readPublished()).find((entry) => entry.url === ref) ?? null
 }
 
 /**
@@ -137,45 +128,11 @@ const inFlight = new Set<string>()
 
 export const isPublishing = (file: string) => inFlight.has(file)
 
-/**
- * Publish without making the caller wait.
- *
- * Repackaging a feature-length film takes minutes and uploading it takes
- * longer, which is far past what an HTTP request can hold open. The upload
- * endpoint therefore answers as soon as the bytes are on disk — the file is
- * already playable directly at that point — and this quietly upgrades it to
- * the CDN version afterwards.
- *
- * Failures are logged rather than thrown. There is no one left to tell, and
- * the local file still plays; losing the faster path is a degradation, not an
- * outage.
- */
 /** Told when a film's CDN version is ready, so anything already playing it can switch over. */
 const listeners = new Set<(file: string, entry: PublishedEntry) => void>()
 export function onPublished(listener: (file: string, entry: PublishedEntry) => void) {
   listeners.add(listener)
   return () => listeners.delete(listener)
-}
-
-/**
- * The best place to play a queued upload from: its CDN version once one
- * exists, the file on this machine until then.
- *
- * Asked at the moment of playing rather than stored in the queue, so an item
- * queued straight after uploading — which is nearly always — is played from
- * the CDN once publishing has finished, instead of over this machine's home
- * upload line for the whole film.
- */
-export async function playableRef(ref: string) {
-  const local = /^\/uploads\/([^/]+)$/.exec(ref)
-  if (!local) return ref
-  let file: string
-  try {
-    file = decodeURIComponent(local[1]!)
-  } catch {
-    return ref
-  }
-  return (await publishedFor(file))?.url ?? ref
 }
 
 /** Told when publishing a film gave up, so a room waiting on it can fall back to the raw file. */
@@ -195,26 +152,91 @@ export function onPublishFailed(listener: (file: string) => void) {
  */
 export const shouldWaitFor = (file: string) => inFlight.has(file)
 
+/* One film at a time. Each takes every core it is given, and two at once would
+   finish later than the same two in turn while slowing down everything else. */
+let lane: Promise<void> = Promise.resolve()
+
+/**
+ * How often packaging a film may be cut short before it is left alone.
+ *
+ * A restart is an ordinary way for that to happen, and it is started again.
+ * A film that keeps going down with the server may be what is taking it down.
+ */
+const MAX_STARTS = 3
+
+/**
+ * Publish without making the caller wait.
+ *
+ * Repackaging a feature-length film takes minutes and uploading it takes
+ * longer, which is far past what an HTTP request can hold open. The upload
+ * endpoint therefore answers as soon as the bytes are on disk — the file is
+ * already playable directly at that point — and this quietly upgrades it to
+ * the CDN version afterwards.
+ *
+ * Failures are logged rather than thrown. There is no one left to tell, and
+ * the local file still plays; losing the faster path is a degradation, not an
+ * outage.
+ */
 export function publishInBackground(file: string) {
   if (inFlight.has(file)) return
   inFlight.add(file)
+  lane = lane.then(() => publishNext(file)).catch((cause: unknown) => report(`packaging ${file} ended badly`, cause))
+}
 
-  /* Without a bucket the film is still repackaged — onto this machine. A raw
-     MP4 is one fixed bitrate: a viewer whose line can't carry it just stalls.
-     The ladder lets the player step down to what their connection can hold. */
-  void (r2Enabled() ? publish(file) : publishLocal(file))
-    .then((entry) => {
-      console.log(`  published ${file} -> ${entry.url}`)
-      for (const listener of listeners) listener(file, entry)
-    })
-    .catch((cause: unknown) => {
-      console.error(
-        `  could not publish ${file}: ${cause instanceof Error ? cause.message : String(cause)}`,
-      )
-      inFlight.delete(file)
-      for (const listener of failureListeners) listener(file)
-    })
-    .finally(() => inFlight.delete(file))
+async function publishNext(file: string) {
+  let entry: PublishedEntry | null = null
+  try {
+    await noteStarts(file, (starts) => starts + 1)
+    entry = await publish(file)
+    console.log(`  published ${file} -> ${entry.url}`)
+  } catch (cause) {
+    console.error(`  could not publish ${file}: ${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+  inFlight.delete(file)
+  await noteStarts(file, () => undefined)
+  if (entry) for (const listener of listeners) listener(file, entry)
+  else for (const listener of failureListeners) listener(file)
+}
+
+const noteStarts = (file: string, next: (starts: number) => number | undefined) =>
+  uploadNotes.change((notes) => {
+    const note = notes[file]
+    if (note) notes[file] = { ...note, packaging: next(note.packaging ?? 0) }
+  })
+
+/** Whether the process that made this working folder is another one, and still running. */
+function stillWorking(folder: string) {
+  const pid = Number(/\.(\d+)-[0-9a-f]+\.partial$/.exec(folder)?.[1])
+  if (!pid || pid === process.pid) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Carry on with what the last run did not finish.
+ *
+ * A restart in the middle of packaging used to leave gigabytes of unfinished
+ * segments behind, and the film playing as the raw file from then on.
+ */
+export async function resumePackaging() {
+  const folder = path.join(UPLOAD_DIR, 'hls')
+  for (const name of await readdir(folder).catch(() => [])) {
+    /* `npm run publish` packages films too, and may be busy with one right now. */
+    if (name.endsWith('.partial') && !stillWorking(name)) await rm(path.join(folder, name), { recursive: true, force: true }).catch(() => undefined)
+  }
+
+  for (const [file, { packaging }] of Object.entries(await uploadNotes.read())) {
+    if (packaging === undefined) continue
+    if (packaging < MAX_STARTS) publishInBackground(file)
+    else {
+      console.warn(`  not packaging ${file} again: it was cut short ${packaging} times`)
+      await noteStarts(file, () => undefined)
+    }
+  }
 }
 
 /**
@@ -244,135 +266,97 @@ export type PublishProgress = {
 }
 
 /**
- * Publish one file from the uploads folder.
+ * Package one film from the uploads folder, and put it where it is watched from.
  *
- * The HLS output goes to a scratch directory rather than next to the source:
- * it is a derived artefact, it is thousands of files, and leaving it in the
- * uploads folder would put all of it in the library listing.
+ * With a bucket that is the CDN. Without one it is this machine: the original
+ * file is one fixed bitrate, so on a home upload line behind a tunnel, anyone
+ * whose connection cannot sustain it buffers — and buffering is what a room
+ * feels as "it keeps stopping". With the ladder the player measures its own
+ * line and drops to a lighter copy instead of stopping, which is the fix for
+ * the cause rather than a longer buffer for the symptom.
+ *
+ * Packaged under the uploads folder either way, in a directory the library
+ * listing skips. That is the drive with room for films on it; the system's
+ * temporary folder may be on a small one, or in memory.
  */
 export async function publish(
   file: string,
   onProgress?: (progress: PublishProgress) => void,
 ): Promise<PublishedEntry> {
-  if (!r2Enabled()) {
-    throw new Error('R2 is not configured — set R2_* in backend/.env to publish')
-  }
-
   const source = path.join(UPLOAD_DIR, file)
   const info = await stat(source).catch(() => null)
   if (!info?.isFile()) throw new Error(`No such file in the uploads folder: ${file}`)
 
   onProgress?.({ stage: 'probing', fraction: null })
   const probed = await probe(source)
+  const keyPrefix = keyPrefixFor(file, info.size)
+  const dir = localDir(keyPrefix)
+  if (!dir) throw new Error('Could not make a safe folder name for this film')
+  /* The original again, and about as much again for the lighter copies. */
+  if (!(await hasSpaceFor(info.size * 2))) throw new Error('There is not enough disk space to package it')
 
-  const work = await mkdtemp(path.join(tmpdir(), 'syncroom-hls-'))
+  /* Packaged beside its final home, then moved into place: a viewer must never
+     be handed a playlist whose segments are still being written. */
+  const work = `${dir}.${process.pid}-${randomUUID().slice(0, 8)}.partial`
+  await mkdir(work, { recursive: true })
   try {
     onProgress?.({ stage: 'packaging', fraction: 0 })
     await toHls(source, work, (fraction) => onProgress?.({ stage: 'packaging', fraction }))
 
     /* After the ladder, so a subtitle failure can't waste the expensive step —
-       and into the same directory, so one upload carries both. */
-    const written = await extractSubtitles(source, work, probed.subtitles)
-
-    /* Same reasoning, same directory: a poster is worth having but not worth
-       failing the publish over. */
-    const posterFile = 'poster.jpg'
-    const hasPoster = await extractPoster(source, path.join(work, posterFile), probed.durationSeconds)
+       and into the same directory, so one upload carries both. A poster is
+       worth having on the same terms. */
+    const subtitles = await extractSubtitles(source, work, probed.subtitles)
+    const poster = 'poster.jpg'
+    const hasPoster = await extractPoster(source, path.join(work, poster), probed.durationSeconds)
       .then(() => true)
       .catch(() => false)
 
-    const keyPrefix = keyPrefixFor(file, info.size)
-    onProgress?.({ stage: 'uploading', fraction: 0 })
-    const segmentCount = await uploadDirectory(work, keyPrefix, (done, total) =>
-      onProgress?.({ stage: 'uploading', fraction: total > 0 ? done / total : null }),
-    )
+    const segmentCount = r2Enabled() ? await toBucket(work, keyPrefix, onProgress) : null
+    if (segmentCount === null) {
+      await rm(dir, { recursive: true, force: true })
+      await rename(work, dir)
+    }
 
+    const at = (name: string) =>
+      segmentCount === null ? `${UPLOAD_ROUTE}/${keyPrefix}/${name}` : publicUrl(`${keyPrefix}/${name}`)
     const entry: PublishedEntry = {
       file,
       keyPrefix,
-      url: publicUrl(`${keyPrefix}/master.m3u8`),
+      url: at('master.m3u8'),
       durationSeconds: Math.round(probed.durationSeconds),
       width: probed.width,
       height: probed.height,
       audio: probed.audio.map((track) => ({ language: track.language, label: track.label })),
-      subtitles: written.map((track) => ({
-        language: track.language,
-        label: track.label,
-        url: publicUrl(`${keyPrefix}/${track.file}`),
-      })),
-      thumbnail: hasPoster ? publicUrl(`${keyPrefix}/${posterFile}`) : null,
-      segmentCount,
+      subtitles: subtitles.map((track) => ({ language: track.language, label: track.label, url: at(track.file) })),
+      thumbnail: hasPoster ? at(poster) : null,
+      segmentCount: segmentCount ?? 0,
       publishedAt: Date.now(),
     }
 
-    await record(entry)
+    await published.change((index) => {
+      index[file] = entry
+    })
     onProgress?.({ stage: 'done', fraction: 1 })
     return entry
   } finally {
-    /* Thousands of segments and a full copy of the film's bytes. Leaving this
-       behind fills the disk after a handful of publishes. */
+    /* Already moved, when it was kept. Otherwise it is a full copy of the
+       film's bytes, and a handful of those fills the disk. */
     await rm(work, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
-
-/**
- * Package a film into an HLS ladder served from this machine.
- *
- * What a room gets when there is no CDN. The original file is one fixed
- * bitrate, so on a home upload line behind a tunnel, anyone whose connection
- * cannot sustain it buffers — and buffering is what a room feels as "it keeps
- * stopping". With the ladder the player measures its own line and drops to a
- * lighter copy instead of stopping, which is the fix for the cause rather
- * than a longer buffer for the symptom.
- *
- * Written under the uploads folder in its own directory, which the library
- * listing skips (it only lists files), and served by the same static route.
- */
-export async function publishLocal(file: string): Promise<PublishedEntry> {
-  const source = path.join(UPLOAD_DIR, file)
-  const info = await stat(source).catch(() => null)
-  if (!info?.isFile()) throw new Error(`No such file in the uploads folder: ${file}`)
-
-  const probed = await probe(source)
-  const keyPrefix = keyPrefixFor(file, info.size)
-  const dir = localDir(keyPrefix)
-  if (!dir) throw new Error('Could not make a safe folder name for this film')
-
-  /* Packaged beside its final home, then moved into place: a viewer must never
-     be handed a playlist whose segments are still being written. */
-  const work = `${dir}.partial`
-  await rm(work, { recursive: true, force: true })
-  await mkdir(work, { recursive: true })
+/** How many files went up — or null if the bucket would not have them, and they should be served from here. */
+async function toBucket(work: string, keyPrefix: string, onProgress?: (progress: PublishProgress) => void) {
+  onProgress?.({ stage: 'uploading', fraction: 0 })
   try {
-    await toHls(source, work)
-    const written = await extractSubtitles(source, work, probed.subtitles)
-    const posterFile = 'poster.jpg'
-    const hasPoster = await extractPoster(source, path.join(work, posterFile), probed.durationSeconds)
-      .then(() => true)
-      .catch(() => false)
-
-    await rm(dir, { recursive: true, force: true })
-    await rename(work, dir)
-
-    const base = `${UPLOAD_ROUTE}/${keyPrefix}`
-    const entry: PublishedEntry = {
-      file,
-      keyPrefix,
-      url: `${base}/master.m3u8`,
-      durationSeconds: Math.round(probed.durationSeconds),
-      width: probed.width,
-      height: probed.height,
-      audio: probed.audio.map((track) => ({ language: track.language, label: track.label })),
-      subtitles: written.map((track) => ({ language: track.language, label: track.label, url: `${base}/${track.file}` })),
-      thumbnail: hasPoster ? `${base}/${posterFile}` : null,
-      segmentCount: 0,
-      publishedAt: Date.now(),
-    }
-    await record(entry)
-    return entry
+    return await uploadDirectory(work, keyPrefix, (done, total) =>
+      onProgress?.({ stage: 'uploading', fraction: total > 0 ? done / total : null }),
+    )
   } catch (cause) {
-    await rm(work, { recursive: true, force: true }).catch(() => undefined)
-    throw cause
+    report('the bucket refused a film, so it will be served from this machine', cause)
+    /* What did get there has nothing pointing at it. */
+    await deletePrefix(keyPrefix).catch(() => undefined)
+    return null
   }
 }

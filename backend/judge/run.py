@@ -15,6 +15,7 @@ report honestly.
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 OUTPUT_LIMIT = 64 * 1024
+# What a program may print before it is stopped, in the 512-byte blocks `ulimit` counts in: 4 MB.
+PRINT_BLOCKS = 8192
 PARALLEL = 2
 
 
@@ -71,21 +74,43 @@ def prepare(language, code, work):
 
 
 def run_case(run_cmd, work, stdin, limit):
+    """
+    One case, printing into a file the system will not let grow past a limit.
+
+    Collected in memory instead, a loop that prints forever fills the whole
+    container before its time is up, and takes the other cases down with it.
+    """
     started = time.monotonic()
-    try:
-        done = subprocess.run(run_cmd, cwd=work, input=stdin.encode(), capture_output=True, timeout=limit)
-    except subprocess.TimeoutExpired:
-        return {"stdout": "", "stderr": "", "error": f"Took longer than {limit:g} seconds.", "ms": int(limit * 1000)}
-    ms = int((time.monotonic() - started) * 1000)
+    with tempfile.TemporaryFile(dir=work) as given, tempfile.TemporaryFile(dir=work) as out, tempfile.TemporaryFile(dir=work) as err:
+        given.write(stdin.encode())
+        given.seek(0)
+        limited = ["sh", "-c", f'ulimit -f {PRINT_BLOCKS}; exec "$@"', "sh", *run_cmd]
+        process = subprocess.Popen(limited, cwd=work, stdin=given, stdout=out, stderr=err, start_new_session=True)
+        try:
+            code = process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            code = None
+        try:
+            os.killpg(process.pid, signal.SIGKILL)  # and anything it started and left behind
+        except (ProcessLookupError, PermissionError):
+            pass
+        process.wait()
+        ms = int((time.monotonic() - started) * 1000)
+        flooded = max(os.fstat(out.fileno()).st_size, os.fstat(err.fileno()).st_size) >= PRINT_BLOCKS * 512
+        out.seek(0)
+        err.seek(0)
+        stdout, stderr = clip(out.read(OUTPUT_LIMIT * 4)), clip(err.read(OUTPUT_LIMIT * 4))
+
     error = None
-    if done.returncode != 0:
-        stderr = clip(done.stderr).strip()
-        if done.returncode < 0:
-            signal = -done.returncode
-            error = stderr or ("Ran out of memory." if signal == 9 else f"Stopped by signal {signal}.")
-        else:
-            error = stderr or f"Exited with code {done.returncode}."
-    return {"stdout": clip(done.stdout), "stderr": clip(done.stderr), "error": error, "ms": ms}
+    if flooded:
+        error = "It printed far too much. Is there a loop that never ends?"
+    elif code is None:
+        return {"stdout": "", "stderr": "", "error": f"Took longer than {limit:g} seconds.", "ms": int(limit * 1000)}
+    elif code < 0:
+        error = stderr.strip() or ("Ran out of memory." if code == -9 else f"Stopped by signal {-code}.")
+    elif code > 0:
+        error = stderr.strip() or f"Exited with code {code}."
+    return {"stdout": stdout, "stderr": stderr, "error": error, "ms": ms}
 
 
 def main():

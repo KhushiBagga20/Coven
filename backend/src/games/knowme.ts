@@ -1,5 +1,5 @@
 import { QUESTIONS, type Question } from './knowme.questions.js'
-import { byFreshness, type Ctx, type GameDef, type Player } from './engine.js'
+import { byFreshness, chosen, type Ctx, type GameDef, type Player, turnsForNewcomer } from './engine.js'
 
 /**
  * How well do you know me.
@@ -22,6 +22,8 @@ export type KnowMe = {
   reads: Record<string, Record<string, [number, number]>>
   turn: number
   turns: number
+  /** Turns people still had coming when they left, for if they come back. */
+  owed?: Record<string, number>
   subject: number
   phase: 'answer' | 'reveal' | 'over'
   question: Question
@@ -144,7 +146,7 @@ export const knowMe: GameDef<KnowMe, Options> = {
     if (action !== 'answer') return { error: 'Unknown move' }
     if (state.phase !== 'answer') return { error: 'Wait for the next question' }
     if (me < 0) return { error: 'Join the game to play' }
-    const pick = Number(payload.option)
+    const pick = chosen(payload.option)
     if (!Number.isInteger(pick) || pick < 0 || pick > 3) return { error: 'Pick one of the four' }
 
     /* Answers can be changed until the reveal — changing your mind is half the game. */
@@ -157,7 +159,7 @@ export const knowMe: GameDef<KnowMe, Options> = {
   },
 
   view(state, viewer) {
-    const { deck: _deck, asked: _asked, guesses, truth, ...rest } = state
+    const { owed: _owed, deck: _deck, asked: _asked, guesses, truth, ...rest } = state
     const revealed = state.phase !== 'answer'
     return {
       ...rest,
@@ -172,8 +174,13 @@ export const knowMe: GameDef<KnowMe, Options> = {
   },
 
   join(state, player) {
-    if (state.players.some((p) => p.id === player.id) || state.players.length >= 10) return null
-    return { ...state, players: [...state.players, player], scores: { ...state.scores, [player.id]: 0 } }
+    if (state.phase === 'over' || state.players.some((p) => p.id === player.id) || state.players.length >= 10) return null
+    return {
+      ...state,
+      players: [...state.players, player],
+      scores: { ...state.scores, [player.id]: state.scores[player.id] ?? 0 },
+      turns: state.turns + turnsForNewcomer(state.subject, state.players.length, state.turns - state.turn - 1, state.owed?.[player.id]),
+    }
   },
 
   /*
@@ -191,6 +198,7 @@ export const knowMe: GameDef<KnowMe, Options> = {
     state.players.splice(gone, 1)
     delete state.guesses[playerId]
     state.turns = Math.max(state.turn + 1, state.turns - theirsLeft)
+    state.owed = { ...state.owed, [playerId]: theirsLeft }
     if (state.players.length < 2) {
       ctx.clearSchedule()
       state.phase = 'over'

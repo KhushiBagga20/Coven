@@ -93,6 +93,13 @@ roomRoutes.get('/:id/music/liked', asyncHandler(musicController.liked))
  */
 roomRoutes.get('/:id/study', asyncHandler(studyController.capabilities))
 
+/* Everything a model writes is paid for, out of one allowance the whole server
+   shares. Well past what anyone studying asks for; not past what a script would. */
+const writeLimit = rateLimit({ max: 40, windowMs: 10 * 60 * 1000, key: byUser, message: 'That is a lot of writing at once. Try again in a few minutes.' })
+const askLimit = rateLimit({ max: 80, windowMs: 10 * 60 * 1000, key: byUser, message: 'That is a lot of questions at once. Try again in a few minutes.' })
+const runLimit = rateLimit({ max: 120, windowMs: 5 * 60 * 1000, key: byUser, message: 'That is a lot of runs at once. Try again in a minute.' })
+const shelfLimit = rateLimit({ max: 80, windowMs: 10 * 60 * 1000, key: byUser, message: 'That is a lot of documents at once. Try again in a few minutes.' })
+
 roomRoutes.get('/:id/study/subjects', asyncHandler(studyController.subjects))
 roomRoutes.post('/:id/study/subjects', asyncHandler(studyController.createSubject))
 roomRoutes.delete('/:id/study/subjects/:subjectId', asyncHandler(studyController.deleteSubject))
@@ -100,54 +107,60 @@ roomRoutes.delete('/:id/study/subjects/:subjectId', asyncHandler(studyController
 roomRoutes.get('/:id/study/resources', asyncHandler(studyController.listResources))
 roomRoutes.post(
   '/:id/study/resources',
+  shelfLimit,
   memberFirst,
   receiveDocument,
   asyncHandler(studyController.uploadResource),
 )
 roomRoutes.post(
   '/:id/study/resources/:resourceId/retry',
+  shelfLimit,
   asyncHandler(studyController.retryResource),
 )
 roomRoutes.delete('/:id/study/resources/:resourceId', asyncHandler(studyController.deleteResource))
 
 roomRoutes.get('/:id/study/syllabus', asyncHandler(studyController.getSyllabus))
-roomRoutes.post('/:id/study/syllabus', asyncHandler(studyController.readSyllabus))
+roomRoutes.post('/:id/study/syllabus', writeLimit, asyncHandler(studyController.readSyllabus))
 roomRoutes.get('/:id/study/next', asyncHandler(studyController.nextUp))
 
 roomRoutes.get('/:id/study/mcq', asyncHandler(studyController.listMcq))
-roomRoutes.post('/:id/study/mcq', asyncHandler(studyController.createMcq))
+roomRoutes.post('/:id/study/mcq', writeLimit, asyncHandler(studyController.createMcq))
 roomRoutes.get('/:id/study/mcq/:setId', asyncHandler(studyController.getMcq))
 roomRoutes.post('/:id/study/mcq/:setId/answers', asyncHandler(studyController.answerMcq))
 roomRoutes.delete('/:id/study/mcq/:setId', asyncHandler(studyController.deleteMcq))
 
 roomRoutes.get('/:id/study/notes', asyncHandler(studyController.listNotes))
-roomRoutes.post('/:id/study/notes', asyncHandler(studyController.createNote))
+roomRoutes.post('/:id/study/notes', writeLimit, asyncHandler(studyController.createNote))
 roomRoutes.get('/:id/study/notes/:noteId', asyncHandler(studyController.getNote))
 roomRoutes.delete('/:id/study/notes/:noteId', asyncHandler(studyController.deleteNote))
 
 roomRoutes.get('/:id/study/coding', asyncHandler(studyController.listProblems))
-roomRoutes.post('/:id/study/coding', asyncHandler(studyController.createProblem))
+roomRoutes.post('/:id/study/coding', writeLimit, asyncHandler(studyController.createProblem))
 roomRoutes.get('/:id/study/coding/:problemId', asyncHandler(studyController.getProblem))
 roomRoutes.get('/:id/study/coding/:problemId/inputs', asyncHandler(studyController.problemInputs))
 roomRoutes.post(
   '/:id/study/coding/:problemId/submissions',
+  runLimit,
   asyncHandler(studyController.submitProblem),
 )
 roomRoutes.post(
   '/:id/study/coding/:problemId/review',
+  writeLimit,
   asyncHandler(studyController.reviewSubmission),
 )
 roomRoutes.post(
   '/:id/study/coding/:problemId/recheck',
+  writeLimit,
   asyncHandler(studyController.recheckProblem),
 )
 roomRoutes.delete('/:id/study/coding/:problemId', asyncHandler(studyController.deleteProblem))
 
 roomRoutes.get('/:id/study/explainers', asyncHandler(studyController.listExplainers))
-roomRoutes.post('/:id/study/explainers', asyncHandler(studyController.createExplainer))
+roomRoutes.post('/:id/study/explainers', writeLimit, asyncHandler(studyController.createExplainer))
 roomRoutes.get('/:id/study/explainers/:explainerId', asyncHandler(studyController.getExplainer))
 roomRoutes.post(
   '/:id/study/explainers/:explainerId/retry',
+  writeLimit,
   asyncHandler(studyController.retryExplainer),
 )
 roomRoutes.delete(
@@ -158,8 +171,8 @@ roomRoutes.delete(
 roomRoutes.get('/:id/study/progress', asyncHandler(studyController.progress))
 
 roomRoutes.get('/:id/study/assistant', asyncHandler(studyController.assistantHistory))
-roomRoutes.post('/:id/study/assistant', asyncHandler(studyController.assistantAsk))
-roomRoutes.post('/:id/study/assistant/stream', asyncHandler(studyController.assistantStream))
+roomRoutes.post('/:id/study/assistant', askLimit, asyncHandler(studyController.assistantAsk))
+roomRoutes.post('/:id/study/assistant/stream', askLimit, asyncHandler(studyController.assistantStream))
 roomRoutes.delete('/:id/study/assistant', asyncHandler(studyController.assistantClear))
 roomRoutes.post('/:id/music/liked', asyncHandler(musicController.toggleLiked))
 roomRoutes.get('/:id/music/suggestions', asyncHandler(musicController.suggestions))

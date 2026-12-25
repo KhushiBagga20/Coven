@@ -9,8 +9,10 @@
  * nothing leaks into the developer's dev.db.
  */
 
-import { spawn, execFileSync, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { spawn, execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,17 +29,32 @@ export type Harness = {
   base: string
   /** The throwaway database this server is using, for tests that check what was written. */
   dbUrl: string
+  /** Everything the server has complained about so far. */
+  log: () => string
+  /** Stopped and started again on the same database and files, as an update does. */
+  restart: (extra?: Record<string, string>) => Promise<void>
   stop: () => Promise<void>
 }
 
-export async function startServer(): Promise<Harness> {
+/** A port nothing is using. Picked by the system: at random, two files running together sometimes chose the same. */
+async function freePort() {
+  const probe = createServer().listen(0)
+  await once(probe, 'listening')
+  const { port } = probe.address() as { port: number }
+  probe.close()
+  await once(probe, 'close')
+  return port
+}
+
+export async function startServer(extra: Record<string, string> = {}): Promise<Harness> {
   const dir = mkdtempSync(join(tmpdir(), 'huddle-test-'))
   // Prisma's schema engine can fail to create a missing SQLite file on newer
   // macOS/Node combinations. An empty, uniquely named test file is sufficient.
   writeFileSync(join(dir, 'test.db'), '')
-  const port = 4300 + Math.floor(Math.random() * 600)
+  const port = await freePort()
   const env = {
     ...process.env,
+    JWT_SECRET: 'only-for-tests',
     PORT: String(port),
     DATABASE_URL: `file:${join(dir, 'test.db')}`,
     /* Uploads go with the throwaway database, never into the real folder. */
@@ -53,7 +70,12 @@ export async function startServer(): Promise<Harness> {
     AZURE_EMBEDDING_API_KEY: '',
     GEMINI_API_KEY: '',
     GOOGLE_MAPS_SERVER_KEY: '',
+    YOUTUBE_API_KEY: '',
+    STREAMING_AVAILABILITY_API_KEY: '',
+    METERED_API_KEY: '',
+    R2_BUCKET: '',
     NODE_ENV: 'test',
+    ...extra,
   }
 
   execFileSync('npx', ['--no-install', 'prisma', 'db', 'push', '--skip-generate'], {
@@ -62,29 +84,46 @@ export async function startServer(): Promise<Harness> {
     stdio: 'ignore',
   })
 
-  const child: ChildProcess = spawn('npx', ['--no-install', 'tsx', 'src/server.ts'], {
-    cwd: SERVER,
-    env,
-    stdio: ['ignore', 'ignore', 'pipe'],
-  })
-  let stderr = ''
-  child.stderr?.on('data', (chunk) => (stderr += String(chunk)))
-
   const base = `http://127.0.0.1:${port}`
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(`${base}/api/health`)).ok) break
-    } catch {}
-    if (child.exitCode !== null) throw new Error(`server exited:\n${stderr}`)
-    await new Promise((r) => setTimeout(r, 150))
+  let stderr = ''
+
+  const boot = async (settings: Record<string, string | undefined>) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
+      cwd: SERVER,
+      env: settings,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    child.stderr.on('data', (chunk) => (stderr += String(chunk)))
+    for (let i = 0; i < 120; i++) {
+      try {
+        if ((await fetch(`${base}/api/health`)).ok) break
+      } catch {}
+      if (child.exitCode !== null) throw new Error(`server exited:\n${stderr}`)
+      await sleep(150)
+    }
+    return child
+  }
+  let child = await boot(env)
+
+  const halt = async () => {
+    if (child.exitCode !== null) return
+    const gone = once(child, 'exit')
+    child.kill('SIGTERM')
+    await gone
   }
 
   return {
     base,
     dbUrl: env.DATABASE_URL,
+    log: () => stderr,
+    restart: async (more = {}) => {
+      await halt()
+      Object.assign(env, more)
+      child = await boot(env)
+    },
     stop: async () => {
-      child.kill('SIGTERM')
-      await new Promise((r) => setTimeout(r, 100))
+      await halt()
+      rmSync(dir, { recursive: true, force: true })
     },
   }
 }

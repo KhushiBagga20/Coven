@@ -190,15 +190,17 @@ export const wordle: GameDef<Wordle, Options> = {
       ...rest,
       word: open ? word : null,
       boards: Object.fromEntries(
-        Object.entries(boards).map(([id, board]) => [
-          id,
-          {
-            /* Your own letters, always; everyone's once the word is out. Otherwise only colours. */
-            guesses: open || id === viewer ? board.guesses : null,
-            marks: board.marks,
-            solved: board.solvedAt !== null,
-          },
-        ]),
+        Object.entries(boards)
+          .filter(([id]) => state.players.some((p) => p.id === id))
+          .map(([id, board]) => [
+            id,
+            {
+              /* Your own letters, always; everyone's once the word is out. Otherwise only colours. */
+              guesses: open || id === viewer ? board.guesses : null,
+              marks: board.marks,
+              solved: board.solvedAt !== null,
+            },
+          ]),
       ),
     }
   },
@@ -208,17 +210,16 @@ export const wordle: GameDef<Wordle, Options> = {
     return {
       ...state,
       players: [...state.players, player],
-      scores: { ...state.scores, [player.id]: 0 },
-      boards: { ...state.boards, [player.id]: emptyBoard() },
+      scores: { ...state.scores, [player.id]: state.scores[player.id] ?? 0 },
+      boards: { ...state.boards, [player.id]: state.boards[player.id] ?? emptyBoard() },
     }
   },
 
-  /* Their board goes with them; if everyone left was only waiting on them, the word comes out now. */
+  /* Their board is kept for if they come back; if everyone left was only waiting on them, the word comes out now. */
   leave(prev, playerId, ctx) {
     if (!prev.players.some((p) => p.id === playerId) || prev.phase === 'over') return null
     const state: Wordle = structuredClone(prev)
     state.players = state.players.filter((p) => p.id !== playerId)
-    delete state.boards[playerId]
     if (state.players.length === 0) {
       ctx.clearSchedule()
       state.phase = 'over'

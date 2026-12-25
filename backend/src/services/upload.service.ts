@@ -1,10 +1,13 @@
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
-import { rename, rm } from 'node:fs/promises'
+import { existsSync, mkdirSync } from 'node:fs'
+import { open, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
 import path from 'node:path'
 import type { NextFunction, Request, Response } from 'express'
 import multer from 'multer'
 
+import { report } from '../utils/contain.js'
 import { HttpError } from '../utils/HttpError.js'
+import { jsonIndex } from '../utils/jsonIndex.js'
+import { tidy } from '../utils/text.js'
 
 /**
  * Uploaded video, stored on disk.
@@ -34,6 +37,38 @@ export const UPLOAD_DIR = process.env.UPLOAD_DIR
 export const UPLOAD_ROUTE = '/uploads'
 
 if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true })
+
+/**
+ * What is known about an upload that its file cannot say.
+ *
+ * Files are stored under made-up names, so without this the library could only
+ * offer `my2kun3c-btpjvu8b` for somebody's wedding. A file dropped in by hand
+ * has no entry here and is simply called what it is called.
+ */
+export type UploadNote = {
+  title: string
+  kind: 'video' | 'audio'
+  /** Who added it, and in which room: the people it belongs to. */
+  by: string
+  roomId: string
+  /** For a film still waiting to be packaged: how many times that has been started. */
+  packaging?: number
+}
+
+export const uploadNotes = jsonIndex<UploadNote>(() => path.join(UPLOAD_DIR, '.uploads.json'))
+
+/** Always left free, so that a film can never fill the disk the server itself needs. */
+const KEEP_FREE_BYTES = 500 * 1024 * 1024
+
+export async function hasSpaceFor(bytes: number) {
+  try {
+    const disk = await statfs(UPLOAD_DIR)
+    return disk.bavail * disk.bsize - bytes > KEEP_FREE_BYTES
+  } catch {
+    /* Not being able to ask is no reason to refuse. */
+    return true
+  }
+}
 
 /** What a browser can actually play back in a `<video>` element. */
 const PLAYABLE = new Set([
@@ -223,9 +258,18 @@ function storageFor(kind: 'video' | 'audio' | 'doc') {
   })
 }
 
+/* File names arrive as UTF-8. Read as anything else, a title in Hindi or with
+   an accent in it comes out as a row of symbols. */
+const NAMES = { defParamCharset: 'utf8' } as const
+
+/* The file goes to disk as it arrives, but anything typed alongside it is held
+   in memory, and by default there may be any amount of that. */
+const limitsFor = (fileSize: number) => ({ fileSize, files: 1, fields: 5, parts: 8, fieldSize: 10_000 })
+
 const videoUpload = multer({
+  ...NAMES,
   storage: storageFor('video'),
-  limits: { fileSize: MAX_BYTES, files: 1 },
+  limits: limitsFor(MAX_BYTES),
   fileFilter: (_req, file, done) => {
     if (PLAYABLE.has(file.mimetype)) return done(null, true)
     done(
@@ -241,8 +285,9 @@ const videoUpload = multer({
 const MAX_AUDIO_BYTES = 200 * 1024 * 1024
 
 const audioUpload = multer({
+  ...NAMES,
   storage: storageFor('audio'),
-  limits: { fileSize: MAX_AUDIO_BYTES, files: 1 },
+  limits: limitsFor(MAX_AUDIO_BYTES),
   fileFilter: (_req, file, done) => {
     if (PLAYABLE_AUDIO.has(file.mimetype)) return done(null, true)
     done(
@@ -254,7 +299,7 @@ const audioUpload = multer({
 })
 
 /**
- * Accept one video, and clean up after it if it never fully arrives.
+ * Accept one upload, and clean up after it if it never fully arrives.
  *
  * A cancelled upload — closed tab, dropped wifi, someone changing their mind
  * on a 2GB file — leaves multer holding a stream it will never finish. Nothing
@@ -266,16 +311,29 @@ const audioUpload = multer({
  * that made it to a reply — success, rejected type, too large — has either
  * been promoted by `finishUpload` or already cleaned up by multer.
  */
-export function receiveVideo(req: Request, res: Response, next: NextFunction) {
-  discardPartialOnAbort(req, res)
-  videoUpload.single('video')(req, res, next)
+function receive(upload: multer.Multer, field: string, maxBytes: number) {
+  const read = upload.single(field)
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!(await hasSpaceFor(Number(req.headers['content-length']) || 0))) {
+      return next(new HttpError(507, 'The server has no room for that. Delete a film nobody needs, then try again.'))
+    }
+    discardPartialOnAbort(req, res)
+    read(req, res, (cause: unknown) => {
+      if (cause instanceof multer.MulterError && cause.code === 'LIMIT_FILE_SIZE') {
+        return next(new HttpError(413, `That file is too big. The limit is ${sizeLabel(maxBytes)}.`))
+      }
+      next(cause)
+    })
+  }
 }
 
-/** The same contract for audio — see `receiveVideo`. */
-export function receiveAudio(req: Request, res: Response, next: NextFunction) {
-  discardPartialOnAbort(req, res)
-  audioUpload.single('audio')(req, res, next)
+const sizeLabel = (bytes: number) => {
+  const mb = Math.round(bytes / (1024 * 1024))
+  return mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`
 }
+
+export const receiveVideo = receive(videoUpload, 'video', MAX_BYTES)
+export const receiveAudio = receive(audioUpload, 'audio', MAX_AUDIO_BYTES)
 
 /*
  * A syllabus is not a film, and neither is a textbook.
@@ -287,8 +345,9 @@ export function receiveAudio(req: Request, res: Response, next: NextFunction) {
 const MAX_DOC_BYTES = 40 * 1024 * 1024
 
 const docUpload = multer({
+  ...NAMES,
   storage: storageFor('doc'),
-  limits: { fileSize: MAX_DOC_BYTES, files: 1 },
+  limits: limitsFor(MAX_DOC_BYTES),
   fileFilter: (_req, file, done) => {
     if (isStudyDoc(file)) return done(null, true)
 
@@ -303,11 +362,7 @@ const docUpload = multer({
   },
 })
 
-/** The same contract again, for something to study from — see `receiveVideo`. */
-export function receiveDocument(req: Request, res: Response, next: NextFunction) {
-  discardPartialOnAbort(req, res)
-  docUpload.single('document')(req, res, next)
-}
+export const receiveDocument = receive(docUpload, 'document', MAX_DOC_BYTES)
 
 function discardPartialOnAbort(req: Request, res: Response) {
   res.on('close', () => {
@@ -325,12 +380,24 @@ function discardPartialOnAbort(req: Request, res: Response) {
  * Until this runs the file is hidden and unservable, which is the point — the
  * rename is the moment it becomes a video, and it is atomic.
  */
-export async function finishUpload(req: Request, file: Express.Multer.File) {
+export async function finishUpload(req: Request, file: Express.Multer.File, note?: Omit<UploadNote, 'title'>) {
   const name = finalName(file.filename)
   await rename(path.join(UPLOAD_DIR, file.filename), path.join(UPLOAD_DIR, name))
   partials.delete(req)
+  if (note) {
+    const title = titleOf(file)
+    /* Losing its name is a pity; losing the upload over it would be worse. */
+    await uploadNotes
+      .change((notes) => {
+        notes[name] = { title, ...note }
+      })
+      .catch((cause: unknown) => report('could not note an upload', cause))
+  }
   return name
 }
+
+/** What to call an upload: the name it had on the device it came from. */
+export const titleOf = (file: Express.Multer.File) => tidy(path.parse(file.originalname).name.trim(), 200) || 'Upload'
 
 /** Discard an upload that arrived but isn't going to be kept. */
 export async function discardUpload(req: Request, file: Express.Multer.File) {
@@ -338,24 +405,23 @@ export async function discardUpload(req: Request, file: Express.Multer.File) {
   await rm(path.join(UPLOAD_DIR, file.filename), { force: true }).catch(() => undefined)
 }
 
-/*
+/**
  * Leftovers from a crash.
  *
  * The abort handler covers a request that dies; it cannot cover the process
- * dying underneath it. Nothing can be in flight at startup, so anything still
- * marked in-progress here is unambiguously dead.
+ * dying underneath it. Nothing can be in flight as the server starts, so
+ * anything still marked in-progress then is unambiguously dead. Only the
+ * server may ask for this: `npm run publish` loads this file too, and doing it
+ * on load threw away whatever somebody was uploading at the time.
  */
-try {
-  for (const name of readdirSync(UPLOAD_DIR)) {
-    if (name.endsWith(PART_SUFFIX)) rmSync(path.join(UPLOAD_DIR, name), { force: true })
+export async function clearUnfinishedUploads() {
+  /* An unreadable uploads folder is the library's problem to report, not a
+     reason to refuse to start. */
+  const names = await readdir(UPLOAD_DIR).catch(() => [])
+  for (const name of names) {
+    if (name.endsWith(PART_SUFFIX)) await rm(path.join(UPLOAD_DIR, name), { force: true }).catch(() => undefined)
   }
-} catch {
-  /* Unreadable uploads folder is the library's problem to report, not a
-     reason to refuse to boot. */
 }
-
-/** Human-readable size cap, so the client can say the limit rather than guess. */
-export const MAX_UPLOAD_MB = Math.round(MAX_BYTES / (1024 * 1024))
 
 /**
  * Containers a `<video>` element will actually accept.
@@ -431,9 +497,6 @@ async function hasFastStart(fullPath: string): Promise<boolean> {
 }
 
 async function readFastStart(fullPath: string): Promise<boolean> {
-
-  const { open } = await import('node:fs/promises')
-
   let handle
   try {
     handle = await open(fullPath, 'r')
@@ -481,112 +544,64 @@ function prettyTitle(file: string) {
   )
 }
 
+type MediaFile = Pick<LibraryEntry, 'file' | 'title' | 'ref' | 'bytes' | 'modifiedAt'>
+
 /**
- * Everything sitting in the uploads folder.
+ * The songs, or the films, in the uploads folder.
  *
  * Read from disk on request rather than tracked in the database, because the
  * folder *is* the interface: dropping a file in with Finder or `scp` should
  * make it appear, and deleting it should make it vanish, with nothing to keep
  * in sync and no rows left pointing at files that no longer exist.
  */
-export async function listLibrary(): Promise<LibraryEntry[]> {
-  const { readdir, stat } = await import('node:fs/promises')
+async function mediaIn(kind: UploadNote['kind'], pattern: RegExp): Promise<MediaFile[]> {
+  const names = await readdir(UPLOAD_DIR).catch(() => [])
+  const notes = await uploadNotes.read()
+  /* `.ogg` can hold either. Unless it came in as a film, it is a song. */
+  const kindOf = (name: string) => notes[name]?.kind ?? (/\.ogg$/i.test(name) ? 'audio' : kind)
 
-  let names: string[]
-  try {
-    names = await readdir(UPLOAD_DIR)
-  } catch {
-    return []
-  }
-
-  const entries = await Promise.all(
+  const found = await Promise.all(
     names
-      .filter((name) => !name.startsWith('.') && VIDEO_EXT.test(name))
-      .map(async (name) => {
-        try {
-          const fullPath = path.join(UPLOAD_DIR, name)
-          const info = await stat(fullPath)
-          if (!info.isFile()) return null
-
-          const playable = PLAYABLE_EXT.test(name)
-
-          return {
-            file: name,
-            title: prettyTitle(name),
-            /* `encodeURIComponent` on the name only — a movie called
-               "Blade Runner (1982).mp4" is a perfectly ordinary thing to drop
-               in, and spaces and brackets have to survive the URL. */
-            ref: `${UPLOAD_ROUTE}/${encodeURIComponent(name)}`,
-            bytes: info.size,
-            playable,
-            /* Only worth asking about a file that could otherwise play. */
-            fastStart: playable ? await hasFastStart(fullPath) : true,
-            modifiedAt: info.mtimeMs,
-          } satisfies LibraryEntry
-        } catch {
-          return null
+      .filter((name) => !name.startsWith('.') && pattern.test(name) && kindOf(name) === kind)
+      .map(async (file) => {
+        const info = await stat(path.join(UPLOAD_DIR, file)).catch(() => null)
+        if (!info?.isFile()) return null
+        return {
+          file,
+          title: notes[file]?.title ?? prettyTitle(file),
+          /* `encodeURIComponent` on the name only — a movie called
+             "Blade Runner (1982).mp4" is a perfectly ordinary thing to drop
+             in, and spaces and brackets have to survive the URL. */
+          ref: `${UPLOAD_ROUTE}/${encodeURIComponent(file)}`,
+          bytes: info.size,
+          modifiedAt: info.mtimeMs,
         }
       }),
   )
 
   /* Newest first: the thing you just dropped in is the thing you want. */
-  return entries
-    .filter((entry): entry is LibraryEntry => entry !== null)
-    .sort((a, b) => b.modifiedAt - a.modifiedAt)
+  return found.filter((entry) => entry !== null).sort((a, b) => b.modifiedAt - a.modifiedAt)
+}
+
+export async function listLibrary(): Promise<LibraryEntry[]> {
+  const films = await mediaIn('video', VIDEO_EXT)
+  return Promise.all(
+    films.map(async (film) => {
+      const playable = PLAYABLE_EXT.test(film.file)
+      /* Only worth asking about a file that could otherwise play. */
+      return { ...film, playable, fastStart: playable ? await hasFastStart(path.join(UPLOAD_DIR, film.file)) : true }
+    }),
+  )
 }
 
 /** Audio containers a browser will decode in an `<audio>` element. */
 const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba)$/i
 
-export type AudioLibraryEntry = {
-  file: string
-  title: string
-  ref: string
-  bytes: number
-  modifiedAt: number
-}
-
 /**
- * Audio sitting in the same uploads folder.
+ * The songs in the same folder.
  *
- * Separate from `listLibrary` rather than a flag on it: the two are read by
- * different screens, and a single list would mean the music page filtering out
- * films and the watch page filtering out songs on every request. There is also
- * no `fastStart` question to ask here — audio files carry no `moov` atom worth
- * misplacing at these sizes.
+ * Separate from `listLibrary` because different screens read them, and there
+ * is no `fastStart` question to ask here: audio files carry no `moov` atom
+ * worth misplacing at these sizes.
  */
-export async function listAudioLibrary(): Promise<AudioLibraryEntry[]> {
-  const { readdir, stat } = await import('node:fs/promises')
-
-  let names: string[]
-  try {
-    names = await readdir(UPLOAD_DIR)
-  } catch {
-    return []
-  }
-
-  const entries = await Promise.all(
-    names
-      .filter((name) => !name.startsWith('.') && AUDIO_EXT.test(name))
-      .map(async (name) => {
-        try {
-          const info = await stat(path.join(UPLOAD_DIR, name))
-          if (!info.isFile()) return null
-
-          return {
-            file: name,
-            title: prettyTitle(name),
-            ref: `${UPLOAD_ROUTE}/${encodeURIComponent(name)}`,
-            bytes: info.size,
-            modifiedAt: info.mtimeMs,
-          } satisfies AudioLibraryEntry
-        } catch {
-          return null
-        }
-      }),
-  )
-
-  return entries
-    .filter((entry): entry is AudioLibraryEntry => entry !== null)
-    .sort((a, b) => b.modifiedAt - a.modifiedAt)
-}
+export const listAudioLibrary = () => mediaIn('audio', AUDIO_EXT)

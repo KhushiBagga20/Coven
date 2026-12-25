@@ -387,8 +387,9 @@ export async function startImport(link: string, hooks: ImportHooks) {
 
   void (async () => {
     let lastPing = 0
+    /* Each one has everybody in the room fetch every playlist again. */
     const ping = () => {
-      if (Date.now() - lastPing < 1200) return
+      if (Date.now() - lastPing < 5000) return
       lastPing = Date.now()
       hooks.changed()
     }

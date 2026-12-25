@@ -32,8 +32,9 @@ export function findMessage(id: string, roomId: string) {
   return prisma.message.findFirst({ where: { id, roomId }, select: { id: true, authorId: true } })
 }
 
-export function deleteMessage(id: string) {
-  return prisma.message.delete({ where: { id } })
+/** False when somebody else got there first. */
+export async function deleteMessage(id: string, roomId: string) {
+  return (await prisma.message.deleteMany({ where: { id, roomId } })).count > 0
 }
 
 /** The whole conversation, gone — for everyone in the room. */

@@ -1,3 +1,5 @@
+import { RETURN_MS } from './watch.service.js'
+
 /**
  * Live listening state, per room.
  *
@@ -67,6 +69,8 @@ type Session = {
   by: { id: string; name: string; action: MusicAction } | null
   listeners: Map<string, Listener>
   loop: LoopMode
+  /** Running while the room is kept going for people who dropped off. */
+  returning?: NodeJS.Timeout
 }
 
 const sessions = new Map<string, Session>()
@@ -148,21 +152,24 @@ function distinctListeners(state: Session) {
   return new Set([...state.listeners.values()].map((one) => one.userId)).size
 }
 
-export function isListening(roomId: string) {
-  const state = sessions.get(roomId)
-  return state ? distinctListeners(state) > 0 : false
-}
-
 /** Freeze playback where it is. Called when the last listener leaves. */
-function park(state: Session) {
-  state.position = project(state)
+function park(state: Session, position = project(state)) {
+  state.position = position
   state.playing = false
   state.at = Date.now()
+}
+
+/** Everybody's connection went, which is not everybody leaving — see the same thing in `watch.service`. */
+function awaitReturn(state: Session) {
+  if (!state.playing) return
+  clearTimeout(state.returning)
+  state.returning = setTimeout(park, RETURN_MS, state, project(state)).unref()
 }
 
 /** Keyed by socket id for the same idempotency reason as the watch session. */
 export function addListener(roomId: string, socketId: string, userId: string, name: string) {
   const state = session(roomId)
+  clearTimeout(state.returning)
   const existing = state.listeners.get(socketId)
   state.listeners.set(socketId, {
     userId,
@@ -207,13 +214,14 @@ export function dropSocket(socketId: string): string[] {
   for (const [roomId, state] of sessions) {
     if (state.listeners.delete(socketId)) {
       touched.push(roomId)
-      if (distinctListeners(state) === 0) park(state)
+      if (distinctListeners(state) === 0) awaitReturn(state)
     }
   }
   return touched
 }
 
 export function dropRoom(roomId: string) {
+  clearTimeout(sessions.get(roomId)?.returning)
   sessions.delete(roomId)
 }
 
@@ -258,7 +266,7 @@ export function apply(
   switch (control.action) {
     case 'load':
     case 'advance': {
-      state.track = control.action === 'load' ? control.track : control.track
+      state.track = control.track
       state.position = control.action === 'load' ? clampPosition(state, control.position ?? 0) : 0
       /* "Once more" was about the song that was on; a different song starts clean. */
       if (state.loop === 'once') state.loop = 'off'
@@ -318,9 +326,9 @@ export function apply(
       break
   }
 
-  /* Changing the loop setting moves nobody's playback, so it doesn't bump `seq`
-     — an end-of-song report stamped a moment earlier must still count. */
-  if (control.action !== 'open' && control.action !== 'loop') state.seq += 1
+  /* None of these moves anybody's playback, so they don't bump `seq` — an
+     end-of-song report stamped a moment earlier must still count. */
+  if (!['open', 'loop', 'singalong'].includes(control.action)) state.seq += 1
   state.by = { id: user.id, name: user.name, action: control.action }
 
   return snapshot(roomId)

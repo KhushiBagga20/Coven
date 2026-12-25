@@ -4,7 +4,9 @@ import type { Server, Socket } from 'socket.io'
 import * as pets from '../models/pet.model.js'
 import { care, drift, FAVOURITE, feel, GRUMPY_AT, isAction, isFood, isSpecies, petName, type Food, type PetAction, type Reaction } from '../services/pet.rules.js'
 import { presenceFor } from '../services/presence.service.js'
+import { tokenBucket } from '../utils/limiter.js'
 import { claim, readContext, suggest } from '../services/petSuggest.service.js'
+import { ackFrom } from './ack.js'
 import { socketUser } from './presence.gateway.js'
 import { roomGuard } from './roomAuth.js'
 
@@ -19,27 +21,11 @@ import { roomGuard } from './roomAuth.js'
  */
 
 type Person = { id: string; name: string }
-type Ack = (reply: unknown) => void
-const ackFrom = (maybe: unknown): Ack => (typeof maybe === 'function' ? (maybe as Ack) : () => undefined)
 
 export type PetEvent = { id: string; roomId: string; by: Person; action: PetAction; reaction: Reaction; food: Food | null; at: number }
 
 /** A clip of someone talking: a few seconds of Opus is well under this. */
 export const MAX_VOICE_BYTES = 240_000
-
-/** Eight interactions per four seconds — enough to mash, not enough to flood. */
-function limiter(burst: number, windowMs: number) {
-  let tokens = burst
-  let refilled = Date.now()
-  return () => {
-    const now = Date.now()
-    tokens = Math.min(burst, tokens + ((now - refilled) / windowMs) * burst)
-    refilled = now
-    if (tokens < 1) return false
-    tokens -= 1
-    return true
-  }
-}
 
 /**
  * One write at a time per room. Two people feeding at the same moment would
@@ -100,8 +86,9 @@ export function attachPetGateway(io: Server) {
     if (!state) return
     const self: Person = { id: state.userId, name: state.name }
     const may = roomGuard(socket, self.id)
-    const allow = limiter(8, 4000)
-    const allowVoice = limiter(3, 6000)
+    /* Enough to mash, not enough to flood. */
+    const allow = tokenBucket(8, 4000)
+    const allowVoice = tokenBucket(3, 6000)
 
     socket.on('pet:get', async (raw: unknown, maybeAck: unknown) => {
       const ack = ackFrom(maybeAck)

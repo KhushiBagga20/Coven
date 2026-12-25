@@ -74,6 +74,8 @@ type Session = {
   epoch: number
   by: { id: string; name: string; action: WatchAction } | null
   viewers: Map<string, Viewer>
+  /** Running while the room is kept going for people who dropped off. */
+  returning?: NodeJS.Timeout
 }
 
 const sessions = new Map<string, Session>()
@@ -164,10 +166,26 @@ export function roomsShowing(matches: (item: WatchItem) => boolean): string[] {
   return [...sessions.entries()].filter(([, state]) => state.item && matches(state.item)).map(([roomId]) => roomId)
 }
 
-export function isWatching(roomId: string) {
-  const state = sessions.get(roomId)
-  return state ? distinctViewers(state) > 0 : false
+/** Rooms with somebody other than this person in front of the item right now, or only just cut off from it. */
+export const roomsWatching = (matches: (item: WatchItem) => boolean, besides: string) =>
+  roomsShowing(matches).filter((roomId) => {
+    const { viewers, playing } = sessions.get(roomId)!
+    return viewers.size > 0 ? [...viewers.values()].some((viewer) => viewer.userId !== besides) : playing
+  })
+
+/**
+ * Whether it ran to its end while nobody was connected to say so.
+ *
+ * `lateEnd` is the sequence number of an "it finished" that a returning player
+ * sent before its page was open again. For an item of unknown length that is
+ * the only way to tell.
+ */
+export function ranOut(state: { playing: boolean; position: number; seq: number }, duration: number | null, lateEnd: number | null) {
+  return state.playing && (lateEnd === state.seq || (duration !== null && state.position >= duration))
 }
+
+/** How long a room is kept going for people whose connection dropped. */
+export const RETURN_MS = 30_000
 
 /**
  * Park the video where it is.
@@ -178,10 +196,24 @@ export function isWatching(roomId: string) {
  * the video "plays" to an empty room and everyone returns to find it minutes
  * ahead of where they left it.
  */
-function park(state: Session) {
-  state.position = project(state)
+function park(state: Session, position = project(state)) {
+  state.position = position
   state.playing = false
   state.at = Date.now()
+}
+
+/**
+ * Everybody's connection went. That is not everybody leaving.
+ *
+ * One hiccup in the tunnel or the wifi drops the whole room at once, and they
+ * are all back within seconds with their players still running. Parking there
+ * and then met them with a stopped film. If nobody does come back, it is
+ * parked where they last saw it.
+ */
+function awaitReturn(state: Session) {
+  if (!state.playing) return
+  clearTimeout(state.returning)
+  state.returning = setTimeout(park, RETURN_MS, state, project(state)).unref()
 }
 
 /**
@@ -196,6 +228,7 @@ function park(state: Session) {
  */
 export function addViewer(roomId: string, socketId: string, userId: string, name: string) {
   const state = session(roomId)
+  clearTimeout(state.returning)
   state.viewers.set(socketId, { userId, name })
   return distinctViewers(state)
 }
@@ -207,9 +240,10 @@ export function removeViewer(roomId: string, socketId: string) {
   const leaver = state.viewers.get(socketId)
   state.viewers.delete(socketId)
   const remaining = distinctViewers(state)
+  const stillHere = [...state.viewers.values()].some((viewer) => viewer.userId === leaver?.userId)
   if (remaining === 0) {
     park(state)
-  } else if (leaver && state.playing) {
+  } else if (leaver && !stillHere && state.playing) {
     /*
      * Somebody walked out while the others are still here.
      *
@@ -234,7 +268,7 @@ export function dropSocket(socketId: string): string[] {
   for (const [roomId, state] of sessions) {
     if (state.viewers.delete(socketId)) {
       touched.push(roomId)
-      if (distinctViewers(state) === 0) park(state)
+      if (distinctViewers(state) === 0) awaitReturn(state)
     }
   }
 
@@ -242,6 +276,7 @@ export function dropSocket(socketId: string): string[] {
 }
 
 export function dropRoom(roomId: string) {
+  clearTimeout(sessions.get(roomId)?.returning)
   sessions.delete(roomId)
 }
 
@@ -254,7 +289,7 @@ export type WatchControl =
   | { action: 'advance'; item: WatchItem | null }
   | { action: 'open' }
   /** The same film, from a faster place — its CDN version, once it is published. */
-  | { action: 'upgrade'; ref: string; subtitles: WatchItem['subtitles'] }
+  | { action: 'upgrade'; ref: string; subtitles: WatchItem['subtitles']; duration?: number | null }
   /** Someone chose not to wait: start the original upload now, buffering and all. */
   | { action: 'release' }
 
@@ -287,7 +322,7 @@ export function apply(
   switch (control.action) {
     case 'load':
     case 'advance': {
-      state.item = control.action === 'load' ? control.item : control.item
+      state.item = control.item
       state.position = control.action === 'load' ? clampPosition(state, control.position ?? 0) : 0
       /* A queue advance keeps rolling; an explicit load starts playing too,
          because choosing something is the intent to watch it. */
@@ -344,9 +379,17 @@ export function apply(
       const wasWaiting = state.item.preparing === true
       if (wasWaiting) {
         state.position = 0
-        state.playing = true
+        /* Packaging takes minutes, and people wander off. Started now it would
+           run to its end with nobody there and be cleared away unwatched. */
+        state.playing = state.viewers.size > 0
       }
-      state.item = { ...state.item, ref: control.ref, subtitles: control.subtitles, preparing: false }
+      state.item = {
+        ...state.item,
+        ref: control.ref,
+        subtitles: control.subtitles,
+        duration: state.item.duration ?? control.duration ?? null,
+        preparing: false,
+      }
       break
     }
 

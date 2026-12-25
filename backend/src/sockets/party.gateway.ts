@@ -15,7 +15,9 @@ import { truthDare } from '../games/truthdare.js'
 import { wordle } from '../games/wordle.js'
 import { prisma } from '../models/prisma.js'
 import { presenceFor } from '../services/presence.service.js'
+import { ackFrom } from './ack.js'
 import { socketUser } from './presence.gateway.js'
+import { report } from '../utils/contain.js'
 import { tokenBucket } from '../utils/limiter.js'
 import { roomGuard } from './roomAuth.js'
 
@@ -72,11 +74,6 @@ function canvasFor(roomId: string, key: string) {
   return fresh
 }
 
-/** Register another game. The games themselves call this from their modules. */
-export function registerGame(game: AnyGame) {
-  GAMES[game.id] = game
-}
-
 type Session = {
   game: AnyGame
   state: unknown
@@ -86,11 +83,18 @@ type Session = {
   startedBy: Player
   saved: boolean
   ctx: ReturnType<typeof liveCtx>
+  /** Taken out for being away too long. If they open the game again, they are back in it. */
+  left: Set<string>
+  /** Since when it has been over with nobody looking at the result. */
+  forgottenSince: number | null
 }
 
 const sessions = new Map<string, Session>()
 /** Who is looking at each room's game, so each gets their own view. */
-const watchers = new Map<string, Map<string, { socket: Socket; userId: string; name: string }>>()
+type Watcher = { socket: Socket; userId: string; name: string; /** What they were last sent. */ shown?: string }
+const watchers = new Map<string, Map<string, Watcher>>()
+/** What the rest of each room was last told about its game. */
+const statuses = new Map<string, string>()
 /**
  * Who had the game screen open and lost their connection, and when.
  *
@@ -101,46 +105,81 @@ const watchers = new Map<string, Map<string, { socket: Socket; userId: string; n
  */
 const dropped = new Map<string, Map<string, { name: string; at: number }>>()
 const RECONNECTING_MS = 60_000
+/** Rooms with a game being dealt: fetching its questions can take a while. */
+const starting = new Set<string>()
 
-type Ack = (reply: unknown) => void
-const ackFrom = (maybe: unknown): Ack => (typeof maybe === 'function' ? (maybe as Ack) : () => undefined)
+function stopWatching(roomId: string, socketId: string) {
+  const room = watchers.get(roomId)
+  if (!room) return
+  room.delete(socketId)
+  if (room.size === 0) watchers.delete(roomId)
+}
 
-function publish(io: Server, roomId: string, quietStatus = false) {
+
+/**
+ * Send somebody their own view of the game — unless it is what they are looking at already.
+ *
+ * Plenty of what happens at a table changes nothing on most screens: a pin
+ * somebody else is still moving, an AI taking its time. In a long game of
+ * Mafia that was a third of everything sent.
+ */
+function show(roomId: string, watcher: Watcher) {
   const session = sessions.get(roomId)
+  if (!session) {
+    watcher.shown = undefined
+    watcher.socket.emit('party:state', { roomId, game: null })
+    return
+  }
+  const view = session.game.view(session.state, watcher.userId)
+  const shown = `${session.id} ${JSON.stringify(view)}`
+  if (shown === watcher.shown) return
+  watcher.shown = shown
+  watcher.socket.emit('party:state', {
+    roomId,
+    game: session.game.id,
+    label: session.game.label,
+    session: session.id,
+    seq: session.seq,
+    startedBy: session.startedBy,
+    /* Deadlines are server time; this lets a client count down without
+       trusting its own clock. */
+    serverTime: Date.now(),
+    view,
+  })
+}
+
+function publish(io: Server, roomId: string) {
+  const session = sessions.get(roomId)
+  const everyone = [...(watchers.get(roomId)?.values() ?? [])]
   const board = session ? CANVASES[session.game.id] : undefined
   if (board) {
     const key = `${session!.id}:${board.key(session!.state as never)}`
     if (canvases.get(roomId)?.key !== key) {
       canvasFor(roomId, key)
-      for (const { socket } of watchers.get(roomId)?.values() ?? []) socket.emit('party:canvas', { roomId, key, strokes: [] })
+      for (const { socket } of everyone) socket.emit('party:canvas', { roomId, key, strokes: [] })
     }
+  } else {
+    canvases.delete(roomId)
   }
-  for (const { socket, userId } of watchers.get(roomId)?.values() ?? []) {
-    socket.emit(
-      'party:state',
-      session
-        ? {
-            roomId,
-            game: session.game.id,
-            label: session.game.label,
-            session: session.id,
-            seq: session.seq,
-            startedBy: session.startedBy,
-            /* Deadlines are server time; this lets a client count down
-               without trusting its own clock. */
-            serverTime: Date.now(),
-            view: session.game.view(session.state, userId),
-          }
-        : { roomId, game: null },
-    )
-  }
+  for (const watcher of everyone) show(roomId, watcher)
+
   /* The hub and the game picker only need to know something is on. */
-  if (!quietStatus) io.to(roomId).emit('party:status', {
-    roomId,
-    game: session?.game.id ?? null,
-    label: session?.game.label ?? null,
-    over: session ? (session.state as { phase?: string }).phase === 'over' : false,
-  })
+  const status = { roomId, game: session?.game.id ?? null, label: session?.game.label ?? null, over: session ? isOver(session) : false }
+  const told = JSON.stringify(status)
+  if (statuses.get(roomId) === told) return
+  if (session) statuses.set(roomId, told)
+  else statuses.delete(roomId)
+  io.to(roomId).emit('party:status', status)
+}
+
+const isOver = (session: Session) => (session.state as { phase?: string }).phase === 'over'
+
+/** Take a finished game off the table. */
+function clearTable(io: Server, roomId: string, session: Session) {
+  session.ctx.dispose()
+  remember(roomId, session)
+  sessions.delete(roomId)
+  publish(io, roomId)
 }
 
 /** Note what this game showed, so the room's next one leads with new things. */
@@ -184,38 +223,56 @@ function followUp(io: Server, roomId: string, session: Session) {
  * (Mafia's AIs) are never in the room and are skipped.
  */
 const LEAVE_GRACE_MS = RECONNECTING_MS
+/** How long a finished game's result waits for somebody to come back and look at it. */
+const FORGET_MS = 30 * 60_000
 const away = new Map<string, Map<string, number>>()
 let sweeping: NodeJS.Timeout | null = null
 
 function sweepLeavers(io: Server, now = Date.now()) {
   for (const roomId of away.keys()) if (!sessions.has(roomId)) away.delete(roomId)
+  for (const [roomId, people] of dropped) {
+    for (const [id, one] of people) if (now - one.at >= RECONNECTING_MS) people.delete(id)
+    if (people.size === 0) dropped.delete(roomId)
+  }
   for (const [roomId, session] of sessions) {
-    const state = session.state as { phase?: string; players?: { id: string; bot?: unknown }[] }
-    if (!session.game.leave || state.phase === 'over' || !Array.isArray(state.players)) {
-      away.delete(roomId)
+    /* One game in trouble must not stop the others being looked after. */
+    try {
+      sweepRoom(io, roomId, session, now)
+      if (!isOver(session) || watchers.has(roomId)) session.forgottenSince = null
+      else if (now - (session.forgottenSince ??= now) > FORGET_MS) clearTable(io, roomId, session)
+    } catch (cause) {
+      report(`could not check who left ${session.game.id}`, cause)
+    }
+  }
+}
+
+function sweepRoom(io: Server, roomId: string, session: Session, now: number) {
+  const state = session.state as { phase?: string; players?: { id: string; bot?: unknown }[] }
+  if (!session.game.leave || state.phase === 'over' || !Array.isArray(state.players)) {
+    away.delete(roomId)
+    return
+  }
+  const here = new Set([...presenceFor(roomId).map((p) => p.userId), ...[...(watchers.get(roomId)?.values() ?? [])].map((w) => w.userId)])
+  const gone = away.get(roomId) ?? new Map<string, number>()
+  away.set(roomId, gone)
+  for (const player of state.players) {
+    /* Mafia marks its AIs with a persona number (0 included), Trap Dash with true; a person is unmarked or false. */
+    if ((player.bot !== undefined && player.bot !== false) || here.has(player.id)) {
+      gone.delete(player.id)
       continue
     }
-    const here = new Set([...presenceFor(roomId).map((p) => p.userId), ...[...(watchers.get(roomId)?.values() ?? [])].map((w) => w.userId)])
-    const gone = away.get(roomId) ?? new Map<string, number>()
-    away.set(roomId, gone)
-    for (const player of state.players) {
-      /* Mafia marks its AIs with a persona number (0 included), Trap Dash with true; a person is unmarked or false. */
-      if ((player.bot !== undefined && player.bot !== false) || here.has(player.id)) {
-        gone.delete(player.id)
-        continue
-      }
-      const since = gone.get(player.id) ?? now
-      gone.set(player.id, since)
-      if (now - since < LEAVE_GRACE_MS) continue
-      gone.delete(player.id)
-      const next = session.game.leave(session.state, player.id, session.ctx)
-      if (!next || sessions.get(roomId) !== session) continue
-      session.state = next
-      session.seq += 1
-      publish(io, roomId)
-      void settle(roomId, session)
-      followUp(io, roomId, session)
-    }
+    const since = gone.get(player.id) ?? now
+    gone.set(player.id, since)
+    if (now - since < LEAVE_GRACE_MS) continue
+    gone.delete(player.id)
+    const next = session.game.leave(session.state, player.id, session.ctx)
+    if (!next || sessions.get(roomId) !== session) continue
+    session.left.add(player.id)
+    session.state = next
+    session.seq += 1
+    publish(io, roomId)
+    void settle(roomId, session)
+    followUp(io, roomId, session)
   }
 }
 
@@ -226,7 +283,7 @@ function apply(io: Server, roomId: string, by: Player | null, action: string, pa
   if (isError(next)) return next
   session.state = next
   session.seq += 1
-  publish(io, roomId, session.game.id === 'trapdash' && (next as { phase: string }).phase !== 'over')
+  publish(io, roomId)
   void settle(roomId, session)
   followUp(io, roomId, session)
   return { ok: true }
@@ -246,49 +303,57 @@ export function attachPartyGateway(io: Server) {
     const allowRaceInput = tokenBucket(60, 4_000)
     const allowGeoPing = tokenBucket(8, 4_000)
     const allowFill = tokenBucket(4, 1_000)
+    /* Each of these sends everybody the whole drawing again. */
+    const allowEdit = tokenBucket(12, 4_000)
     socket.on('geo:ping', (raw: unknown) => {
       const sent = (raw as { sent?: unknown } | null)?.sent
       if (typeof sent === 'number' && Number.isFinite(sent) && allowGeoPing()) socket.emit('geo:pong', { sent, serverTime: Date.now() })
     })
     const watching = new Set<string>()
+    /* Rooms whose game this screen has open, whether or not the server has got as far as letting it watch. */
+    const wanted = new Set<string>()
 
     const unwatch = (roomId: string) => {
-      watchers.get(roomId)?.delete(socket.id)
+      stopWatching(roomId, socket.id)
       watching.delete(roomId)
     }
 
     socket.on('party:open', async (raw: unknown) => {
-      const roomId = await may((raw as { roomId?: unknown })?.roomId)
-      if (!roomId) return
+      const asked = (raw as { roomId?: unknown } | null)?.roomId
+      if (typeof asked !== 'string') return
+      wanted.add(asked)
+      const roomId = await may(asked)
+      if (!roomId) return void wanted.delete(asked)
+      /* Closed again, or gone, while that was checked: nothing would ever take them out. */
+      if (!socket.connected || !wanted.has(roomId)) return
+      const watcher: Watcher = { socket, userId: self.id, name: self.name }
       if (!watchers.has(roomId)) watchers.set(roomId, new Map())
-      watchers.get(roomId)!.set(socket.id, { socket, userId: self.id, name: self.name })
+      watchers.get(roomId)!.set(socket.id, watcher)
       dropped.get(roomId)?.delete(self.id)
       watching.add(roomId)
+
       const session = sessions.get(roomId)
+      /* A locked phone or a dead signal long enough to be taken out of the game: straight back in. */
+      if (session?.left.delete(self.id)) {
+        const back = session.game.join?.(session.state, self, session.ctx)
+        if (back && back !== session.state) {
+          session.state = back
+          session.seq += 1
+          publish(io, roomId)
+        }
+      }
       const existing = canvases.get(roomId)
       if (session && CANVASES[session.game.id] && existing) {
         socket.emit('party:canvas', { roomId, key: existing.key, strokes: existing.strokes, canRedo: existing.redo.length > 0 })
       }
-      socket.emit(
-        'party:state',
-        session
-          ? {
-              roomId,
-              game: session.game.id,
-              label: session.game.label,
-              session: session.id,
-            seq: session.seq,
-              startedBy: session.startedBy,
-              serverTime: Date.now(),
-              view: session.game.view(session.state, self.id),
-            }
-          : { roomId, game: null },
-      )
+      show(roomId, watcher)
     })
 
     socket.on('party:close', (raw: unknown) => {
       const roomId = (raw as { roomId?: unknown })?.roomId
-      if (typeof roomId === 'string') unwatch(roomId)
+      if (typeof roomId !== 'string') return
+      wanted.delete(roomId)
+      unwatch(roomId)
     })
 
     socket.on('party:start', async (raw: unknown, maybeAck: unknown) => {
@@ -296,11 +361,11 @@ export function attachPartyGateway(io: Server) {
       const body = (raw ?? {}) as Record<string, unknown>
       const roomId = await may(body.roomId)
       if (!roomId) return ack({ error: 'Not in this room' })
-      const game = typeof body.game === 'string' ? GAMES[body.game] : undefined
+      const game = typeof body.game === 'string' && Object.hasOwn(GAMES, body.game) ? GAMES[body.game] : undefined
       if (!game) return ack({ error: 'Unknown game' })
 
       const running = sessions.get(roomId)
-      if (running && (running.state as { phase?: string }).phase !== 'over') {
+      if (running && !isOver(running)) {
         return ack({ error: `${running.game.label} is already going — end it first` })
       }
 
@@ -330,15 +395,20 @@ export function attachPartyGateway(io: Server) {
         return ack({ error: `${game.label} needs at least ${needed} ${needed === 1 ? 'person' : 'people'} in the room` })
       }
 
-      /* The last game here goes on the record before this one reads it — one dropped before its first night was never recorded when it ended. */
-      if (running?.game.used) await markSeen(roomId, running.game.id, running.game.used(running.state)).catch(() => undefined)
-      const options = game.prepare ? await game.prepare(roomId, parsed) : parsed
-      if (isError(options)) return ack(options)
-      const seen = game.used ? await seenFor(roomId, game.id) : undefined
-      /* Someone else may have started a game while this one was preparing. */
-      const raced = sessions.get(roomId)
-      if (raced && raced !== running && (raced.state as { phase?: string }).phase !== 'over') {
-        return ack({ error: `${raced.game.label} is already going — end it first` })
+      /* Dealing can take seconds while questions are fetched. Two people pressing
+         start in that time would otherwise set up two games, and pay for both. */
+      if (starting.has(roomId)) return ack({ error: 'A game is already being set up here' })
+      starting.add(roomId)
+      let options: typeof parsed
+      let seen: Awaited<ReturnType<typeof seenFor>> | undefined
+      try {
+        /* The last game here goes on the record before this one reads it — one dropped before its first night was never recorded when it ended. */
+        if (running?.game.used) await markSeen(roomId, running.game.id, running.game.used(running.state)).catch(() => undefined)
+        options = game.prepare ? await game.prepare(roomId, parsed) : parsed
+        if (isError(options)) return ack(options)
+        seen = game.used ? await seenFor(roomId, game.id) : undefined
+      } finally {
+        starting.delete(roomId)
       }
 
       const previous = sessions.get(roomId)
@@ -357,6 +427,8 @@ export function attachPartyGateway(io: Server) {
         startedBy: self,
         saved: false,
         ctx,
+        left: new Set<string>(),
+        forgottenSince: null,
       }
       sessions.set(roomId, session)
       publish(io, roomId)
@@ -402,12 +474,10 @@ export function attachPartyGateway(io: Server) {
       const roomId = await may((raw as { roomId?: unknown })?.roomId)
       const session = roomId ? sessions.get(roomId) : undefined
       if (!roomId || !session) return ack({ error: 'Nothing to clear' })
-      if ((session.state as { phase?: string }).phase !== 'over') return ack({ error: 'End the game before clearing the table' })
+      if (!isOver(session)) return ack({ error: 'End the game before clearing the table' })
       await settle(roomId, session)
       if (sessions.get(roomId) !== session) return ack({ error: 'A new game has already started' })
-      session.ctx.dispose()
-      sessions.delete(roomId)
-      publish(io, roomId)
+      clearTable(io, roomId, session)
       ack({ ok: true })
     })
 
@@ -468,39 +538,42 @@ export function attachPartyGateway(io: Server) {
       for (const s of others(roomId)) s.emit('party:stroke', { roomId, key: board.key, id, color, size, tool, points })
     })
 
-    socket.on('party:undo', (raw: unknown) => {
-      const roomId = typeof (raw as { roomId?: unknown })?.roomId === 'string' ? (raw as { roomId: string }).roomId : ''
-      const board = drawer(roomId)
-      if (!board || (raw as { key?: unknown })?.key !== board.key) return
+    /* Undo, redo and clear: change the drawing, and show everybody the whole of it again. */
+    const editing = (event: string, change: (board: NonNullable<ReturnType<typeof drawer>>) => boolean) =>
+      socket.on(event, (raw: unknown) => {
+        const body = (raw ?? {}) as Record<string, unknown>
+        const roomId = typeof body.roomId === 'string' ? body.roomId : ''
+        const board = drawer(roomId)
+        if (!board || body.key !== board.key || !allowEdit() || !change(board)) return
+        for (const { socket: s } of watchers.get(roomId)?.values() ?? []) s.emit('party:canvas', { roomId, key: board.key, strokes: board.strokes, canRedo: board.redo.length > 0 })
+      })
+
+    editing('party:undo', (board) => {
       const gone = board.strokes.pop()
-      if (gone) { board.points -= gone.points.length; board.redo.push(gone) }
-      for (const { socket: s } of watchers.get(roomId)?.values() ?? []) s.emit('party:canvas', { roomId, key: board.key, strokes: board.strokes, canRedo: board.redo.length > 0 })
+      if (!gone) return false
+      board.points -= gone.points.length
+      board.redo.push(gone)
+      return true
     })
-
-    socket.on('party:redo', (raw: unknown) => {
-      const roomId = typeof (raw as { roomId?: unknown })?.roomId === 'string' ? (raw as { roomId: string }).roomId : ''
-      const board = drawer(roomId)
-      if (!board || (raw as { key?: unknown })?.key !== board.key) return
+    editing('party:redo', (board) => {
       const restored = board.redo.pop()
-      if (restored) { board.strokes.push(restored); board.points += restored.points.length }
-      for (const { socket: s } of watchers.get(roomId)?.values() ?? []) s.emit('party:canvas', { roomId, key: board.key, strokes: board.strokes, canRedo: board.redo.length > 0 })
+      if (!restored) return false
+      board.strokes.push(restored)
+      board.points += restored.points.length
+      return true
     })
-
-    socket.on('party:clear', (raw: unknown) => {
-      const roomId = typeof (raw as { roomId?: unknown })?.roomId === 'string' ? (raw as { roomId: string }).roomId : ''
-      const board = drawer(roomId)
-      if (!board || (raw as { key?: unknown })?.key !== board.key) return
-      if (!board.strokes.length || board.strokes.at(-1)?.tool === 'clear' || board.points >= MAX_POINTS) return
+    editing('party:clear', (board) => {
+      if (!board.strokes.length || board.strokes.at(-1)?.tool === 'clear' || board.points >= MAX_POINTS) return false
       // A clear is an undoable operation; it never destroys the page history.
       board.strokes.push({ id: randomUUID(), color: '#fbfaf7', size: 1, tool: 'clear', points: [[0, 0]] })
       board.points += 1
       board.redo = []
-      for (const { socket: s } of watchers.get(roomId)?.values() ?? []) s.emit('party:canvas', { roomId, key: board.key, strokes: board.strokes, canRedo: false })
+      return true
     })
 
     socket.on('disconnect', () => {
       for (const roomId of watching) {
-        watchers.get(roomId)?.delete(socket.id)
+        stopWatching(roomId, socket.id)
         /* Remembered as on their way back, unless they are still watching from another connection. */
         if (![...(watchers.get(roomId)?.values() ?? [])].some((w) => w.userId === self.id)) {
           if (!dropped.has(roomId)) dropped.set(roomId, new Map())

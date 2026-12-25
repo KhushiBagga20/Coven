@@ -184,6 +184,19 @@ const monthlyBudget = 1000
 // calls for searches and episode lists, which nothing else can answer.
 const discoveryBudget = 800
 
+/**
+ * When the catalogue may next be asked, after it failed.
+ *
+ * Every call counts against the month, answered or not. One page asks for two
+ * dozen shelves, so while the service was down a few dozen visits spent the
+ * whole allowance on nothing.
+ */
+let resting: { until: number; source: Source } = { until: 0, source: 'offline' }
+const rest = (source: Source, ms: number): Source => {
+  resting = { until: Date.now() + ms, source }
+  return source
+}
+
 async function reserve(limit = monthlyBudget) {
   const month = new Date().toISOString().slice(0, 7)
   return await prisma.$executeRaw`
@@ -210,6 +223,7 @@ async function fetchCached<T>(key: string, path: string, parse: (raw: unknown) =
   }
   if (running) return await running as { value: T; source: Source }
   const fetchPage = async (): Promise<{ value: T; source: Source }> => {
+    if (Date.now() < resting.until) return { value: cached, source: resting.source }
     if (!await reserve(options.budget)) return { value: cached, source: 'limited' }
     try {
       const response = await fetch(apiBase + path, {
@@ -217,14 +231,16 @@ async function fetchCached<T>(key: string, path: string, parse: (raw: unknown) =
         signal: AbortSignal.timeout(6500),
         redirect: 'error',
       })
-      if (response.status === 429) return { value: cached, source: 'limited' }
-      if (!response.ok) return { value: cached, source: 'offline' }
+      if (response.status === 429) return { value: cached, source: rest('limited', 15 * 60_000) }
+      /* Not there is an answer, about that one title. Anything else is the service itself. */
+      if (response.status === 404) return { value: cached, source: 'offline' }
+      if (!response.ok) return { value: cached, source: rest('offline', 3 * 60_000) }
       const value = parse(await response.json())
       const data = { payload: JSON.stringify(value), expiresAt: new Date(Date.now() + (options.ttl ?? ttl)) }
       await prisma.streamingCatalogPage.upsert({ where: { key }, update: data, create: { key, ...data } })
       return { value, source: 'live' }
     } catch {
-      return { value: cached, source: 'offline' }
+      return { value: cached, source: rest('offline', 3 * 60_000) }
     }
   }
   const request = fetchPage()

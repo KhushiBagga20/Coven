@@ -1,6 +1,10 @@
 import { env } from '../config/env.js'
 import { HttpError } from '../utils/HttpError.js'
+import { remember } from '../utils/remember.js'
+import { tidy } from '../utils/text.js'
 import type { WatchSource } from './watch.service.js'
+
+export const BAD_LINK = 'That link is not one that can be opened. Check it and paste it again.'
 
 /**
  * Turning what someone pasted into something the room can play.
@@ -129,6 +133,18 @@ export async function youtubeOEmbed(id: string) {
   }
 }
 
+/**
+ * The file a link points at, for want of a better title. Null when it is not a
+ * link that can be opened: `https://` and a stray `%` both look like one.
+ */
+export function nameFromUrl(link: string) {
+  try {
+    return decodeURIComponent(new URL(link).pathname.split('/').pop() ?? '')
+  } catch {
+    return null
+  }
+}
+
 export async function resolveSource(raw: string): Promise<ResolvedSource> {
   const input = raw.trim()
   if (!input) throw HttpError.badRequest('Paste a link or a title')
@@ -158,14 +174,14 @@ export async function resolveSource(raw: string): Promise<ResolvedSource> {
   }
 
   if (MEDIA_EXTENSIONS.test(input) && /^https?:\/\//i.test(input)) {
-    const name = decodeURIComponent(input.split('/').pop() ?? 'Video').replace(
-      MEDIA_EXTENSIONS,
-      '',
-    )
-    return { source: 'file', ref: input, title: name || 'Video', duration: null, thumbnail: null }
+    const name = nameFromUrl(input)
+    if (name === null) throw HttpError.badRequest(BAD_LINK)
+    const title = tidy(name.replace(MEDIA_EXTENSIONS, ''), 300)
+    return { source: 'file', ref: input, title: title || 'Video', duration: null, thumbnail: null }
   }
 
   if (/^https?:\/\//i.test(input)) {
+    if (!URL.canParse(input)) throw HttpError.badRequest(BAD_LINK)
     return {
       source: 'external',
       ref: input,
@@ -240,7 +256,8 @@ function pipedVideoId(url: string | undefined): string | null {
  * is the case where racing is courteous rather than greedy.
  */
 export async function searchViaPiped(query: string, music = false): Promise<SearchResult[]> {
-  const attempts = PIPED_INSTANCES.map((instance) => askPiped(instance, query, music))
+  const answered = new AbortController()
+  const attempts = PIPED_INSTANCES.map((instance) => askPiped(instance, query, music, answered.signal))
 
   try {
     /* `any` resolves on the first *fulfilled* attempt, ignoring rejections —
@@ -251,16 +268,18 @@ export async function searchViaPiped(query: string, music = false): Promise<Sear
     throw HttpError.badRequest(
       'Search is temporarily unavailable. Add YOUTUBE_API_KEY to backend/.env for reliable search — pasting a link always works.',
     )
+  } finally {
+    answered.abort()
   }
 }
 
-async function askPiped(instance: string, query: string, music: boolean): Promise<SearchResult[]> {
+async function askPiped(instance: string, query: string, music: boolean, answered: AbortSignal): Promise<SearchResult[]> {
   const url = new URL(`${instance}/search`)
   url.searchParams.set('q', query)
   /* "music_songs" is YouTube Music's own song search — studio tracks only. */
   url.searchParams.set('filter', music ? 'music_songs' : 'videos')
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(6000) })
+  const response = await fetch(url, { signal: AbortSignal.any([answered, AbortSignal.timeout(6000)]) })
   if (!response.ok) throw new Error(`${instance} answered ${response.status}`)
 
   const body = (await response.json()) as {
@@ -326,8 +345,17 @@ function unescapeHtml(text: string) {
 let youtubeRestingUntil = 0
 const RESTING_MS = 15 * 60 * 1000
 
-export async function searchYouTube(query: string, options: { music?: boolean } = {}): Promise<SearchResult[]> {
+/* A search costs a hundredth of the key's whole day, and the same few songs
+   are looked for again and again. */
+const searches = remember<SearchResult[]>(6 * 60 * 60 * 1000, 300)
+
+export function searchYouTube(query: string, options: { music?: boolean } = {}): Promise<SearchResult[]> {
   const music = options.music ?? false
+  const asked = query.trim().toLowerCase().replace(/\s+/g, ' ')
+  return searches(`${music ? 'song' : 'video'}:${asked}`, () => searchNow(query, music))
+}
+
+async function searchNow(query: string, music: boolean): Promise<SearchResult[]> {
   /* No key, or the key is out of quota: a keyless instance rather than refusing outright. */
   if (!env.youtubeApiKey || Date.now() < youtubeRestingUntil) return searchViaPiped(query, music)
 

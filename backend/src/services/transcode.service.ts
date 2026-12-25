@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+
+import { spawnQuietly } from '../utils/child.js'
 
 /**
  * Turning a film into something that starts playing immediately.
@@ -108,26 +109,61 @@ const LANGUAGE_NAMES: Record<string, string> = {
   ara: 'Arabic',
 }
 
+/** Long enough to read a whole film off a slow disk, which finding its subtitles does. */
+const RUN_LIMIT_MS = 15 * 60_000
+/** An encoder that has said nothing for this long is stuck, not slow. */
+const STALLED_MS = 5 * 60_000
+
+/**
+ * How ffmpeg and ffprobe may open an upload.
+ *
+ * They work out what a file is by looking inside it, not by its name, and some
+ * of what they understand is a list of *other* files to go and read. An upload
+ * like that, called `holiday.mp4`, would have them fetch anything this server
+ * can reach and hand it back as a film. So: films only, and only this file.
+ */
+const from = (input: string) => [
+  '-protocol_whitelist',
+  'file',
+  '-format_whitelist',
+  'mov,matroska,ogg,avi,mpegts,flv,asf',
+  '-i',
+  input,
+]
+
 function run(command: string, args: string[]) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn(command, args)
+    const child = spawnQuietly(command, args)
     let out = ''
     let err = ''
+    const limit = setTimeout(() => child.kill('SIGKILL'), RUN_LIMIT_MS)
 
     child.stdout.on('data', (chunk) => (out += chunk))
-    child.stderr.on('data', (chunk) => (err += chunk))
-    child.on('error', (cause) =>
+    child.stderr.on('data', (chunk) => (err = `${err}${chunk}`.slice(-2000)))
+    child.on('error', (cause) => {
+      clearTimeout(limit)
       reject(
         new Error(
           `${command} could not be started — is it installed and on PATH? (${cause.message})`,
         ),
-      ),
-    )
-    child.on('close', (code) =>
-      code === 0 ? resolve(out) : reject(new Error(`${command} exited ${code}: ${err.slice(-800)}`)),
-    )
+      )
+    })
+    child.on('close', (code) => {
+      clearTimeout(limit)
+      if (code === 0) resolve(out)
+      else reject(new Error(`${command} exited ${code}: ${err.slice(-800)}`))
+    })
   })
 }
+
+/**
+ * A track's language, as the file claims it.
+ *
+ * That is any text at all, and it goes on to be part of a file name and of a
+ * list ffmpeg splits on commas and spaces. Only something shaped like a
+ * language tag gets through.
+ */
+const languageOf = (tag: string | undefined) => (tag && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(tag) ? tag : 'und')
 
 /** What the file actually contains, so the HLS layout can match it. */
 export async function probe(input: string): Promise<ProbeResult> {
@@ -138,7 +174,7 @@ export async function probe(input: string): Promise<ProbeResult> {
     'format=duration:stream=index,codec_type,codec_name,width,height:stream_tags=language',
     '-of',
     'json',
-    input,
+    ...from(input),
   ])
 
   const parsed = JSON.parse(raw) as {
@@ -164,7 +200,7 @@ export async function probe(input: string): Promise<ProbeResult> {
   const audio = streams
     .filter((stream) => stream.codec_type === 'audio')
     .map((stream, position) => {
-      const language = stream.tags?.language ?? 'und'
+      const language = languageOf(stream.tags?.language)
       return {
         index: position,
         language,
@@ -177,7 +213,7 @@ export async function probe(input: string): Promise<ProbeResult> {
   const subtitles = streams
     .filter((stream) => stream.codec_type === 'subtitle')
     .map((stream, position) => {
-      const language = stream.tags?.language ?? 'und'
+      const language = languageOf(stream.tags?.language)
       return {
         index: position,
         language,
@@ -228,7 +264,7 @@ async function keyframeInterval(input: string): Promise<number | null> {
       'packet=pts_time,flags',
       '-of',
       'csv=p=0',
-      input,
+      ...from(input),
     ])
 
     /* Rows look like `1.234,K__` — the K flag marks a keyframe. */
@@ -293,8 +329,7 @@ export async function extractSubtitles(input: string, outDir: string, tracks: Su
         '-hide_banner',
         '-nostdin',
         '-y',
-        '-i',
-        input,
+        ...from(input),
         '-map',
         `0:s:${track.index}`,
         '-c:s',
@@ -346,7 +381,6 @@ export async function toHls(
   const probed = await probe(input)
 
   if (probed.videoCodec === null) throw new Error('That file has no video track')
-  if (probed.audio.length === 0) throw new Error('That file has no audio track')
 
   /*
    * A source a browser cannot play as it stands — HEVC is what phones and
@@ -424,7 +458,8 @@ export async function toHls(
   /* Every video rung, then every audio track, all pointing at one group so the
      player treats the audio as alternatives and the video as qualities. */
   const streamMap = [
-    ...videoRungs.map((_, index) => `v:${index},agroup:aud`),
+    /* A silent film — a screen recording, usually — has no group to point at. */
+    ...videoRungs.map((_, index) => (probed.audio.length > 0 ? `v:${index},agroup:aud` : `v:${index}`)),
     ...probed.audio.map(
       (track, position) =>
         `a:${track.index},agroup:aud,language:${track.language},name:${audioDir(position)}` +
@@ -485,8 +520,7 @@ export async function toHls(
   const args = [
     '-hide_banner',
     '-nostdin',
-    '-i',
-    input,
+    ...from(input),
     /* The same source video, once per rung — ffmpeg decodes it a single time
        and feeds every encoder from that. */
     ...videoRungs.flatMap(() => ['-map', '0:v:0']),
@@ -519,11 +553,13 @@ export async function toHls(
   ]
 
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('ffmpeg', args)
+    const child = spawnQuietly('ffmpeg', args)
     let tail = ''
+    const stalled = setTimeout(() => child.kill('SIGKILL'), STALLED_MS)
 
     /* `-progress` reports microseconds against a duration we already know. */
     child.stdout.on('data', (chunk: Buffer) => {
+      stalled.refresh()
       const match = /out_time_ms=(\d+)/.exec(chunk.toString())
       if (match && probed.durationSeconds > 0 && onProgress) {
         const seconds = Number(match[1]) / 1_000_000
@@ -535,12 +571,15 @@ export async function toHls(
       tail = `${tail}${chunk}`.slice(-2000)
     })
 
-    child.on('error', (cause) =>
-      reject(new Error(`ffmpeg could not be started — is it installed? (${cause.message})`)),
-    )
-    child.on('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${tail.slice(-800)}`)),
-    )
+    child.on('error', (cause) => {
+      clearTimeout(stalled)
+      reject(new Error(`ffmpeg could not be started — is it installed? (${cause.message})`))
+    })
+    child.on('close', (code) => {
+      clearTimeout(stalled)
+      if (code === 0) resolve()
+      else reject(new Error(`ffmpeg exited ${code}: ${tail.slice(-800)}`))
+    })
   })
 
   return { masterPlaylist: path.join(outDir, 'master.m3u8'), probed }
@@ -574,8 +613,7 @@ export async function extractPoster(
     '-y',
     '-ss',
     String(at),
-    '-i',
-    input,
+    ...from(input),
     '-frames:v',
     '1',
     '-q:v',

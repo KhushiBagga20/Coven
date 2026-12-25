@@ -202,6 +202,7 @@ export async function run(input: {
         done.results.map((result, index) => ({ id: String(index), stdout: result.stdout, error: result.error })),
       )
     } catch (cause) {
+      if (cause instanceof HttpError) throw cause
       /* No docker here after all: the remote judge, if there is one. */
       if (!(cause instanceof local.JudgeUnavailable) || !env.judge.url) {
         throw HttpError.unavailable(cause instanceof Error ? cause.message : 'The judge is not available.')

@@ -15,6 +15,9 @@ import {
 } from '../services/fun.catalog.js'
 import * as moments from '../models/moment.model.js'
 import { presenceFor } from '../services/presence.service.js'
+import { tokenBucket } from '../utils/limiter.js'
+import { tidy } from '../utils/text.js'
+import { ackFrom } from './ack.js'
 import { socketUser } from './presence.gateway.js'
 import { roomGuard } from './roomAuth.js'
 import { watchStageRoom } from './watch.gateway.js'
@@ -37,37 +40,21 @@ import { watchStageRoom } from './watch.gateway.js'
  *   client cannot aim at a user who isn't there, or at an id that isn't one.
  */
 
-/** Most events any one socket may send per window. Generous for real use. */
-const BURST = 12
-const WINDOW_MS = 4000
-
 /**
- * A token bucket per socket.
+ * Most of these any one person may send at once, and how long that takes to refill.
  *
  * Mashing an emote key is a normal thing to do and should mostly work; holding
  * one down with a script should not paint fifty hearts a second onto everyone
  * else's screen. Excess events are dropped silently — there is nothing useful
  * to tell someone who is spamming.
  */
-function limiter() {
-  let tokens = BURST
-  let refilled = Date.now()
-  return () => {
-    const now = Date.now()
-    tokens = Math.min(BURST, tokens + ((now - refilled) / WINDOW_MS) * BURST)
-    refilled = now
-    if (tokens < 1) return false
-    tokens -= 1
-    return true
-  }
-}
+const BURST = 12
+const WINDOW_MS = 4000
 
 type Person = { id: string; name: string }
 
-type Ack = (reply: unknown) => void
 
 /** Socket.IO acks are optional on the client; never assume one was passed. */
-const ackFrom = (maybe: unknown): Ack => (typeof maybe === 'function' ? (maybe as Ack) : () => undefined)
 
 export type EmoteEvent = { id: string; roomId: string; from: Person; emote: Emote; at: number }
 export type ThrowEvent = { id: string; roomId: string; from: Person; to: Person; item: Throwable; at: number }
@@ -104,7 +91,7 @@ export function playToy(toy: Toy, raw: Record<string, unknown>, roomId: string, 
     case 'fortune':
       return { toy, text: pick(FORTUNES) }
     case 'eightball': {
-      const question = typeof raw.question === 'string' ? raw.question.trim().slice(0, 140) : ''
+      const question = typeof raw.question === 'string' ? tidy(raw.question.trim(), 140) : ''
       return { toy, question, text: pick(EIGHT_BALL) }
     }
   }
@@ -117,7 +104,7 @@ export function attachFunGateway(io: Server) {
 
     const self: Person = { id: state.userId, name: state.name }
     const may = roomGuard(socket, self.id)
-    const allow = limiter()
+    const allow = tokenBucket(BURST, WINDOW_MS)
 
     socket.on('fun:emote', async (raw: unknown) => {
       const body = (raw ?? {}) as Record<string, unknown>
@@ -190,9 +177,9 @@ export function attachFunGateway(io: Server) {
       if (!roomId) return ack({ ok: false, error: 'Not in this room' })
       if (!allow()) return ack({ ok: false, error: 'Slow down a little' })
 
-      const title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : ''
+      const title = typeof body.title === 'string' ? tidy(body.title.trim(), 200) : ''
       const position = typeof body.position === 'number' ? body.position : NaN
-      const note = typeof body.note === 'string' ? body.note.trim().slice(0, 120) : ''
+      const note = typeof body.note === 'string' ? tidy(body.note.trim(), 120) : ''
       const itemId = typeof body.itemId === 'string' && body.itemId.length <= 64 ? body.itemId : null
       if (!title || !Number.isFinite(position) || position < 0 || position > 86_400 || !isMomentFace(body.emoji)) {
         return ack({ ok: false, error: 'That moment could not be pinned' })

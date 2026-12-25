@@ -62,13 +62,26 @@ function blank(): Session {
   }
 }
 
+/** How long after running out a sitting is still the one people are in. */
+const FORGOTTEN_MS = 60 * 60_000
+
+/**
+ * A timer nobody stopped is still running when they come back tomorrow, long
+ * past zero and halfway through yesterday's count. That is a new sitting, so
+ * they get a fresh one, set to the lengths they chose.
+ */
 function session(roomId: string): Session {
-  let found = sessions.get(roomId)
-  if (!found) {
-    found = blank()
-    sessions.set(roomId, found)
+  const found = sessions.get(roomId)
+  const forgotten = found?.running && Date.now() - found.at > found.remaining * 1000 + FORGOTTEN_MS
+  if (found && !forgotten) return found
+
+  const fresh = blank()
+  if (found) {
+    fresh.durations = found.durations
+    fresh.remaining = found.durations.focus
   }
-  return found
+  sessions.set(roomId, fresh)
+  return fresh
 }
 
 /**
@@ -217,8 +230,4 @@ export function apply(
   state.by = { id: user.id, name: user.name, action: control.action }
 
   return snapshot(roomId)
-}
-
-export function dropRoom(roomId: string) {
-  sessions.delete(roomId)
 }

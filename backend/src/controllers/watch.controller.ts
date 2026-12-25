@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { iceConfig } from '../services/turn.service.js'
 import {
   isPublishing,
+  publishedFor,
   publishInBackground,
   readPublished,
   unpublish,
@@ -14,16 +15,20 @@ import {
   discardUpload,
   finishUpload,
   listLibrary,
+  titleOf,
   UPLOAD_DIR,
   UPLOAD_ROUTE,
+  uploadNotes,
 } from '../services/upload.service.js'
 
 import * as queueModel from '../models/queue.model.js'
 import { resolveSource, searchAvailable, searchYouTube } from '../services/sources.service.js'
-import { assertMembership } from '../services/room.service.js'
+import { assertMembership, roomsBelongedTo } from '../services/room.service.js'
 import * as watchState from '../services/watch.service.js'
 import { WATCH_SOURCES } from '../services/watch.service.js'
+import { takeOff } from '../sockets/watch.gateway.js'
 import { HttpError } from '../utils/HttpError.js'
+import { tidy } from '../utils/text.js'
 
 /**
  * Everything about the watch feature that isn't playback.
@@ -83,8 +88,9 @@ export async function resolve(req: Request, res: Response) {
 export async function upload(req: Request, res: Response) {
   const file = (req as Request & { file?: Express.Multer.File }).file
 
+  let roomId: string
   try {
-    await gate(req)
+    roomId = await gate(req)
   } catch (cause) {
     if (file) await discardUpload(req, file)
     throw cause
@@ -92,8 +98,7 @@ export async function upload(req: Request, res: Response) {
 
   if (!file) throw HttpError.badRequest('No file was uploaded')
 
-  const title = path.parse(file.originalname).name || 'Uploaded video'
-  const stored = await finishUpload(req, file)
+  const stored = await finishUpload(req, file, { kind: 'video', by: req.userId!, roomId, packaging: 0 })
 
   /*
    * Start the CDN version, but answer now.
@@ -109,7 +114,7 @@ export async function upload(req: Request, res: Response) {
     resolved: {
       source: 'file' as const,
       ref: `${UPLOAD_ROUTE}/${stored}`,
-      title,
+      title: titleOf(file),
       duration: null,
       thumbnail: null,
     },
@@ -169,6 +174,14 @@ export async function library(req: Request, res: Response) {
  * safe way to turn one into a filesystem path is to refuse to build a path at
  * all until it has been found in a listing that was made here.
  */
+/** Everyone can see every film here, but one can only be thrown away by the people it belongs to. */
+async function mayDelete(userId: string, file: string) {
+  const note = (await uploadNotes.read())[file]
+  /* Put there by hand, or from before this was written down: anybody's, as it always was. */
+  if (!note || note.by === userId) return true
+  return (await roomsBelongedTo(userId, [note.roomId])).length > 0
+}
+
 export async function removeFromLibrary(req: Request, res: Response) {
   await gate(req)
 
@@ -177,6 +190,18 @@ export async function removeFromLibrary(req: Request, res: Response) {
   const match = items.find((item) => item.file === requested)
   if (!match) throw HttpError.notFound('No such file on the server')
 
+  if (!(await mayDelete(req.userId!, match.file))) {
+    throw HttpError.forbidden('Only the person who added that film, or somebody in their room, can delete it.')
+  }
+
+  /* It would stop dead for them, and there is no getting it back. */
+  const live = await publishedFor(match.file)
+  const refs = new Set([match.ref, `${UPLOAD_ROUTE}/${match.file}`, live?.url])
+  const isThis = (item: watchState.WatchItem) => item.source === 'file' && refs.has(item.ref)
+  if (watchState.roomsWatching(isThis, req.userId!).length > 0) {
+    throw HttpError.conflict('Somebody is watching that one right now. Try again when they have finished.')
+  }
+
   /* Publishing reads the source and writes thousands of objects under a
      prefix this would be deleting from — let it finish rather than racing it
      into a half-published state nothing can clean up. */
@@ -184,8 +209,12 @@ export async function removeFromLibrary(req: Request, res: Response) {
     throw HttpError.badRequest('That one is still being published. Try again once it finishes.')
   }
 
+  takeOff(isThis, { id: req.userId!, name: '' })
   const { removed, wasPublished } = await unpublish(match.file)
   await rm(path.join(UPLOAD_DIR, match.file), { force: true })
+  await uploadNotes.change((notes) => {
+    delete notes[match.file]
+  })
 
   res.json({ file: match.file, wasPublished, objectsRemoved: removed })
 }
@@ -195,11 +224,14 @@ export async function queue(req: Request, res: Response) {
   res.json({ items: await queueModel.listQueue(roomId) })
 }
 
+/** A day. Nothing real is longer, and the database cannot hold just any number. */
+const MAX_SECONDS = 86_400
+
 const addBody = z.object({
   source: z.enum(WATCH_SOURCES),
   ref: z.string().trim().min(1).max(600),
-  title: z.string().trim().min(1).max(300),
-  duration: z.number().int().positive().nullable().optional(),
+  title: z.string().trim().min(1).max(300).transform((title) => tidy(title)),
+  duration: z.number().int().positive().max(MAX_SECONDS).nullable().optional(),
   thumbnail: z.string().trim().max(600).nullable().optional(),
   /** "Play next": straight after what is playing, not the end. */
   next: z.boolean().optional(),
@@ -250,5 +282,6 @@ export async function reorder(req: Request, res: Response) {
   const parsed = reorderBody.safeParse(req.body)
   if (!parsed.success) throw HttpError.badRequest('Could not reorder the queue')
 
-  res.json({ items: await queueModel.reorderQueue(roomId, parsed.data.ids) })
+  const playing = watchState.snapshot(roomId).item?.id ?? null
+  res.json({ items: await queueModel.reorderQueue(roomId, parsed.data.ids, playing) })
 }

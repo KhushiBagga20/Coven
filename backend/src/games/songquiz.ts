@@ -4,7 +4,7 @@ import {
   type CatalogSong,
   type SongCategory,
 } from '../services/songQuizCatalog.service.js'
-import { shuffle, type Ctx, type GameDef } from './engine.js'
+import { chosen, shuffle, type Ctx, type GameDef } from './engine.js'
 import { quizGame, type Quiz, type QuizItem, type QuizOptions } from './quiz.js'
 import { discoverSongs } from '../services/songMetadata.service.js'
 import { seenFor } from '../services/seen.service.js'
@@ -281,8 +281,12 @@ export const songQuiz: GameDef<Quiz, Options> = {
         return state.playbackLoading ? loaded(state, ctx) : audible(state, ctx)
       }
       // Nobody is in yet, but someone is only waiting on a permission tap —
-      // that is a person deciding, not a failure. Their tap restarts the timer.
-      if (old.soundBlocked?.length) return previous
+      // that is a person deciding, not a failure. Look again in a while: once
+      // one person has tapped, the rest are not waited for indefinitely.
+      if (old.soundBlocked?.length) {
+        ctx.schedule(15_000, action, payload)
+        return previous
+      }
       return pauseAudio(structuredClone(old), ctx)
     }
     if (action === 'clip-retry') {
@@ -338,7 +342,7 @@ export const songQuiz: GameDef<Quiz, Options> = {
     }
     if (!by || !previous.players.some((player) => player.id === by.id)) return { error: 'Join the game to play' }
     if (old.playbackError || !['ready', 'question'].includes(previous.phase) || payload.round !== previous.round || payload.ref !== current?.media?.ref) return previous
-    if (![2, 5, 100, 101, 150].includes(Number(payload.code))) return previous
+    if (![2, 5, 100, 101, 150].includes(chosen(payload.code))) return previous
     const state: SongState = structuredClone(previous)
     ctx.clearSchedule()
     state.picks = {}

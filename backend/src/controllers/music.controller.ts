@@ -7,14 +7,17 @@ import { lyricsFor } from '../services/lyrics.service.js'
 import * as trackModel from '../models/track.model.js'
 import * as musicState from '../services/music.service.js'
 import { MUSIC_SOURCES } from '../services/music.service.js'
+import { trackBody } from '../services/trackBody.js'
 import { findAlternatives } from '../services/playlistImport.service.js'
 import { importProgress, startImport } from '../services/playlistImport.service.js'
 import { announcePlaylists } from '../sockets/music.gateway.js'
 import { rankSongs, uploadKind } from '../services/musicRank.js'
 import { assertMembership } from '../services/room.service.js'
 import {
+  BAD_LINK,
   searchAvailable,
   searchYouTube,
+  nameFromUrl,
   youtubeIdFrom,
   youtubeOEmbed,
 } from '../services/sources.service.js'
@@ -23,6 +26,7 @@ import {
   discardUpload,
   finishUpload,
   listAudioLibrary,
+  titleOf,
   UPLOAD_ROUTE,
 } from '../services/upload.service.js'
 import { HttpError } from '../utils/HttpError.js'
@@ -144,7 +148,8 @@ export async function resolve(req: Request, res: Response) {
   }
 
   if (/^https?:\/\//i.test(input) && AUDIO_URL.test(input)) {
-    const name = decodeURIComponent(new URL(input).pathname.split('/').pop() ?? 'Track')
+    const name = nameFromUrl(input)
+    if (name === null) throw HttpError.badRequest(BAD_LINK)
     res.json({
       resolved: {
         source: 'file' as const,
@@ -179,8 +184,9 @@ export async function library(req: Request, res: Response) {
 export async function upload(req: Request, res: Response) {
   const file = (req as Request & { file?: Express.Multer.File }).file
 
+  let roomId: string
   try {
-    await gate(req)
+    roomId = await gate(req)
   } catch (cause) {
     if (file) await discardUpload(req, file)
     throw cause
@@ -188,14 +194,13 @@ export async function upload(req: Request, res: Response) {
 
   if (!file) throw HttpError.badRequest('No file was uploaded')
 
-  const title = path.parse(file.originalname).name || 'Track'
-  const stored = await finishUpload(req, file)
+  const stored = await finishUpload(req, file, { kind: 'audio', by: req.userId!, roomId })
 
   res.status(201).json({
     resolved: {
       source: 'file' as const,
       ref: `${UPLOAD_ROUTE}/${encodeURIComponent(stored)}`,
-      title,
+      title: titleOf(file),
       artist: null,
       album: null,
       artwork: null,
@@ -209,17 +214,8 @@ export async function queue(req: Request, res: Response) {
   res.json({ items: await trackModel.listTracks(roomId) })
 }
 
-const addBody = z.object({
-  source: z.enum(MUSIC_SOURCES),
-  ref: z.string().trim().min(1).max(600),
-  title: z.string().trim().min(1).max(300),
-  artist: z.string().trim().max(200).nullable().optional(),
-  album: z.string().trim().max(200).nullable().optional(),
-  artwork: z.string().trim().max(600).nullable().optional(),
-  duration: z.number().int().positive().nullable().optional(),
-  /** "Play next": straight after what is playing, not the end. */
-  next: z.boolean().optional(),
-})
+/** "Play next" goes straight after what is playing, not to the end. */
+const addBody = trackBody.extend({ next: z.boolean().optional() })
 
 export async function add(req: Request, res: Response) {
   const roomId = await gate(req)
@@ -295,16 +291,6 @@ export async function clear(req: Request, res: Response) {
 }
 
 /* ── Library: playlists, likes, suggestions ───────────────────────────── */
-
-const trackBody = z.object({
-  source: z.enum(MUSIC_SOURCES),
-  ref: z.string().trim().min(1).max(600),
-  title: z.string().trim().min(1).max(300),
-  artist: z.string().trim().max(200).nullable().optional(),
-  album: z.string().trim().max(200).nullable().optional(),
-  artwork: z.string().trim().max(600).nullable().optional(),
-  duration: z.number().int().positive().nullable().optional(),
-})
 
 /** Every playlist, with how far along any import into it is. */
 async function playlistsWithProgress(roomId: string) {
@@ -449,7 +435,8 @@ export async function reorder(req: Request, res: Response) {
   const parsed = reorderBody.safeParse(req.body)
   if (!parsed.success) throw HttpError.badRequest('Could not reorder the queue')
 
-  res.json({ items: await trackModel.reorderTracks(roomId, parsed.data.ids) })
+  const playing = musicState.snapshot(roomId).track?.id ?? null
+  res.json({ items: await trackModel.reorderTracks(roomId, parsed.data.ids, playing) })
 }
 
 /**

@@ -1,10 +1,11 @@
 import type { Server, Socket } from 'socket.io'
 
 import * as queueModel from '../models/queue.model.js'
-import { onPublished, onPublishFailed, playableRef, shouldWaitFor, subtitlesForRef } from '../services/publish.service.js'
-import { assertMembership } from '../services/room.service.js'
+import { onPublished, onPublishFailed, publishedBehind, shouldWaitFor, uploadBehind } from '../services/publish.service.js'
 import * as watch from '../services/watch.service.js'
 import { socketUser } from './presence.gateway.js'
+import { roomGuard } from './roomAuth.js'
+import { stageDoor } from './stage.js'
 
 /**
  * Synchronised playback.
@@ -37,46 +38,45 @@ function toItem(row: {
 }
 
 /**
- * The same item, plus whatever subtitles were published alongside it.
+ * The same item, as the best copy of it there is.
  *
- * Only the item actually going on screen is enriched — the queue behind it
- * doesn't need its subtitle lists, and looking them all up would read the
- * index once per row for something nobody is reading yet.
+ * Only the item actually going on screen is looked up: the queue behind it is
+ * not being watched yet, and may well be packaged by the time it is.
  */
-async function toItemWithTracks(row: Parameters<typeof toItem>[0]): Promise<watch.WatchItem> {
+async function toBestItem(row: Parameters<typeof toItem>[0]): Promise<watch.WatchItem> {
   const item = toItem(row)
-  /* An upload plays from the CDN once it has been published there — see `playableRef`. */
-  const ref = item.source === 'file' ? await playableRef(item.ref) : item.ref
+  if (item.source !== 'file') return { ...item, subtitles: [] }
+
+  const entry = await publishedBehind(item.ref)
+  if (entry) {
+    return { ...item, ref: entry.url, duration: item.duration ?? entry.durationSeconds, subtitles: entry.subtitles ?? [] }
+  }
   /* Still packaging: hold the room on "getting it ready" rather than start the
      raw file, which buffers for anyone slower than its bitrate. */
-  const local = item.source === 'file' ? /^\/uploads\/([^/]+)$/.exec(ref) : null
-  const file = local ? safeDecode(local[1]!) : null
+  const file = uploadBehind(item.ref)
   const preparing = file !== null && shouldWaitFor(file)
-  return { ...item, ref, subtitles: await subtitlesForRef(ref), ...(preparing ? { preparing: true } : {}) }
-}
-
-function safeDecode(value: string) {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return null
-  }
+  return { ...item, subtitles: [], ...(preparing ? { preparing: true } : {}) }
 }
 
 /** Whether a queued upload's ref points at this file in the uploads folder. */
-const isLocalCopyOf = (file: string) => (item: watch.WatchItem) => {
-  if (item.source !== 'file') return false
-  try {
-    return decodeURIComponent(item.ref) === `/uploads/${file}`
-  } catch {
-    return false
-  }
-}
+const isLocalCopyOf = (file: string) => (item: watch.WatchItem) =>
+  item.source === 'file' && uploadBehind(item.ref) === file
 
 function roomIdFrom(raw: unknown): string | null {
   if (typeof raw !== 'object' || raw === null) return null
   const value = (raw as { roomId?: unknown }).roomId
   return typeof value === 'string' ? value : null
+}
+
+/** Set once the gateway is attached, so REST work can reach the room too. */
+let watchIo: Server | null = null
+
+/** A film is being deleted: anywhere it is still loaded, though nobody is watching, goes back to an empty screen. */
+export function takeOff(matches: (item: watch.WatchItem) => boolean, by: { id: string; name: string }) {
+  for (const roomId of watch.roomsShowing(matches)) {
+    const state = watch.apply(roomId, by, { action: 'advance', item: null })
+    watchIo?.to(watchStageRoom(roomId)).emit('watch:state', state)
+  }
 }
 
 function numberFrom(raw: unknown, key: string): number | undefined {
@@ -85,6 +85,7 @@ function numberFrom(raw: unknown, key: string): number | undefined {
 }
 
 export function attachWatchGateway(io: Server) {
+  watchIo = io
   /*
    * A film finishes publishing while a room is already watching it from this
    * machine: switch them over where they are. One short rebuffer at the swap,
@@ -94,7 +95,11 @@ export function attachWatchGateway(io: Server) {
     for (const roomId of watch.roomsShowing(isLocalCopyOf(file))) {
       io.to(watchStageRoom(roomId)).emit(
         'watch:state',
-        watch.apply(roomId, { id: 'huddle', name: '' }, { action: 'upgrade', ref: entry.url, subtitles: entry.subtitles ?? [] }),
+        watch.apply(
+          roomId,
+          { id: 'huddle', name: '' },
+          { action: 'upgrade', ref: entry.url, subtitles: entry.subtitles ?? [], duration: entry.durationSeconds },
+        ),
       )
     }
   })
@@ -118,36 +123,11 @@ export function attachWatchGateway(io: Server) {
     /* The presence gateway stores `userId`; attribution wants a plain actor. */
     const self = { id: state.userId, name: state.name }
 
-    /** Rooms whose stage this socket currently has open. */
-    const staged = new Set<string>()
-    /** Opens still awaiting their join, so a double-fire can't double-count. */
-    const opening = new Set<string>()
-    /** A close that arrived while the matching open was still in flight. */
-    const closePending = new Set<string>()
-    /** Rooms this socket has already proved membership of. */
-    const verified = new Set<string>()
-
-    /*
-     * Membership is checked against the database, not against `socket.rooms`.
-     *
-     * The obvious version — "you must already be in the socket.io room" — has a
-     * race that shows up constantly in practice: the presence join is async, so
-     * a client that walks into a room and immediately opens the stage arrives
-     * before its own join has resolved, and every watch event is silently
-     * dropped. That is the difference between the stage working and the stage
-     * showing nothing, on the same code, depending on how fast you clicked.
-     */
-    const may = async (roomId: string | null): Promise<boolean> => {
-      if (!roomId) return false
-      if (verified.has(roomId)) return true
-      try {
-        await assertMembership(self.id, roomId)
-        verified.add(roomId)
-        return true
-      } catch {
-        return false
-      }
-    }
+    const may = roomGuard(socket, self.id)
+    const stage = stageDoor(socket, watchStageRoom, may)
+    /* A player that finished while the connection was down says so the moment
+       it is back, which is before the page has been opened again. */
+    let lateEnd: { roomId: string; seq: number } | null = null
 
     const pushState = (roomId: string) => {
       io.to(watchStageRoom(roomId)).emit('watch:state', watch.snapshot(roomId))
@@ -179,41 +159,16 @@ export function attachWatchGateway(io: Server) {
     })
 
     const leaveStage = (roomId: string) => {
-      if (!staged.has(roomId)) return
-      staged.delete(roomId)
-      void socket.leave(watchStageRoom(roomId))
+      if (!stage.close(roomId)) return
       watch.removeViewer(roomId, socket.id)
       pushViewers(roomId)
       /* Emptying the stage pauses the room, so tell whoever is left. */
       pushState(roomId)
     }
 
-    /*
-     * Idempotent, and safe against React mounting the stage twice.
-     *
-     * StrictMode fires open → close → open, and the `await` in here means those
-     * can interleave. Counting the viewer only after the await, behind an
-     * in-flight guard, is what stops one person being counted twice and the
-     * session never emptying.
-     */
     socket.on('watch:open', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || staged.has(roomId) || opening.has(roomId)) return
-      if (!(await may(roomId)) || staged.has(roomId) || opening.has(roomId)) return
-
-      opening.add(roomId)
-      try {
-        await socket.join(watchStageRoom(roomId))
-        staged.add(roomId)
-      } finally {
-        opening.delete(roomId)
-      }
-
-      /* A close raced ahead of us — honour it rather than leaving a ghost. */
-      if (closePending.delete(roomId)) {
-        leaveStage(roomId)
-        return
-      }
+      if (!roomId || !(await stage.open(roomId))) return
 
       const first = watch.addViewer(roomId, socket.id, self.id, self.name) === 1
       /* Only the first person opening it is news. After that the stage is
@@ -225,26 +180,29 @@ export function attachWatchGateway(io: Server) {
         })
       }
 
+      /* Nobody was connected when it finished, so nobody has moved the room on.
+         Their player reached the end already and will not say so twice. */
+      const { item, ...current } = watch.snapshot(roomId)
+      const late = lateEnd?.roomId === roomId ? lateEnd.seq : null
+      lateEnd = null
+      if (item && (first || late !== null) && watch.ranOut(current, item.duration, late)) await finished(roomId, current.seq)
+
       socket.emit('watch:stream-ready', { roomId })
       socket.emit('watch:state', watch.apply(roomId, self, { action: 'open' }))
-      await pushQueue(roomId)
       pushViewers(roomId)
+      /* Theirs alone: arriving changed nothing in it for anybody else. */
+      socket.emit('watch:queue', { roomId, items: await queueModel.listQueue(roomId) })
     })
 
     socket.on('watch:close', (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId) return
-      if (opening.has(roomId)) {
-        closePending.add(roomId)
-        return
-      }
-      leaveStage(roomId)
+      if (roomId) leaveStage(roomId)
     })
 
     /** A late joiner, or a socket that just reconnected, asking where we are. */
     socket.on('watch:sync-request', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!(await may(roomId)) || !roomId) return
+      if (!roomId || !(await may(roomId))) return
       socket.emit('watch:state', watch.snapshot(roomId))
       socket.emit('watch:queue', { roomId, items: await queueModel.listQueue(roomId) })
     })
@@ -258,13 +216,13 @@ export function attachWatchGateway(io: Server) {
      */
     socket.on('watch:queue-sync', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!(await may(roomId)) || !roomId) return
+      if (!roomId || !(await may(roomId))) return
       await pushQueue(roomId)
     })
 
     socket.on('watch:control', (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || !staged.has(roomId)) return
+      if (!roomId || !stage.has(roomId)) return
 
       const body = (raw ?? {}) as Record<string, unknown>
       const action = body.action
@@ -302,7 +260,7 @@ export function attachWatchGateway(io: Server) {
     /** Put a specific queue item on, now. */
     socket.on('watch:load', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || !staged.has(roomId)) return
+      if (!roomId || !stage.has(roomId)) return
 
       const itemId = (raw as { itemId?: unknown }).itemId
       if (typeof itemId !== 'string') return
@@ -311,7 +269,7 @@ export function attachWatchGateway(io: Server) {
       if (!row) return
 
       const position = numberFrom(raw, 'position')
-      const item = await toItemWithTracks(row)
+      const item = await toBestItem(row)
       const current = watch.snapshot(roomId)
       const sameItem = position === undefined && current.item?.id === itemId
       const state = sameItem
@@ -331,7 +289,7 @@ export function attachWatchGateway(io: Server) {
     socket.on('watch:stream-start', async (raw: unknown, ack: unknown) => {
       if (typeof ack !== 'function') return
       const roomId = roomIdFrom(raw)
-      if (!roomId || !staged.has(roomId)) return ack({ ok: false, error: 'Reconnect to the watch room.' })
+      if (!roomId || !stage.has(roomId)) return ack({ ok: false, error: 'Reconnect to the watch room.' })
       const position = numberFrom(raw, 'position')
       const { itemId } = raw as { itemId?: unknown }
       if (typeof itemId !== 'string' || position === undefined || position < 0) {
@@ -340,7 +298,7 @@ export function attachWatchGateway(io: Server) {
 
       try {
         const row = await queueModel.findQueueItem(roomId, itemId)
-        if (row?.source !== 'external' || !staged.has(roomId) || !socket.connected) {
+        if (row?.source !== 'external' || !stage.has(roomId) || !socket.connected) {
           return ack({ ok: false, error: 'Could not start this streaming title in the room.' })
         }
         const previous = watch.snapshot(roomId).item?.id ?? null
@@ -366,24 +324,26 @@ export function attachWatchGateway(io: Server) {
      */
     socket.on('watch:ended', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || !staged.has(roomId)) return
-
+      if (!roomId) return
       const seq = numberFrom((raw ?? {}) as Record<string, unknown>, 'seq')
+      if (stage.has(roomId)) await finished(roomId, seq)
+      else if (seq !== undefined) lateEnd = { roomId, seq }
+    })
+
+    const finished = async (roomId: string, seq: number | undefined) => {
       const current = watch.snapshot(roomId)
       if (seq !== undefined && seq !== current.seq) return
       if (!current.item) return
 
       const next = await queueModel.nextInQueue(roomId, current.item.id)
-      io.to(watchStageRoom(roomId)).emit(
-        'watch:state',
-        watch.apply(roomId, self, {
-          action: 'advance',
-          item: next ? await toItemWithTracks(next) : null,
-        }),
-      )
+      const item = next ? await toBestItem(next) : null
+      /* Two people's players can both be past the check above while the queue
+         is being read. Whoever is second finds the film already changed. */
+      if (watch.snapshot(roomId).item?.id !== current.item.id) return
+      io.to(watchStageRoom(roomId)).emit('watch:state', watch.apply(roomId, self, { action: 'advance', item }))
       await queueModel.retirePlayed(roomId, current.item.id, next?.id ?? null)
       await pushQueue(roomId)
-    })
+    }
 
     socket.on('disconnecting', () => {
       /* Swept by socket id across every room, not just the ones this
@@ -394,7 +354,7 @@ export function attachWatchGateway(io: Server) {
         io.to(roomId).emit('watch:viewers', { roomId, viewers: state.viewers })
         io.to(watchStageRoom(roomId)).emit('watch:state', state)
       }
-      staged.clear()
+      stage.clear()
     })
   })
 }

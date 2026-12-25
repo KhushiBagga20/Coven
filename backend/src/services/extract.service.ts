@@ -242,28 +242,41 @@ const IMAGE_TYPES: Record<string, string> = {
   webp: 'image/webp',
 }
 
-export function imagesIn(buffer: Buffer, limit = 40): EmbeddedImage[] {
+/** Above this, a picture is too big to be worth sending whole. */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+export function imagesIn(buffer: Buffer, limit: number): EmbeddedImage[] {
   try {
-    const found: EmbeddedImage[] = []
-    const files = unzipSync(new Uint8Array(buffer), {
-      filter: (entry) =>
-        /\/(media|images)\/[^/]+$/i.test(entry.name) &&
-        READABLE_IMAGE.test(entry.name) &&
-        entry.originalSize >= MEANINGFUL_IMAGE_BYTES,
+    const archive = new Uint8Array(buffer)
+
+    /* Chosen from the archive's own list first, so that only the ones wanted
+       are ever unpacked. A small file can hold gigabytes of pictures. */
+    const listed: { name: string; size: number }[] = []
+    unzipSync(archive, {
+      filter: ({ name, originalSize: size }) => {
+        const wanted = /\/(media|images)\/[^/]+$/i.test(name) && READABLE_IMAGE.test(name)
+        if (wanted && size >= MEANINGFUL_IMAGE_BYTES && size <= MAX_IMAGE_BYTES) listed.push({ name, size })
+        return false
+      },
     })
-
-    for (const [name, bytes] of Object.entries(files)) {
-      const extension = name.split('.').pop()?.toLowerCase() ?? 'png'
-      found.push({ name, bytes: Buffer.from(bytes), type: IMAGE_TYPES[extension] ?? 'image/png' })
-    }
-
     /* Largest first: if there is a cap to hit, the biggest pictures are the
        ones most likely to be a page of code rather than a small diagram. */
-    found.sort((a, b) => b.bytes.length - a.bytes.length)
-    return found.slice(0, limit)
+    const chosen = listed.sort((a, b) => b.size - a.size).slice(0, limit)
+    const names = new Set(chosen.map((image) => image.name))
+
+    const files = unzipSync(archive, { filter: (entry) => names.has(entry.name) })
+    return [...names].flatMap((name) => {
+      const extension = name.split('.').pop()?.toLowerCase() ?? 'png'
+      return files[name] ? [{ name, bytes: Buffer.from(files[name]), type: IMAGE_TYPES[extension] ?? 'image/png' }] : []
+    })
   } catch {
     return []
   }
+}
+
+/** Whether the pictures in a document outweigh its words by this many times. */
+export function pictureHeavy({ text, imageBytes = 0 }: Extracted, times: number) {
+  return imageBytes > 120_000 && imageBytes > Buffer.byteLength(text, 'utf8') * times
 }
 
 /** Read the named entries out of a ZIP, as UTF-8 text. */
@@ -309,7 +322,7 @@ function entities(text: string) {
   return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
     if (body.startsWith('#')) {
       const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1))
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : ''
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
     }
     return NAMED_ENTITIES[body.toLowerCase()] ?? whole
   })
@@ -330,7 +343,9 @@ function untag(markup: string, breaks: RegExp, hard?: RegExp) {
   return entities(
     text
       .replace(breaks, '\n\n')
-      .replace(/<[^>]*>/g, '')
+      /* Stopping at the next `<` as well: otherwise every one that never closes
+         is searched for to the end of the file, and there can be a great many. */
+      .replace(/<[^<>]*>/g, '')
       /* A run split across formatting spans must not weld into one word. */
       .replace(/ /g, ' '),
   )
@@ -380,7 +395,7 @@ function extractDocx(buffer: Buffer): Extracted {
 
   const text = order
     .map((name) =>
-      untag(parts.get(name)!, /<\/w:(p|tbl)>/g, /<w:(br|cr|tab)\b[^>]*\/?>/g),
+      untag(parts.get(name)!, /<\/w:(p|tbl)>/g, /<w:(br|cr|tab)\b[^<>]*>/g),
     )
     .join('\n\n')
 
@@ -400,7 +415,7 @@ function extractPptx(buffer: Buffer): Extracted {
       const number = name.match(/(\d+)\.xml$/)?.[1]
       const notes = parts.get(`ppt/notesSlides/notesSlide${number}.xml`)
 
-      const body = untag(parts.get(name)!, /<\/a:p>/g, /<a:br\b[^>]*\/?>/g)
+      const body = untag(parts.get(name)!, /<\/a:p>/g, /<a:br\b[^<>]*>/g)
       /* Speaker notes are usually the sentence the slide's three words were an
          abbreviation of, so they are worth more to a search than the slide. */
       const spoken = notes ? untag(notes, /<\/a:p>/g) : ''
@@ -419,7 +434,7 @@ function extractOpenDocument(buffer: Buffer): Extracted {
   if (!content) return { text: '', pages: 1, pageOffsets: [0] }
 
   const breaks = /<\/text:(p|h)>/g
-  const hard = /<text:(line-break|tab)\b[^>]*\/?>/g
+  const hard = /<text:(line-break|tab)\b[^<>]*>/g
 
   /* A presentation divides into slides the same way a deck does; a document
      has no page structure in the XML at all and stays one section. */
@@ -487,14 +502,16 @@ function extractXlsx(buffer: Buffer): Extracted {
 
   return fromSections(
     sheets.map((name, at) => {
-      const rows = [...(parts.get(name)!.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g) ?? [])].map((row) =>
-        [...row[1]!.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)]
-          .map(([, attrs, body]) => {
-            const value = body!.match(/<v>([\s\S]*?)<\/v>/)?.[1]
+      /* A blank cell that somebody has coloured in closes itself: `<c r="B1" s="4"/>`.
+         Read as an opening, it swallowed the next cell along. Same for rows. */
+      const rows = [...parts.get(name)!.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)].map((row) =>
+        [...(row[1] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)]
+          .map(([, attrs, body = '']) => {
+            const value = body.match(/<v>([\s\S]*?)<\/v>/)?.[1]
             /* t="s" means the value is a shared-string index; t="inlineStr"
                keeps its text in the cell. Anything else is a literal. */
             if (/\bt="s"/.test(attrs!)) return shared[Number(value)] ?? ''
-            if (/\bt="inlineStr"/.test(attrs!)) return untag(body!, /$^/g).trim()
+            if (/\bt="inlineStr"/.test(attrs!)) return untag(body, /$^/g).trim()
             return value ? entities(value) : ''
           })
           .filter(Boolean)
@@ -508,15 +525,38 @@ function extractXlsx(buffer: Buffer): Extracted {
   )
 }
 
+/**
+ * A page without its scripts, styles, menus and comments.
+ *
+ * Dropped whole, contents and all — a stylesheet embedded in the page is
+ * thousands of words of selectors that would swamp the prose. One pass, front
+ * to back, and a tag found never to close is not looked for again.
+ */
+function withoutFurniture(markup: string) {
+  const opening = /<(script|style|head|nav|footer)\b|<!--/gi
+  const neverCloses = new Set<string>()
+  let kept = ''
+  let from = 0
+  for (let found = opening.exec(markup); found; found = opening.exec(markup)) {
+    const tag = found[1]?.toLowerCase() ?? '--'
+    if (neverCloses.has(tag)) continue
+    const closing = tag === '--' ? /-->/g : new RegExp(`</${tag}\\s*>`, 'gi')
+    closing.lastIndex = opening.lastIndex
+    if (!closing.test(markup)) {
+      neverCloses.add(tag)
+      continue
+    }
+    kept += `${markup.slice(from, found.index)} `
+    from = opening.lastIndex = closing.lastIndex
+  }
+  return kept + markup.slice(from)
+}
+
 function htmlToText(markup: string) {
   return untag(
-    markup
-      /* Dropped whole, contents and all — a stylesheet embedded in the page
-         is thousands of words of selectors that would swamp the prose. */
-      .replace(/<(script|style|head|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' '),
-    /<\/(p|div|li|h[1-6]|tr|section|article|blockquote|pre)>/gi,
-    /<(br|hr)\b[^>]*\/?>/gi,
+    withoutFurniture(markup),
+    /<\/(p|div|li|dt|dd|h[1-6]|tr|table|section|article|header|main|aside|figcaption|blockquote|pre)>/gi,
+    /<(br|hr)\b[^<>]*>|<\/(td|th)>/gi,
   )
 }
 
@@ -614,10 +654,10 @@ export function familyOf(fileName: string, mimeType: string): Family {
  * so a scanned PDF is still beyond this, and says so rather than quietly
  * returning nothing as though it had looked.
  */
-export async function imagesFrom(filePath: string, mimeType: string): Promise<EmbeddedImage[]> {
+export async function imagesFrom(filePath: string, mimeType: string, limit: number): Promise<EmbeddedImage[]> {
   const family = familyOf(filePath, mimeType)
   if (!['docx', 'pptx', 'xlsx', 'opendocument', 'epub'].includes(family)) return []
-  return imagesIn(await readFile(filePath))
+  return imagesIn(await readFile(filePath), limit)
 }
 
 export async function extract(filePath: string, mimeType: string): Promise<Extracted> {
@@ -648,10 +688,10 @@ export async function extract(filePath: string, mimeType: string): Promise<Extra
 /**
  * Split text into passages to embed.
  *
- * Paragraph-first, because a paragraph is already the author's own idea of one
- * idea, and a cut through the middle of one produces two passages that each
- * half-say something. Only when a single paragraph is longer than the ceiling
- * does this fall back to cutting it at sentence boundaries.
+ * Cut between paragraphs where one ends near enough to the limit, because a
+ * paragraph is already the author's own idea of one idea. Failing that, after
+ * a sentence or a line — a table is one long paragraph of lines — then between
+ * words, and only in the middle of one if there is nowhere else at all.
  *
  * Sizes are in characters, not tokens — roughly four characters to a token for
  * English prose, so the ~2000/200 here is about the 500/50 tokens the design
@@ -674,47 +714,54 @@ function pageFor(offset: number, pageOffsets: number[]) {
   return page
 }
 
-export function chunk(extracted: Extracted): Chunk[] {
-  const { text, pageOffsets } = extracted
-  if (!text.trim()) return []
+/** The end of a sentence, in English or Hindi or Chinese, or of a line. */
+const STOP = /[.!?]["'”’)\]]*\s|[।。！？]|\n/g
 
-  const paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+/** How much of a full window to keep: all of it, up to the best place to stop. */
+function cut(window: string) {
+  const least = CHUNK_CHARS / 2
+
+  const paragraph = window.lastIndexOf('\n\n')
+  if (paragraph >= least) return paragraph
+
+  let stop = 0
+  for (const match of window.matchAll(STOP)) stop = match.index + match[0].length
+  if (stop >= least) return stop
+
+  const space = window.lastIndexOf(' ')
+  if (space >= least) return space
+
+  /* Never through the middle of an emoji. */
+  return /[\ud800-\udbff]$/.test(window) ? window.length - 1 : window.length
+}
+
+/** Where the next passage starts: a little before the last one ended, at the start of a word. */
+function overlapFrom(text: string, end: number) {
+  const back = text.slice(end - OVERLAP_CHARS, end)
+  const space = back.search(/\s\S/)
+  return space === -1 ? end : end - OVERLAP_CHARS + space + 1
+}
+
+export function chunk({ text, pageOffsets }: Extracted): Chunk[] {
   const chunks: Chunk[] = []
 
-  let buffer = ''
-  let bufferStart = 0
-  let cursor = 0
+  /* `start` includes the overlap, so an idea that straddles the join is present
+     in both neighbours rather than invisible to each of them. `fresh` is where
+     the new words begin, which is the page to cite. */
+  let start = 0
+  let fresh = 0
+  while (fresh < text.length) {
+    const window = text.slice(start, start + CHUNK_CHARS)
+    const last = start + CHUNK_CHARS >= text.length
+    const end = last ? text.length : start + cut(window)
 
-  const flush = () => {
-    const body = buffer.trim()
-    if (!body) return
-    chunks.push({ index: chunks.length, text: body, page: pageFor(bufferStart, pageOffsets) })
-    /* Carry the tail forward, so an idea that straddles the join is present in
-       both neighbours rather than invisible to each of them. */
-    buffer = body.length > OVERLAP_CHARS ? body.slice(-OVERLAP_CHARS) : body
-    bufferStart = cursor
-  }
-
-  for (const paragraph of paragraphs) {
-    if (paragraph.length > CHUNK_CHARS) {
-      /* One paragraph longer than a whole chunk — cut it at sentence ends. */
-      const sentences = paragraph.match(/[^.!?]+[.!?]+|\S+$/g) ?? [paragraph]
-      for (const sentence of sentences) {
-        if (buffer.length + sentence.length > CHUNK_CHARS) flush()
-        buffer += (buffer ? ' ' : '') + sentence.trim()
-        cursor += sentence.length
-      }
-      continue
+    const body = text.slice(start, end).trim()
+    if (text.slice(fresh, end).trim()) {
+      const words = fresh + text.slice(fresh, end).search(/\S/)
+      chunks.push({ index: chunks.length, text: body, page: pageFor(words, pageOffsets) })
     }
-
-    if (buffer.length + paragraph.length > CHUNK_CHARS) flush()
-    buffer += (buffer ? '\n\n' : '') + paragraph
-    cursor += paragraph.length + 2
-  }
-
-  const tail = buffer.trim()
-  if (tail && !chunks.some((entry) => entry.text === tail)) {
-    chunks.push({ index: chunks.length, text: tail, page: pageFor(bufferStart, pageOffsets) })
+    fresh = end
+    start = overlapFrom(text, end)
   }
 
   return chunks

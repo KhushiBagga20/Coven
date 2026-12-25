@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises'
+
 import type { Request, Response } from 'express'
 import { z } from 'zod'
 
@@ -15,6 +17,7 @@ import { assertMembership } from '../services/room.service.js'
 import * as syllabus from '../services/syllabus.service.js'
 import { discardUpload, finishUpload } from '../services/upload.service.js'
 import { HttpError } from '../utils/HttpError.js'
+import { tidy } from '../utils/text.js'
 
 /**
  * Everything on the study page that is a request rather than a live event.
@@ -129,8 +132,14 @@ export async function deleteSubject(req: Request, res: Response) {
     select: { id: true },
   })
   for (const file of files) await resources.remove(file.id)
+  const lessons = await prisma.explainer.findMany({ where: { subjectId: subject.id }, select: { id: true } })
+  for (const lesson of lessons) await explainer.discardAudio(lesson.id)
 
-  await prisma.subject.delete({ where: { id: subject.id } })
+  await prisma.$transaction([
+    /* Its tutor conversations only note which subject they were about, so nothing takes them with it. */
+    prisma.assistantMessage.deleteMany({ where: { roomId, subjectId: subject.id } }),
+    prisma.subject.deleteMany({ where: { id: subject.id } }),
+  ])
   res.json({ ok: true })
 }
 
@@ -181,16 +190,16 @@ export async function uploadResource(req: Request, res: Response) {
     throw cause
   }
 
-  const stored = await finishUpload(req, file)
-  const title = (req.body?.title as string | undefined)?.trim() || file.originalname || stored
+  const named = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
   const canEmbed = await embeddings.available()
+  const stored = await finishUpload(req, file)
 
   const resource = await prisma.resource.create({
     data: {
       roomId,
       subjectId: subject.id,
       addedById: req.userId!,
-      title: title.slice(0, 200),
+      title: tidy(named || file.originalname || stored, 200),
       file: stored,
       mimeType: file.mimetype,
       bytes: file.size,
@@ -202,6 +211,9 @@ export async function uploadResource(req: Request, res: Response) {
         ? null
         : 'No embedding provider is configured on this server, so documents cannot be made searchable.',
     },
+  }).catch(async (cause: unknown) => {
+    await rm(resources.filePath(stored), { force: true }).catch(() => undefined)
+    throw cause
   })
 
   if (canEmbed) resources.ingestInBackground(resource.id)
@@ -231,11 +243,12 @@ export async function retryResource(req: Request, res: Response) {
     throw HttpError.unavailable('No embedding provider is configured on this server.')
   }
 
-  await prisma.resource.update({
-    where: { id: resource.id },
+  /* Two people pressing it together get one reading of it, not two at once. */
+  const { count } = await prisma.resource.updateMany({
+    where: { id: resource.id, status: { in: ['failed', 'ready'] } },
     data: { status: 'pending', error: null },
   })
-  resources.ingestInBackground(resource.id)
+  if (count > 0) resources.ingestInBackground(resource.id)
   res.json({ ok: true })
 }
 
@@ -478,9 +491,9 @@ type AttemptRow = {
   }[]
 }
 
-function latestAttempt(setId: string, userId: string) {
+function latestAttempt(setId: string, userId: string, id?: string) {
   return prisma.mcqAttempt.findFirst({
-    where: { setId, userId },
+    where: { id, setId, userId },
     orderBy: { startedAt: 'desc' },
     select: {
       id: true,
@@ -569,23 +582,19 @@ export async function answerMcq(req: Request, res: Response) {
     attemptId = started.id
   }
 
-  const existing = await prisma.mcqAnswer.findUnique({
+  await prisma.mcqAnswer.upsert({
     where: { attemptId_questionId: { attemptId, questionId: question.id } },
-    select: { id: true },
+    create: {
+      attemptId,
+      questionId: question.id,
+      chosenIndex: input.chosenIndex,
+      correct: input.chosenIndex === question.correctIndex,
+    },
+    update: {},
   })
 
-  if (!existing) {
-    await prisma.mcqAnswer.create({
-      data: {
-        attemptId,
-        questionId: question.id,
-        chosenIndex: input.chosenIndex,
-        correct: input.chosenIndex === question.correctIndex,
-      },
-    })
-  }
-
-  const attempt = await latestAttempt(set.id, req.userId!)
+  /* This attempt, which is not always the latest: the same quiz can be open on two devices. */
+  const attempt = await latestAttempt(set.id, req.userId!, attemptId)
   const shaped = shapeAttempt(attempt!, set.questions.length)
 
   /* The last answer closes the attempt. The score is written onto the row
@@ -833,12 +842,20 @@ export async function getProblem(req: Request, res: Response) {
 
 const submitInput = z.object({
   language: z.string().min(1),
-  code: z.string().min(1, 'There is nothing to run.'),
+  code: z.string().min(1, 'There is nothing to run.').max(64_000, 'That is too much code to run.'),
   /** Sample cases only — the "Run" button, as distinct from "Submit". */
   samplesOnly: z.boolean().default(false),
   /** What the program printed for each case, when it ran on the person's own device. */
   outputs: z
-    .array(z.object({ id: z.string(), stdout: z.string().max(200_000), error: z.string().max(4000).nullable() }))
+    .array(
+      z.object({
+        id: z.string(),
+        /* Cut short rather than refused: a program that prints too much, or
+           fails with a long traceback, has still been run and can be marked. */
+        stdout: z.string().transform((text) => text.slice(0, 200_000)),
+        error: z.string().transform((text) => text.slice(0, 4000)).nullable(),
+      }),
+    )
     .max(100)
     .optional(),
 })
@@ -1184,15 +1201,14 @@ export async function retryExplainer(req: Request, res: Response) {
     throw HttpError.unavailable('Narration is not configured on this server, so lessons cannot be voiced.')
   }
 
-  const queued = await prisma.explainer.update({
-    where: { id: row.id },
+  /* The check above is for the message. This is the one that lets only one of two people through. */
+  const { count } = await prisma.explainer.updateMany({
+    where: { id: row.id, status: 'failed' },
     data: { status: 'pending', error: null },
-    include: { createdBy: { select: { id: true, name: true } } },
   })
+  if (count > 0) void explainer.retryInBackground(row.id)
 
-  void explainer.retryInBackground(row.id)
-
-  res.json({ explainer: shapeExplainer(queued, false) })
+  res.json({ explainer: shapeExplainer({ ...row, status: 'pending', error: null }, false) })
 }
 
 export async function deleteExplainer(req: Request, res: Response) {

@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io'
 import * as messageModel from '../models/message.model.js'
 import { socketUser } from './presence.gateway.js'
 import { tokenBucket } from '../utils/limiter.js'
+import { tidy } from '../utils/text.js'
 import { roomGuard } from './roomAuth.js'
 import { petHearsSorry } from './pet.gateway.js'
 
@@ -45,7 +46,7 @@ export function attachChatGateway(io: Server) {
       const roomId = await may(body.roomId)
       if (!roomId) return
 
-      const text = typeof body.body === 'string' ? body.body.trim() : ''
+      const text = typeof body.body === 'string' ? tidy(body.body.trim()) : ''
       if (!text || text.length > MAX_LENGTH) return
 
       const message = await messageModel.createMessage({
@@ -73,7 +74,7 @@ export function attachChatGateway(io: Server) {
       if (message.authorId !== self.id && !(await messageModel.isRoomOwner(roomId, self.id))) {
         return ack({ error: 'You can only delete your own messages' })
       }
-      await messageModel.deleteMessage(message.id)
+      if (!(await messageModel.deleteMessage(message.id, roomId))) return ack({ error: 'That message is already gone' })
       io.to(roomId).emit('chat:deleted', { roomId, id: message.id })
       ack({ ok: true })
     })

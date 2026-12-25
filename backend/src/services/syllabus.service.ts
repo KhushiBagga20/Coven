@@ -1,6 +1,6 @@
 import { prisma } from '../models/prisma.js'
 import * as azure from './azure.service.js'
-import { extract } from './extract.service.js'
+import { readDocument } from './documentReader.service.js'
 import { filePath } from './resource.service.js'
 import { HttpError } from '../utils/HttpError.js'
 
@@ -136,7 +136,7 @@ export async function readResource(resourceId: string) {
   const resource = await prisma.resource.findUnique({ where: { id: resourceId } })
   if (!resource) throw HttpError.notFound('That document is not here.')
 
-  const extracted = await extract(filePath(resource.file), resource.mimeType)
+  const { extracted } = await readDocument(filePath(resource.file), resource.mimeType)
   const outline = await read(extracted.text)
 
   const saved = await prisma.syllabus.upsert({
@@ -162,10 +162,15 @@ export async function readResource(resourceId: string) {
      course's real name from it — but one somebody deliberately named is left
      alone, because their name for it is the one they recognise. */
   const subject = await prisma.subject.findUnique({ where: { id: resource.subjectId } })
-  if (subject && (!subject.code || subject.name.trim().toLowerCase() === 'untitled')) {
+  const unnamed = subject?.name.trim().toLowerCase() === 'untitled'
+  if (subject && (!subject.code || unnamed)) {
     await prisma.subject.update({
       where: { id: subject.id },
-      data: { code: subject.code ?? outline.code, name: subject.name, blurb: subject.blurb ?? outline.title },
+      data: {
+        code: subject.code ?? outline.code,
+        name: (unnamed && outline.title) || subject.name,
+        blurb: subject.blurb ?? outline.title,
+      },
     })
   }
 

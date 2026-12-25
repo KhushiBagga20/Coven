@@ -30,6 +30,7 @@ test('a film still being packaged cannot be played, paused or scrubbed', () => {
 
 test('when packaging finishes the film starts from the beginning on the new copy', async () => {
   const room = 'prep-upgrade'
+  watch.addViewer(room, 'sock-a', 'a', 'Asha')
   watch.apply(room, user, { action: 'load', item: film(true) })
   await new Promise((resolve) => setTimeout(resolve, 60))
   const state = watch.apply(room, user, { action: 'upgrade', ref: 'https://cdn.example/master.m3u8', subtitles: [] })

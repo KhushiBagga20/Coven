@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto'
 
+import { report } from '../utils/contain.js'
+
 /**
  * Room party games, as plain state machines.
  *
@@ -70,8 +72,13 @@ export interface GameDef<S, O = unknown> {
   act: (state: S, by: Player | null, action: string, payload: Record<string, unknown>, ctx: Ctx) => Result<S>
   /** What this person sees. Anything not returned here never leaves the server. */
   view: (state: S, viewer: string) => unknown
-  /** Somebody walked in mid-game. Return null to keep them watching. */
-  /** Somebody arrives mid-game. `ctx` lets a game give them time — a clock to reset, say. */
+  /**
+   * Somebody arrives mid-game. Return null to keep them watching. `ctx` lets a
+   * game give them time — a clock to reset, say.
+   *
+   * It may be somebody coming back after `leave` took them out: their score is
+   * still in the state, and they carry on from it.
+   */
   join?: (state: S, player: Player, ctx: Ctx) => S | null
   /**
    * Somebody has been gone from the room long enough that they are not coming
@@ -105,7 +112,13 @@ export function liveCtx(
     schedule: (ms, action, payload = {}) => {
       const timer = setTimeout(() => {
         timers.delete(timer)
-        dispatch(action, payload)
+        /* Nothing is above a timer to catch what it throws, and an uncaught
+           error ends the server — every room with it, not just this game. */
+        try {
+          dispatch(action, payload)
+        } catch (cause) {
+          report(`game timer "${action}" failed`, cause)
+        }
       }, ms)
       timers.add(timer)
     },
@@ -128,6 +141,20 @@ export function shuffle<T>(list: readonly T[], ctx: Pick<Ctx, 'random'>): T[] {
     ;[out[i], out[j]] = [out[j]!, out[i]!]
   }
   return out
+}
+
+/** Which one they chose. Not a number if what they sent isn't one, which is none of them. */
+export const chosen = (raw: unknown) => (typeof raw === 'number' ? raw : Number.NaN)
+
+/**
+ * How many turns to add for somebody sitting down at the end of the order: one
+ * each time round, so nobody else loses any of theirs — and, for somebody
+ * coming back, no more than they still had when they left.
+ */
+export function turnsForNewcomer(current: number, seats: number, turnsLeft: number, owed = Number.POSITIVE_INFINITY) {
+  let theirs = 0
+  for (let k = 0; k <= turnsLeft; k++) if ((current + k) % seats === seats - 1) theirs += 1
+  return Math.min(theirs, owed)
 }
 
 export const text = (raw: unknown, max: number) => (typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ').slice(0, max) : '')

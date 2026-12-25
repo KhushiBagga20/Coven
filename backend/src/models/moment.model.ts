@@ -43,6 +43,6 @@ export async function removeMoment(roomId: string, momentId: string, userId: str
   })
   if (!moment) return false
   if (moment.createdById !== userId && moment.room.ownerId !== userId) return false
-  await prisma.moment.delete({ where: { id: momentId } })
-  return true
+  /* Not `delete`, which fails if a second press of the button got there first. */
+  return (await prisma.moment.deleteMany({ where: { id: momentId, roomId } })).count > 0
 }

@@ -50,9 +50,9 @@ export async function discoverRooms(userId: string) {
     type: room.type,
     visibility: room.visibility,
     createdAt: room.createdAt,
-    memberCount: room.members.length,
+    memberCount: room._count.members,
     onlineCount: presenceFor(room.id).length,
-    joined: room.members.some((member) => member.user.id === userId),
+    joined: room.members.length > 0,
   }))
 }
 
@@ -67,6 +67,7 @@ export async function createRoom(
     slug: slugify(input.name),
     ownerId: userId,
   })
+  lastTouched.delete(userId)
   return serialiseRoom(room)
 }
 
@@ -100,6 +101,7 @@ export async function joinRoom(userId: string, roomId: string) {
   if (room.visibility !== 'open' && !isMember) throw HttpError.notFound('Room not found')
 
   await roomModel.joinRoom(userId, roomId)
+  lastTouched.delete(userId)
 
   const updated = await roomModel.findRoomById(roomId)
   return serialiseRoom(updated!)
@@ -117,17 +119,49 @@ export async function joinRoomByCode(userId: string, code: string) {
   if (!room) throw HttpError.notFound('No room with that code')
 
   await roomModel.joinRoom(userId, room.id)
+  lastTouched.delete(userId)
 
   const updated = await roomModel.findRoomById(room.id)
   return serialiseRoom(updated!)
+}
+
+/** The room each person was last seen in, and when that was written down. */
+const lastTouched = new Map<string, { roomId: string; at: number }>()
+const TOUCH_EVERY_MS = 60_000
+
+/**
+ * Note that somebody was here, which is what orders their list of rooms.
+ *
+ * Every request in a room passes through here, and saving the time on each one
+ * made every read wait for a write to reach the disk. The order only changes
+ * when they move to a different room, so that is saved at once, and staying
+ * put is saved once a minute.
+ */
+async function noteSeen(userId: string, roomId: string, membershipId: string) {
+  const last = lastTouched.get(userId)
+  const now = Date.now()
+  if (last?.roomId === roomId && now - last.at < TOUCH_EVERY_MS) return
+  if (lastTouched.size > 5_000) lastTouched.clear()
+  lastTouched.set(userId, { roomId, at: now })
+  await roomModel.touchMembership(membershipId)
 }
 
 /** Used by the socket gateway to gate presence on membership. */
 export async function assertMembership(userId: string, roomId: string) {
   const membership = await roomModel.findMembership(userId, roomId)
   if (!membership) throw HttpError.forbidden('You are not in this room')
-  await roomModel.touchMembership(membership.id)
+  await noteSeen(userId, roomId, membership.id)
   return membership
+}
+
+/**
+ * Which of these rooms somebody belongs to, asked in one go.
+ *
+ * Only a question: having a room in your list is not being in it, so unlike
+ * `assertMembership` this leaves "last seen" alone.
+ */
+export function roomsBelongedTo(userId: string, roomIds: string[]) {
+  return roomModel.findMemberRoomIds(userId, roomIds)
 }
 
 /**

@@ -1,5 +1,5 @@
 import { bankCardId, CARDS, DECKS, type Deck, type Kind } from './truthdare.cards.js'
-import { shuffle, text, type Ctx, type GameDef, type Player } from './engine.js'
+import { chosen, type Ctx, type GameDef, type Player, shuffle, text } from './engine.js'
 import { freshCards, keepSpares, recentlyUsed, takeSpares, type FreshCard } from './truthdare.fresh.js'
 import { seenFor } from '../services/seen.service.js'
 
@@ -226,7 +226,7 @@ export const truthDare: GameDef<TruthDare, Options> = {
           return state
         }
         if (action === 'pick') {
-          const card = state.offered[Number(payload.index)]
+          const card = state.offered[chosen(payload.index)]
           if (!card) return { error: 'Pick one of the cards' }
           state.card = card
           if (!state.used.includes(card.id)) state.used.push(card.id)
@@ -341,7 +341,7 @@ export const truthDare: GameDef<TruthDare, Options> = {
     return {
       ...state,
       players: [...state.players, player],
-      tally: { ...state.tally, [player.id]: { truths: 0, dares: 0, chickens: 0 } },
+      tally: { ...state.tally, [player.id]: state.tally[player.id] ?? { truths: 0, dares: 0, chickens: 0 } },
     }
   },
 

@@ -1,5 +1,5 @@
 import * as azure from './azure.service.js'
-import type { EmbeddedImage } from './extract.service.js'
+import { MAX_IMAGE_BYTES, type EmbeddedImage } from './extract.service.js'
 
 /**
  * Reading the pictures.
@@ -32,7 +32,7 @@ import type { EmbeddedImage } from './extract.service.js'
  * normal handout and small enough that one pathological upload cannot spend
  * an afternoon's quota on its own.
  */
-const MAX_IMAGES = 20
+export const MAX_IMAGES = 20
 
 /**
  * How many to send in a single request.
@@ -43,9 +43,6 @@ const MAX_IMAGES = 20
  * cuts the request count by three quarters.
  */
 const BATCH = 4
-
-/** Above this, a picture is too big to be worth sending whole. */
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 const SYSTEM = `You transcribe images taken from course material — lecture slides, handouts, textbook scans.
 
@@ -86,9 +83,10 @@ function dataUrl(image: EmbeddedImage) {
  * Failure is silent by design. This runs inside ingest, where the text that
  * *was* read is already worth having — losing the whole upload because the
  * vision half timed out would be a worse outcome than a document that is
- * merely as good as it used to be.
+ * merely as good as it used to be. `onFailure` is for a caller with something
+ * to lose: a document being read again already has its pictures' words.
  */
-export async function transcribe(images: EmbeddedImage[]): Promise<string> {
+export async function transcribe(images: EmbeddedImage[], onFailure: () => void = () => undefined): Promise<string> {
   if (!configured() || images.length === 0) return ''
 
   const usable = images.filter((image) => image.bytes.length <= MAX_IMAGE_BYTES).slice(0, MAX_IMAGES)
@@ -134,6 +132,7 @@ export async function transcribe(images: EmbeddedImage[]): Promise<string> {
     } catch {
       /* One bad batch does not spoil the rest — a rate limit part way through
          a deck should cost those four pictures, not all of them. */
+      onFailure()
     }
   }
 

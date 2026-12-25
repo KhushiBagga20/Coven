@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 
 import { env } from '../config/env.js'
+import { HttpError } from '../utils/HttpError.js'
+import { lane } from '../utils/lane.js'
 
 /**
  * Running code on the server's own machine, in a throwaway container.
@@ -38,7 +40,23 @@ export function supports(language: string) {
   return available() && LOCAL_LANGUAGES.includes(language)
 }
 
+/* Each of these is given two of the machine's cores and half a gigabyte. A
+   class pressing Submit together would otherwise take all of both from every
+   call, game and film on the server. */
+const inTurn = lane({
+  width: 2,
+  waiting: 10,
+  full: () => HttpError.unavailable('A lot of code is being run right now. Try again in a moment.'),
+})
+
 export function runLocally(language: string, code: string, inputs: string[]): Promise<LocalRun> {
+  return inTurn(() => runContainer(language, code, inputs))
+}
+
+/** 128 + SIGKILL: what a container that ran out of memory exits with. */
+const KILLED = 137
+
+function runContainer(language: string, code: string, inputs: string[]): Promise<LocalRun> {
   const name = `coven-judge-${randomUUID().slice(0, 12)}`
   const args = [
     'run',
@@ -93,9 +111,15 @@ export function runLocally(language: string, code: string, inputs: string[]): Pr
       try {
         resolve(JSON.parse(stdout) as LocalRun)
       } catch {
-        /* No JSON at all means the container never ran the job: no daemon,
-           no image. That is the judge being unavailable, not the code failing. */
-        reject(new JudgeUnavailable(`The local judge did not run (exit ${code}). ${stderr.trim().slice(0, 300)}`))
+        /* Only 137 says it was killed from outside. Anything else is docker
+           itself: no daemon, no image — it exits with 1 or 125 for those,
+           depending on its version. That is not the program's doing. */
+        if (code !== KILLED) {
+          return reject(new JudgeUnavailable(`The local judge did not run (exit ${code}). ${stderr.trim().slice(0, 300)}`))
+        }
+        /* It started, and was stopped before it could answer. Only the program
+           inside can do that — and sent to another judge, it would do it there. */
+        resolve({ compileError: 'The program used too much memory, and was stopped.', results: [] })
       }
     })
 

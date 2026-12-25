@@ -3,6 +3,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { lane } from '../utils/lane.js'
+
 /**
  * Python, run on this machine — for checking generated test cases.
  *
@@ -59,8 +61,17 @@ for _name in list(sys.modules):
         del sys.modules[_name]
 sys.meta_path.insert(0, _Blocked())
 
+class _Printed(io.StringIO):
+    """What it prints, up to a point: a loop that never ends would otherwise fill the memory."""
+    left = 1_000_000
+    def write(self, text):
+        self.left -= len(text)
+        if self.left < 0:
+            raise RuntimeError('printed too much')
+        return super().write(text)
+
 def __run_case(source, stdin):
-    out = io.StringIO()
+    out = _Printed()
     sys.stdin = io.TextIOWrapper(io.BytesIO(stdin.encode()), encoding='utf-8')
     sys.stdout = out
     error = None
@@ -106,6 +117,10 @@ let nextId = 0
 /* Per runner, so a killed one settles only its own runs. */
 const pending = new WeakMap<ChildProcess, Map<number, (value: PyResult[] | null) => void>>()
 
+function isResults(raw: unknown): raw is PyResult[] {
+  return Array.isArray(raw) && raw.every((r) => typeof r?.stdout === 'string' && (r.error === null || typeof r.error === 'string'))
+}
+
 function spawn() {
   const entry = createRequire(import.meta.url).resolve('pyodide/pyodide.mjs')
   const index = path.dirname(entry) + path.sep
@@ -124,10 +139,13 @@ function spawn() {
   )
   const waiting = new Map<number, (value: PyResult[] | null) => void>()
   pending.set(created, waiting)
-  created.on('message', (message: { id: number; results?: PyResult[]; failed?: string }) => {
-    if (message.failed) console.error('[syncroom] python runner:', message.failed)
-    waiting.get(message.id)?.(message.results ?? null)
-    waiting.delete(message.id)
+  created.on('message', (raw: unknown) => {
+    const { id, results, failed } = (raw ?? {}) as { id?: unknown; results?: unknown; failed?: unknown }
+    /* A program that got out of the sandbox can say anything it likes on this channel. */
+    if (typeof id !== 'number' || !waiting.has(id)) return
+    if (failed) console.error('[syncroom] python runner:', String(failed).slice(0, 500))
+    waiting.get(id)!(isResults(results) ? results : null)
+    waiting.delete(id)
   })
   let errors = ''
   created.stderr?.on('data', (chunk: Buffer) => {
@@ -155,8 +173,17 @@ function spawn() {
   return created
 }
 
+/* One program at a time, each with its own full measure of time. They used to
+   be timed from when they were sent: one that never finished used up the time of
+   everything behind it, and those problems were then saved unchecked. */
+const inTurn = lane({ width: 1 })
+
 /** Run one program against each input. Null when it could not be run at all. */
 export function runPython(code: string, inputs: string[], timeoutMs = BATCH_TIMEOUT_MS): Promise<PyResult[] | null> {
+  return inTurn(() => runNow(code, inputs, timeoutMs))
+}
+
+function runNow(code: string, inputs: string[], timeoutMs: number): Promise<PyResult[] | null> {
   worker ??= spawn()
   const current = worker
   const waiting = pending.get(current)!

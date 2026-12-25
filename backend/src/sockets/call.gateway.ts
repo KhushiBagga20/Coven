@@ -64,7 +64,7 @@ export function attachCallGateway(io: Server) {
 
     socket.on('call:join', async (raw: unknown) => {
       const roomId = await may((raw as { roomId?: unknown })?.roomId)
-      if (!roomId || joined.has(roomId)) return
+      if (!roomId || joined.has(roomId) || !socket.connected) return
 
       /* Prune first, so a room can never be wedged at "full" by peers that
          are no longer connected. */

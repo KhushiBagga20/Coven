@@ -11,8 +11,11 @@ import {
   removePresence,
   setCharacter,
 } from '../services/presence.service.js'
-import { assertMembership } from '../services/room.service.js'
+import { assertMembership, roomsBelongedTo } from '../services/room.service.js'
 import { readSession, tokenFrom } from '../services/token.service.js'
+import { contain, report } from '../utils/contain.js'
+import { tokenBucket } from '../utils/limiter.js'
+import { MAX_ID } from './roomAuth.js'
 
 type SocketState = { userId: string; name: string; joined: Set<string> }
 const state = new WeakMap<Socket, SocketState>()
@@ -32,11 +35,34 @@ export function socketUser(socket: Socket) {
 function roomIdFrom(raw: unknown): string | null {
   if (typeof raw !== 'object' || raw === null) return null
   const value = (raw as { roomId?: unknown }).roomId
-  return typeof value === 'string' ? value : null
+  return typeof value === 'string' && value.length <= MAX_ID ? value : null
 }
 
-/* Namespaced so a watch channel can never collide with a real room id. */
-const WATCH_PREFIX = 'watch:'
+/**
+ * Questions whose answer is a whole list, or a whole list sent to everyone.
+ *
+ * A page asks a handful as it opens. Asked without end they would fill this
+ * machine's memory with answers faster than anybody could read them.
+ */
+const COSTLY = new Set([
+  'chat:history',
+  'moment:list',
+  'music:playlists-sync',
+  'music:queue-sync',
+  'music:sync-request',
+  'pet:get',
+  'presence:watch',
+  'watch:queue-sync',
+  'watch:sync-request',
+])
+
+/*
+ * Namespaced so this can never collide with a real room id, nor with another
+ * gateway's channel. It once shared `watch:` with the film player's own, and
+ * clearing the one threw people out of the other: opening the room list while
+ * a film was on quietly stopped it following the room.
+ */
+const WATCH_PREFIX = 'presence-watch:'
 const watchChannel = (roomId: string) => `${WATCH_PREFIX}${roomId}`
 
 function characterIdFrom(raw: unknown): string | undefined {
@@ -75,8 +101,12 @@ export function attachPresenceGateway(httpServer: HttpServer) {
      * is what keeps the socket authenticating when the REST calls are using a
      * bearer header.
      */
-    const header = socket.handshake.headers.cookie
-    const fromCookie = header ? cookie.parse(header)[SESSION_COOKIE] : undefined
+    /* A browser sends the cookie along with a socket opened by *any* page, and
+       unlike a request, nothing stops that page reading the answers. So it only
+       counts from the app's own pages; the token is something only they have. */
+    const { cookie: header, origin } = socket.handshake.headers
+    const ours = !origin || env.clientOrigins.includes(origin.replace(/\/$/, ''))
+    const fromCookie = header && ours ? cookie.parse(header)[SESSION_COOKIE] : undefined
     const fromAuth = (socket.handshake.auth as { token?: unknown } | undefined)?.token
     const token =
       fromCookie ??
@@ -86,14 +116,40 @@ export function attachPresenceGateway(httpServer: HttpServer) {
     const userId = readSession(token)
     if (!userId) return next(new Error('Not signed in'))
 
-    const user = await userModel.findById(userId)
+    /* Hung up on rather than refused: a client takes a refusal as final, but
+       comes straight back after a dropped line, so a passing database problem
+       heals itself. */
+    let user: Awaited<ReturnType<typeof userModel.findById>>
+    try {
+      user = await userModel.findById(userId)
+    } catch (cause) {
+      report('could not look up who is connecting', cause)
+      socket.conn.close()
+      return
+    }
     if (!user) return next(new Error('Not signed in'))
 
     state.set(socket, { userId: user.id, name: user.name, joined: new Set() })
     next()
   })
 
+  /* Each gateway adds its own connection listener — a dozen of them, and Node
+     takes more than ten for a leak unless told otherwise. */
+  io.sockets.setMaxListeners(30)
+
   io.on('connection', (socket) => {
+    /* First, so that it covers the handlers every other gateway adds after. */
+    contain(socket)
+
+    /* Drawing, racing and talking together come to well under a hundred events
+       a second. Anything far past that is a script or a client stuck in a
+       loop, and what it sends beyond this is dropped before it is looked at. */
+    const allow = tokenBucket(1500, 5_000)
+    const allowCostly = tokenBucket(60, 10_000)
+    socket.use(([event], next) => {
+      if (allow() && (!COSTLY.has(event) || allowCostly())) next()
+    })
+
     const self = state.get(socket)!
 
     /*
@@ -133,7 +189,11 @@ export function attachPresenceGateway(httpServer: HttpServer) {
         for (;;) {
           const want = desired.get(roomId) ?? false
           const have = self.joined.has(roomId)
-          if (want === have) return
+          if (want === have) {
+            /* Settled, and out of it: nothing left to remember. */
+            if (!want) desired.delete(roomId)
+            return
+          }
 
           if (!want) {
             self.joined.delete(roomId)
@@ -148,11 +208,14 @@ export function attachPresenceGateway(httpServer: HttpServer) {
             await assertMembership(self.userId, roomId)
           } catch {
             socket.emit('room:error', { roomId, error: 'You are not in this room' })
-            desired.set(roomId, false)
+            desired.delete(roomId)
             return
           }
 
-          // They may have left while that was in flight.
+          /* They may have left while that was in flight — or gone altogether,
+             and the sweep that follows a disconnect has already been and gone.
+             Added now, they would stand in the room until a restart. */
+          if (!socket.connected) return
           if (!(desired.get(roomId) ?? false)) continue
 
           self.joined.add(roomId)
@@ -188,31 +251,31 @@ export function attachPresenceGateway(httpServer: HttpServer) {
      * Membership is still required: the counts are a fact about a room you
      * belong to, not a public one.
      */
-    socket.on('presence:watch', (raw: unknown) => {
+    let watchRequest = 0
+    socket.on('presence:watch', async (raw: unknown) => {
       const ids = (raw as { roomIds?: unknown })?.roomIds
       if (!Array.isArray(ids)) return
+      const asked = ids.slice(0, 60).filter((id): id is string => typeof id === 'string')
 
-      void (async () => {
-        /* Leave whatever was being watched before, so a stale list does not
-           keep delivering updates for rooms this socket has moved on from. */
-        for (const room of socket.rooms) {
-          if (room.startsWith(WATCH_PREFIX)) socket.leave(room)
-        }
+      /* Leave whatever was being watched before, so a stale list does not
+         keep delivering updates for rooms this socket has moved on from. */
+      for (const room of socket.rooms) {
+        if (room.startsWith(WATCH_PREFIX)) socket.leave(room)
+      }
 
-        for (const value of ids.slice(0, 60)) {
-          if (typeof value !== 'string') continue
-          try {
-            await assertMembership(self.userId, value)
-          } catch {
-            continue
-          }
-          socket.join(watchChannel(value))
-          /* Answer immediately rather than waiting for the next change —
-             otherwise a room that nobody touches reads as empty until
-             somebody happens to move. */
-          socket.emit('presence:update', { roomId: value, present: presenceFor(value) })
-        }
-      })()
+      watchRequest += 1
+      const request = watchRequest
+      const mine = asked.length > 0 ? await roomsBelongedTo(self.userId, asked) : []
+      /* A newer list arrived while this one was being checked, or they left. */
+      if (request !== watchRequest || !socket.connected) return
+
+      for (const roomId of mine) {
+        socket.join(watchChannel(roomId))
+        /* Answer immediately rather than waiting for the next change —
+           otherwise a room that nobody touches reads as empty until
+           somebody happens to move. */
+        socket.emit('presence:update', { roomId, present: presenceFor(roomId) })
+      }
     })
 
     socket.on('presence:character', (raw: unknown) => {
@@ -248,6 +311,7 @@ export function attachPresenceGateway(httpServer: HttpServer) {
     })
 
     socket.on('disconnect', () => {
+      desired.clear()
       /* Swept by socket id rather than by what this connection *believed* it
          had joined, so a room it never finished leaving still gets cleaned. */
       for (const roomId of dropSocket(socket.id)) broadcast(roomId)

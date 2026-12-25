@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { byFreshness, type Ctx } from '../src/games/engine.js'
@@ -120,7 +121,7 @@ describe('large game catalogues and repeat protection', () => {
   })
 
   it('keeps thousands of recent identities and moves a replayed item to the newest end', async () => {
-    const directory = await mkdtemp(path.resolve(import.meta.dirname, '../.cache/variety-history-'))
+    const directory = await mkdtemp(path.join(tmpdir(), 'variety-history-'))
     const { markSeen, seenFor } = createSeenStore(directory)
     const room = `catalogue-test-${Date.now()}`
     const keys = Array.from({ length: 1200 }, (_, i) => `question-${i}`)

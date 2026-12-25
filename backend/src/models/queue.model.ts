@@ -1,3 +1,4 @@
+import { mergeOrder } from '../utils/order.js'
 import { prisma } from './prisma.js'
 
 /** Every queue read returns items in this shape. */
@@ -15,7 +16,8 @@ const queueSelect = {
 export function listQueue(roomId: string) {
   return prisma.queueItem.findMany({
     where: { roomId },
-    orderBy: { position: 'asc' },
+    /* Two from before places were handed out safely can share one. */
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
     select: queueSelect,
   })
 }
@@ -30,16 +32,18 @@ export async function addToQueue(input: {
   thumbnail: string | null
 }) {
   /* Append. Taking max+1 rather than a count keeps the ordering stable after
-     removals, which leave gaps in `position`. */
-  const last = await prisma.queueItem.findFirst({
-    where: { roomId: input.roomId },
-    orderBy: { position: 'desc' },
-    select: { position: true },
-  })
-
-  return prisma.queueItem.create({
-    data: { ...input, position: (last?.position ?? -1) + 1 },
-    select: queueSelect,
+     removals, which leave gaps in `position`. In one transaction, or two
+     people adding at once are given the same place. */
+  return prisma.$transaction(async (tx) => {
+    const last = await tx.queueItem.findFirst({
+      where: { roomId: input.roomId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    })
+    return tx.queueItem.create({
+      data: { ...input, position: (last?.position ?? -1) + 1 },
+      select: queueSelect,
+    })
   })
 }
 
@@ -103,30 +107,22 @@ export function clearQueue(roomId: string) {
   return prisma.queueItem.deleteMany({ where: { roomId } })
 }
 
-/**
- * Rewrite the order from a list of ids.
- *
- * Ids not belonging to the room are dropped rather than trusted, and anything
- * the caller forgot keeps its relative place at the end — a reorder should
- * never silently delete a row.
- */
-export async function reorderQueue(roomId: string, ids: string[]) {
+/** Rewrite the order from a list of ids, keeping anything the caller forgot. */
+export async function reorderQueue(roomId: string, ids: string[], playingId: string | null) {
   const existing = await prisma.queueItem.findMany({
     where: { roomId },
     orderBy: { position: 'asc' },
     select: { id: true },
   })
 
-  const known = new Set(existing.map((item) => item.id))
-  const ordered = ids.filter((id) => known.has(id))
-  for (const item of existing) {
-    if (!ordered.includes(item.id)) ordered.push(item.id)
-  }
-
+  /* What is playing stays first. Anything put ahead of it would count as already
+     been, and be cleared away unplayed when the next one starts. */
+  const wanted = playingId ? [playingId, ...ids] : ids
+  const ordered = mergeOrder(existing.map((item) => item.id), wanted)
+  /* `updateMany`, so that one removed while this was being worked out is
+     passed over instead of failing the whole reorder. */
   await prisma.$transaction(
-    ordered.map((id, index) =>
-      prisma.queueItem.update({ where: { id }, data: { position: index } }),
-    ),
+    ordered.map((id, position) => prisma.queueItem.updateMany({ where: { id, roomId }, data: { position } })),
   )
 
   return listQueue(roomId)

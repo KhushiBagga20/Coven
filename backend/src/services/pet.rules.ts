@@ -12,6 +12,8 @@
  * you come back to, not one that punishes you for having a life.
  */
 
+import { tidy } from '../utils/text.js'
+
 export const SPECIES = ['cat', 'pup', 'bunny', 'panda'] as const
 export type Species = (typeof SPECIES)[number]
 
@@ -143,7 +145,7 @@ export function care(
 /** A name somebody typed, made safe to show. */
 export function petName(raw: unknown) {
   if (typeof raw !== 'string') return ''
-  return raw.replace(/\s+/g, ' ').trim().slice(0, 20)
+  return tidy(raw.replace(/\s+/g, ' ').trim(), 20)
 }
 
 /*

@@ -896,6 +896,15 @@ async function retry(explainerId: string) {
   }
 }
 
+/** Carry on with the lessons a restart cut short, from as far as each had got. */
+export async function resumeInterrupted() {
+  const rows = await prisma.explainer.findMany({
+    where: { status: { in: ['pending', 'scripting', 'narrating'] } },
+    select: { id: true },
+  })
+  for (const row of rows) void retryInBackground(row.id)
+}
+
 /** Remove a lesson's narration from disk. The row is the caller's to delete. */
 export async function discardAudio(explainerId: string) {
   await rm(folderFor(explainerId), { recursive: true, force: true }).catch(() => undefined)

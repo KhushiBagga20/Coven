@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io'
 import { getRoom } from '../services/room.service.js'
 import { socketUser } from './presence.gateway.js'
 import { roomGuard } from './roomAuth.js'
+import { atMostEvery } from '../utils/limiter.js'
 
 /**
  * Telling a room it changed.
@@ -18,19 +19,20 @@ export function attachRoomGateway(io: Server) {
     const state = socketUser(socket)
     if (!state) return
     const may = roomGuard(socket, state.userId)
-    let last = 0
+    const soon = atMostEvery(1000)
 
-    socket.on('room:changed', async (raw: unknown) => {
-      const roomId = await may((raw as { roomId?: unknown } | null)?.roomId)
-      const now = Date.now()
-      if (!roomId || now - last < 1000) return
-      last = now
+    const tell = async (roomId: string) => {
       try {
         const room = await getRoom(state.userId, roomId)
         io.to(roomId).emit('room:updated', { room })
       } catch {
         /* Gone, or not theirs — nothing to tell anyone. */
       }
+    }
+
+    socket.on('room:changed', async (raw: unknown) => {
+      const roomId = await may((raw as { roomId?: unknown } | null)?.roomId)
+      if (roomId) soon(roomId, () => void tell(roomId))
     })
   })
 }

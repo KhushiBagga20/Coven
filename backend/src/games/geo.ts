@@ -38,6 +38,8 @@ export type GeoState = {
   health: Record<string, number>
   history: GeoRound[]
   nextReady: string[]
+  /** People taken out part way through a round they had started, and which one it was. */
+  away?: Record<string, { round: number; attempt: number }>
   loadError: string | null
   endedEarly: boolean
 }
@@ -273,6 +275,8 @@ export const geoGame: GameDef<GeoState, GeoOptions> = {
     }
     if (action === 'open' && !by && s.phase === 'countdown') {
       if (!atDeadline(s, ctx, action)) return s
+      /* Everyone who was ready has left since: a round nobody could play. */
+      if (!s.ready.length) return loading({ ...s, attempt: s.attempt + 1 }, ctx)
       const next: GeoState = {
         ...s,
         phase: 'playing',
@@ -367,6 +371,7 @@ export const geoGame: GameDef<GeoState, GeoOptions> = {
       ready: without(s.ready),
       eligible: without(s.eligible),
       nextReady: without(s.nextReady),
+      away: s.eligible.includes(playerId) ? { ...s.away, [playerId]: { round: s.round, attempt: s.attempt } } : s.away,
     }
     if (next.phase === 'loading' && next.players.every((x) => next.ready.includes(x.id))) return countdown(next, ctx)
     if (next.phase === 'playing' && next.eligible.every((id) => !!next.locked[id])) return reveal(next, ctx)
@@ -381,11 +386,15 @@ export const geoGame: GameDef<GeoState, GeoOptions> = {
       s.players.some((x) => x.id === player.id)
     )
       return null
+    /* Back in time for the round they left: their pin still counts, or they can still place it. */
+    const left = s.away?.[player.id]
+    const sameRound = s.phase === 'playing' && left?.round === s.round && left.attempt === s.attempt
     return {
       ...s,
       players: [...s.players, player],
-      scores: { ...s.scores, [player.id]: 0 },
-      health: { ...s.health, [player.id]: 6000 },
+      eligible: sameRound ? [...s.eligible, player.id] : s.eligible,
+      scores: { ...s.scores, [player.id]: s.scores[player.id] ?? 0 },
+      health: { ...s.health, [player.id]: s.health[player.id] ?? 6000 },
     }
   },
   over(s) {

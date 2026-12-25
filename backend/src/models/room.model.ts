@@ -77,19 +77,27 @@ export async function findRoomsForUser(userId: string): Promise<RoomWithMembers[
  * else. Filtered in the query rather than after it, so a private room's name
  * never leaves the database on a request that had no business seeing it.
  */
-export function findDiscoverableRooms(userId: string, limit = 60): Promise<RoomWithMembers[]> {
+export function findDiscoverableRooms(userId: string, limit = 60) {
   return prisma.room.findMany({
     where: {
       OR: [{ visibility: 'open' }, { members: { some: { userId } } }],
     },
     orderBy: { createdAt: 'desc' },
     take: limit,
-    include: { members: memberSelect },
+    include: {
+      _count: { select: { members: true } },
+      members: { where: { userId }, select: { id: true } },
+    },
   })
 }
 
 export function findMembership(userId: string, roomId: string) {
   return prisma.membership.findUnique({ where: { userId_roomId: { userId, roomId } } })
+}
+
+export async function findMemberRoomIds(userId: string, roomIds: string[]) {
+  const rows = await prisma.membership.findMany({ where: { userId, roomId: { in: roomIds } }, select: { roomId: true } })
+  return rows.map((row) => row.roomId)
 }
 
 export function joinRoom(userId: string, roomId: string) {
@@ -100,8 +108,9 @@ export function joinRoom(userId: string, roomId: string) {
   })
 }
 
+/* `updateMany`, which finds nothing quietly when the membership has just gone. */
 export function touchMembership(id: string) {
-  return prisma.membership.update({ where: { id }, data: { lastSeen: new Date() } })
+  return prisma.membership.updateMany({ where: { id }, data: { lastSeen: new Date() } })
 }
 
 /** Change what a room is called, what kind it is, who can find it, or its code. */

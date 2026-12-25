@@ -1,6 +1,8 @@
+import { env } from '../config/env.js'
 import { prisma } from '../models/prisma.js'
 import * as embeddings from './embeddings.service.js'
 import type { EmbeddingProvider } from './embeddings.service.js'
+import { passagesOf } from './passages.service.js'
 
 /**
  * Finding the passages worth showing a model.
@@ -68,7 +70,7 @@ export type Hit = {
  * normalise, which is the kind of change that would otherwise degrade search
  * quietly rather than break it.
  */
-function cosine(a: number[], b: number[]) {
+function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {
   /* Vectors from two different models share no space; comparing them gives a
      number, and the number means nothing. */
   if (a.length !== b.length) return 0
@@ -102,7 +104,7 @@ function cosine(a: number[], b: number[]) {
  * relevant queries against irrelevant ones, looking for a gap between them.
  *
  *   Gemini  relevant 0.585-0.665, irrelevant 0.476-0.500
- *   Azure   the OpenAI scale, where unrelated prose sits far higher
+ *   Azure   depends on the model behind the deployment, see below
  *
  * A later measurement found the harder case the first one had missed. A query
  * from the same field but a different topic — "React hooks" against a handout
@@ -119,12 +121,20 @@ function cosine(a: number[], b: number[]) {
  * Hence 0.57: above that false positive, and still under the 0.585 where
  * genuinely relevant passages began in the first measurement.
  *
+ * OpenAI's two generations differ as much as two providers do. On the older
+ * ada-002, prose about nothing in common still scores above 0.7. On
+ * text-embedding-3, passages of one handout sit around 0.64 from each other
+ * and passages of two different ones around 0.35, and a question scores lower
+ * than a passage does. Both used the ada-002 number, so on the newer model
+ * next to nothing was ever found relevant: most answers, quizzes and lessons
+ * were written without the documents they were asked to be written from.
+ *
  * If a third provider is ever added, measure it the same way rather than
  * guessing; the cost of guessing is a feature that looks like it works.
  */
-const FLOOR: Record<NonNullable<EmbeddingProvider>, number> = {
-  gemini: 0.57,
-  azure: 0.78,
+export function floorFor(provider: EmbeddingProvider, deployment = env.azure.embeddingDeployment) {
+  if (provider === 'gemini') return 0.57
+  return /ada/i.test(deployment) ? 0.78 : 0.35
 }
 
 export type SearchOptions = {
@@ -210,48 +220,38 @@ export async function search(
   options: SearchOptions = {},
 ): Promise<Hit[]> {
   const limit = options.limit ?? 6
-  const provider = await embeddings.provider()
-  const floor = options.floor ?? (provider ? FLOOR[provider] : 1)
+  const floor = options.floor ?? floorFor(await embeddings.provider())
 
-  const only = options.only?.length ? options.only : null
-  const exclude = options.exclude?.length ? options.exclude : null
+  const passages = (await passagesOf(subjectId)).filter(
+    ({ resourceId }) =>
+      (!options.only?.length || options.only.includes(resourceId)) && !options.exclude?.includes(resourceId),
+  )
+  if (passages.length === 0) return []
+
+  const wanted = await embeddings.embedOne(query)
+  const best = passages
+    .map(({ id, vector }) => ({ id, score: cosine(wanted, vector) }))
+    .filter(({ score }) => score >= floor)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
 
   const rows = await prisma.resourceChunk.findMany({
-    where: {
-      subjectId,
-      resource: { status: 'ready' },
-      ...(only ? { resourceId: { in: only } } : {}),
-      ...(exclude ? { resourceId: { notIn: exclude } } : {}),
-    },
+    where: { id: { in: best.map(({ id }) => id) } },
     select: {
       id: true,
       text: true,
       page: true,
-      embedding: true,
       resourceId: true,
       resource: { select: { title: true, file: true, mimeType: true } },
     },
   })
-  if (rows.length === 0) return []
+  const byId = new Map(rows.map((row) => [row.id, row]))
 
-  const wanted = await embeddings.embedOne(query)
-
-  const scored: Hit[] = []
-  for (const row of rows) {
-    let vector: number[]
-    try {
-      vector = JSON.parse(row.embedding) as number[]
-    } catch {
-      /* A chunk whose vector will not parse is a chunk written by a version
-         that stored it differently, or a truncated write. Skipping it loses
-         one passage; throwing would lose the whole search. */
-      continue
-    }
-
-    const score = cosine(wanted, vector)
-    if (score < floor) continue
-
-    scored.push({
+  return best.flatMap(({ id, score }) => {
+    const row = byId.get(id)
+    /* Deleted in the meantime. */
+    if (!row) return []
+    return {
       chunkId: row.id,
       resourceId: row.resourceId,
       title: row.resource.title,
@@ -259,11 +259,8 @@ export async function search(
       unit: unitFor(row.resource.file, row.resource.mimeType),
       text: row.text,
       score,
-    })
-  }
-
-  scored.sort((a, b) => b.score - a.score)
-  return scored.slice(0, limit)
+    }
+  })
 }
 
 /**

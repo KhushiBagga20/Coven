@@ -2,6 +2,7 @@ import * as azure from './azure.service.js'
 import * as gemini from './gemini.service.js'
 import { prisma } from '../models/prisma.js'
 import { HttpError } from '../utils/HttpError.js'
+import { forgetPassages } from './passages.service.js'
 
 /**
  * Which provider actually turns text into a vector, decided once.
@@ -21,19 +22,27 @@ export type EmbeddingProvider = 'azure' | 'gemini' | null
 
 /** Cached after the first real answer — see the note on the promise below. */
 let resolved: Promise<EmbeddingProvider> | null = null
+/** How long to wait before asking again after not getting one. */
+const ASK_AGAIN_MS = 30_000
 
 /**
  * Whether Azure's embedding deployment exists, found out by asking rather
  * than by reading configuration — the deployment name being set says nothing
  * about whether it was ever created.
+ *
+ * Only a refusal is an answer. Timing out, or being told to slow down, says
+ * nothing either way, and is thrown for the caller to deal with: taken for a
+ * "no", a server that started before the wifi did had no search until somebody
+ * restarted it — or moved every document to the other provider, and back.
  */
 async function azureEmbeddingsWork(): Promise<boolean> {
   if (!azure.embeddingsConfigured()) return false
   try {
     await azure.embed(['probe'])
     return true
-  } catch {
-    return false
+  } catch (cause) {
+    if (cause instanceof azure.ModelRefused) return false
+    throw cause
   }
 }
 
@@ -44,7 +53,7 @@ async function azureEmbeddingsWork(): Promise<boolean> {
  * request in front of it — asking Azure whether its embedding deployment
  * exists before every single chunk would be a paid, timed round trip spent
  * re-learning something that will not change until somebody edits `.env` and
- * restarts.
+ * restarts. Rejects if there is no telling at the moment.
  */
 export function provider(): Promise<EmbeddingProvider> {
   if (!resolved) {
@@ -53,12 +62,22 @@ export function provider(): Promise<EmbeddingProvider> {
       if (gemini.configured()) return 'gemini'
       return null
     })
+    resolved.catch(() => {
+      setTimeout(() => {
+        resolved = null
+      }, ASK_AGAIN_MS).unref()
+    })
   }
   return resolved
 }
 
+/** Whether there is one at all. Being out of reach just now is not the same as not having one. */
 export async function available(): Promise<boolean> {
-  return (await provider()) !== null
+  try {
+    return (await provider()) !== null
+  } catch {
+    return true
+  }
 }
 
 /** Embed a batch of passages through whichever provider is actually live. */
@@ -126,6 +145,7 @@ export async function reembedStale(log: (line: string) => void = console.log) {
     await prisma.$transaction(batch.map((b, j) => prisma.resourceChunk.update({ where: { id: b.id }, data: { embedding: JSON.stringify(vectors[j]) } })))
     done += batch.length
   }
+  forgetPassages()
   log(`  Re-indexed ${done} passage${done === 1 ? '' : 's'}.`)
   return done
 }

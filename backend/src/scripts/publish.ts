@@ -1,7 +1,7 @@
 import process from 'node:process'
 
 import '../config/env.js'
-import { listLibrary } from '../services/upload.service.js'
+import { listLibrary, uploadNotes } from '../services/upload.service.js'
 import { publish, readPublished } from '../services/publish.service.js'
 
 /**
@@ -60,8 +60,9 @@ if (args.length === 0) {
     console.log('\nPublish with:  npm run publish -- "<filename>"   (or --all)')
   }
 } else if (args[0] === '--all') {
-  const [library, published] = await Promise.all([listLibrary(), readPublished()])
-  const pending = library.filter((item) => item.playable && !published[item.file])
+  const [library, published, notes] = await Promise.all([listLibrary(), readPublished(), uploadNotes.read()])
+  /* One with a count of starts is the server's: it is packaging it, or about to. */
+  const pending = library.filter((item) => item.playable && !published[item.file] && notes[item.file]?.packaging === undefined)
 
   if (pending.length === 0) {
     console.log('Everything playable is already published.')

@@ -1,8 +1,10 @@
 import type { Server, Socket } from 'socket.io'
 
 import * as timer from '../services/timer.service.js'
-import { assertMembership } from '../services/room.service.js'
 import { socketUser } from './presence.gateway.js'
+import { roomGuard } from './roomAuth.js'
+import { stageDoor } from './stage.js'
+import { atMostEvery } from '../utils/limiter.js'
 
 /**
  * The live half of the study page.
@@ -32,7 +34,7 @@ function numberFrom(raw: unknown, key: string): number | undefined {
 }
 
 /** What changed, so a client knows which list to refetch rather than all of them. */
-const SYNC_KINDS = ['subjects', 'resources', 'mcq', 'notes', 'coding'] as const
+const SYNC_KINDS = ['subjects', 'resources', 'mcq', 'notes', 'coding', 'explainers'] as const
 type SyncKind = (typeof SYNC_KINDS)[number]
 
 export function attachStudyGateway(io: Server) {
@@ -42,71 +44,29 @@ export function attachStudyGateway(io: Server) {
 
     const self = { id: state.userId, name: state.name }
 
-    const staged = new Set<string>()
-    const opening = new Set<string>()
-    const closePending = new Set<string>()
-    const verified = new Set<string>()
-
-    /* Checked against the database rather than `socket.rooms`, for the same
-       reason every other gateway here does: the presence join is async, so a
-       client that walks in and immediately opens the page would otherwise have
-       every event silently dropped. */
-    const may = async (roomId: string | null): Promise<boolean> => {
-      if (!roomId) return false
-      if (verified.has(roomId)) return true
-      try {
-        await assertMembership(self.id, roomId)
-        verified.add(roomId)
-        return true
-      } catch {
-        return false
-      }
-    }
+    const may = roomGuard(socket, self.id)
+    const stage = stageDoor(socket, stageRoom, may)
 
     socket.on('study:open', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || staged.has(roomId) || opening.has(roomId)) return
-      if (!(await may(roomId))) return
-
-      opening.add(roomId)
-      try {
-        await socket.join(stageRoom(roomId))
-        staged.add(roomId)
-      } finally {
-        opening.delete(roomId)
-      }
-
-      /* A close raced ahead of the join — honour it rather than leave a ghost
-         sitting in the stage room forever. */
-      if (closePending.delete(roomId)) {
-        staged.delete(roomId)
-        void socket.leave(stageRoom(roomId))
-        return
-      }
-
+      if (!roomId || !(await stage.open(roomId))) return
       socket.emit('study:timer', timer.apply(roomId, self, { action: 'open' }))
     })
 
     socket.on('study:close', (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId) return
-      if (opening.has(roomId)) {
-        closePending.add(roomId)
-        return
-      }
-      staged.delete(roomId)
-      void socket.leave(stageRoom(roomId))
+      if (roomId) stage.close(roomId)
     })
 
     socket.on('study:sync-request', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!(await may(roomId)) || !roomId) return
+      if (!roomId || !(await may(roomId))) return
       socket.emit('study:timer', timer.snapshot(roomId))
     })
 
     socket.on('study:timer-control', (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!roomId || !staged.has(roomId)) return
+      if (!roomId || !stage.has(roomId)) return
 
       const body = (raw ?? {}) as Record<string, unknown>
       let control: timer.TimerControl | null = null
@@ -151,23 +111,23 @@ export function attachStudyGateway(io: Server) {
      * The whole room, not just the stage: the hub can show that a subject grew
      * something new without anybody having walked into Study yet.
      */
+    const soon = atMostEvery(1000)
     socket.on('study:changed', async (raw: unknown) => {
       const roomId = roomIdFrom(raw)
-      if (!(await may(roomId)) || !roomId) return
+      if (!roomId || !(await may(roomId))) return
 
-      const kind = (raw as { kind?: unknown }).kind
+      const { kind, subjectId: subject } = raw as { kind?: unknown; subjectId?: unknown }
       if (typeof kind !== 'string' || !SYNC_KINDS.includes(kind as SyncKind)) return
+      const subjectId = typeof subject === 'string' ? subject.slice(0, 60) : null
 
-      const subjectId = (raw as { subjectId?: unknown }).subjectId
-      socket.to(roomId).emit('study:changed', {
-        roomId,
-        kind,
-        subjectId: typeof subjectId === 'string' ? subjectId : null,
+      /* Every one of these makes everybody else fetch a list again. */
+      soon(`${roomId}|${kind}|${subjectId ?? ''}`, () => {
+        socket.to(roomId).emit('study:changed', { roomId, kind, subjectId })
       })
     })
 
     socket.on('disconnecting', () => {
-      staged.clear()
+      stage.clear()
     })
   })
 }

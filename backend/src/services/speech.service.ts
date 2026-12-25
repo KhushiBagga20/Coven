@@ -1,6 +1,7 @@
 import { env } from '../config/env.js'
 import { HttpError } from '../utils/HttpError.js'
 import { unreachable, unreachableMessage } from '../utils/reachability.js'
+import { retryAfter } from './azure.service.js'
 
 /**
  * Turning a line of a script into a line of speech.
@@ -114,6 +115,7 @@ export async function speak(text: string, voice: string, delivery?: Delivery): P
         body: ssml(text, voice, delivery),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
+      if (response.ok) return Buffer.from(await response.arrayBuffer())
     } catch (cause) {
       if (unreachable(cause)) {
         throw HttpError.unavailable(unreachableMessage('the speech service', target, cause))
@@ -125,15 +127,13 @@ export async function speak(text: string, voice: string, delivery?: Delivery): P
       throw HttpError.unavailable('Could not reach the speech service.')
     }
 
-    if (response.ok) return Buffer.from(await response.arrayBuffer())
-
     lastStatus = response.status
     /* 429 is the one that actually happens: a lesson is twenty or thirty
        clips in quick succession, which is exactly the shape of request a
        per-second quota is there to catch. */
     if (response.status === 429 || response.status >= 500) {
       if (attempt < MAX_ATTEMPTS) {
-        await wait(RETRY_DELAY_MS * attempt * 2)
+        await wait(retryAfter(response) ?? RETRY_DELAY_MS * attempt * 2)
         continue
       }
     }

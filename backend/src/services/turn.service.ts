@@ -95,19 +95,36 @@ let cached: { at: number; servers: NonNullable<IceConfig['iceServers']> } | null
 const FRESH_MS = 5 * 60_000
 const STALE_OK_MS = 60 * 60_000
 
-export function resetIceCache() {
-  cached = null
+/** How long Metered is left alone after it fails, rather than have everyone who joins wait for it to fail again. */
+const REST_MS = 15_000
+let restingUntil = 0
+
+/** One question at a time, whoever is asking. */
+let asking: Promise<IceConfig['iceServers'] | null> | null = null
+function askMetered() {
+  asking ??= fromMetered()
+    .then((servers) => {
+      if (servers) cached = { at: Date.now(), servers }
+      else restingUntil = Date.now() + REST_MS
+      return servers
+    })
+    .finally(() => {
+      asking = null
+    })
+  return asking
 }
 
 async function relayFromMetered() {
-  if (cached && Date.now() - cached.at < FRESH_MS) return cached.servers
-  const fresh = await fromMetered()
-  if (fresh) {
-    cached = { at: Date.now(), servers: fresh }
-    return fresh
+  const age = cached ? Date.now() - cached.at : Number.POSITIVE_INFINITY
+  const resting = Date.now() < restingUntil
+  /* Good for a good while yet: use it now, and have a newer one ready for the next call. */
+  if (cached && age < STALE_OK_MS) {
+    if (age >= FRESH_MS && !resting) void askMetered()
+    return cached.servers
   }
-  if (cached && Date.now() - cached.at < STALE_OK_MS) return cached.servers
-  return null
+  /* With nothing else to offer, a second person asking is worth another try:
+     told "no relay", their page believes it for minutes, and the call fails. */
+  return resting && env.turn.urls.length > 0 ? null : askMetered()
 }
 
 export async function iceConfig(): Promise<IceConfig> {

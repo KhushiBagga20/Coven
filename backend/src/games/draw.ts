@@ -1,5 +1,5 @@
 import { WORDS } from './draw.words.js'
-import { byFreshness, text, type Ctx, type GameDef, type Player } from './engine.js'
+import { byFreshness, chosen, type Ctx, type GameDef, type Player, text, turnsForNewcomer } from './engine.js'
 
 /**
  * Draw and guess.
@@ -29,6 +29,10 @@ export type Draw = {
   scores: Record<string, number>
   turn: number
   turns: number
+  /** Turns people still had coming when they left, for if they come back. */
+  owed?: Record<string, number>
+  /** The drawer left, and the next turn starts again from the top of the order. */
+  fromTop?: boolean
   drawer: number
   phase: 'choose' | 'draw' | 'reveal' | 'over'
   choices: string[]
@@ -208,6 +212,7 @@ export const drawGame: GameDef<Draw, Options> = {
         }
         /* Round the table from whoever drew last — so if someone left, nobody's turn is skipped. */
         state.drawer = (state.drawer + 1) % state.players.length
+        state.fromTop = false
         choose(state, ctx)
         return state
       }
@@ -218,7 +223,7 @@ export const drawGame: GameDef<Draw, Options> = {
       case 'pick': {
         if (state.phase !== 'choose') return { error: 'Not choosing a word right now' }
         if (!drawing) return { error: `${state.players[state.drawer]!.name} is choosing` }
-        const word = state.choices[Number(payload.index)]
+        const word = state.choices[chosen(payload.index)]
         if (!word) return { error: 'Pick one of the three' }
         begin(state, word, ctx)
         return state
@@ -248,6 +253,11 @@ export const drawGame: GameDef<Draw, Options> = {
           return state
         }
 
+        /* "is it a pizza?" is not the answer, but showing it to everybody would be. */
+        if (` ${normalise(guess)} `.includes(` ${normalise(state.word)} `)) {
+          say(state, { by, kind: 'close', text: `It’s in there somewhere — just the word itself!`, only: by.id })
+          return state
+        }
         if (close(normalise(guess), normalise(state.word))) {
           say(state, { by, kind: 'close', text: `“${guess}” is so close!`, only: by.id })
           return state
@@ -271,7 +281,7 @@ export const drawGame: GameDef<Draw, Options> = {
   view(state, viewer) {
     const drawerId = state.players[state.drawer]?.id
     const sees = viewer === drawerId || state.phase === 'reveal' || state.phase === 'over'
-    const { used: _used, wordBank: _wordBank, turnStartScores, choices, word, ...rest } = state
+    const { owed: _owed, fromTop: _fromTop, used: _used, wordBank: _wordBank, turnStartScores, choices, word, ...rest } = state
     return {
       ...rest,
       choices: viewer === drawerId ? choices : [],
@@ -298,6 +308,7 @@ export const drawGame: GameDef<Draw, Options> = {
     const name = state.players[gone]!.name
     state.players.splice(gone, 1)
     state.turns = Math.max(state.turn + 1, state.turns - theirsLeft)
+    state.owed = { ...state.owed, [playerId]: theirsLeft }
     say(state, { by: null, kind: 'system', text: `${name} left the game` })
     if (state.players.length < 2) {
       ctx.clearSchedule()
@@ -308,6 +319,7 @@ export const drawGame: GameDef<Draw, Options> = {
     if (gone === state.drawer) {
       /* Point at whoever sat before them, so the next turn goes to whoever sat after. */
       state.drawer = (gone - 1 + state.players.length) % state.players.length
+      state.fromTop = state.drawer === state.players.length - 1
       if (state.phase === 'choose' || state.phase === 'draw') {
         if (state.phase === 'choose') state.word = state.choices[0] ?? null
         reveal(state, ctx)
@@ -321,9 +333,22 @@ export const drawGame: GameDef<Draw, Options> = {
   },
 
   join(state, player) {
-    // Drawing order is fixed at start; late arrivals watch until the next game.
     if (state.players.some((p) => p.id === player.id)) return state
-    return null
+    /* Late arrivals watch until the next game. Somebody who was in this one
+       picks up where they were, going last in the order. */
+    if (state.phase === 'over' || !(player.id in state.scores) || state.players.length >= 10) return null
+    const next: Draw = structuredClone(state)
+    const seats = state.players.length
+    const left = state.turns - state.turn - 1
+    const owed = state.owed?.[player.id]
+    next.players.push(player)
+    if (state.fromTop) {
+      /* The next turn belongs to whoever is first, not to the seat just added at the end. */
+      next.drawer = seats
+      next.turns += Math.min(Math.floor(left / seats), owed ?? 0)
+    } else next.turns += turnsForNewcomer(state.drawer, seats, left, owed)
+    say(next, { by: null, kind: 'system', text: `${player.name} is back` })
+    return next
   },
 
   used: (state) => state.used,
