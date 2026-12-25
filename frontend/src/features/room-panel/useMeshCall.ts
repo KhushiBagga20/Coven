@@ -206,6 +206,7 @@ const DISCONNECT_GRACE_MS = 3_000
  * network can't hold.
  */
 const VIDEO_BITRATE = 550_000
+const CAMERA = { width: { ideal: 640 }, height: { ideal: 480 } }
 
 export function useMeshCall(roomId: string | null) {
   const [status, setStatus] = useState<CallStatus>('idle')
@@ -482,7 +483,7 @@ export function useMeshCall(roomId: string | null) {
       } else {
         try {
           media = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 } },
+            video: CAMERA,
             audio: AUDIO,
           })
         } catch {
@@ -717,9 +718,38 @@ export function useMeshCall(roomId: string | null) {
     publishState(next, cameraRef.current)
   }, [publishState])
 
-  const toggleCamera = useCallback(() => {
+  const openingCamera = useRef(false)
+  const toggleCamera = useCallback(async () => {
     const next = !cameraOff
-    stream.current?.getVideoTracks().forEach((track) => {
+    const current = stream.current
+    /*
+     * Someone who joined by voice has no camera on the line to switch back on,
+     * so this is where it is asked for. Adding the track to each connection
+     * sets off a fresh offer, and the picture arrives on the stream the others
+     * already have.
+     */
+    if (!next && current && current.getVideoTracks().length === 0) {
+      if (openingCamera.current) return
+      openingCamera.current = true
+      setError(null)
+      try {
+        const [track] = (await navigator.mediaDevices.getUserMedia({ video: CAMERA })).getVideoTracks()
+        if (!track) return
+        /* They left while the browser was asking. */
+        if (!active.current || stream.current !== current) return track.stop()
+        current.addTrack(track)
+        for (const { pc } of connections.current.values()) capVideo(pc.addTrack(track, current))
+      } catch {
+        setError('Your camera is blocked, or something else is using it.')
+        return
+      } finally {
+        openingCamera.current = false
+      }
+      setCameraOff(false)
+      publishState(gameMuteRef.current || userMuteRef.current, false)
+      return
+    }
+    current?.getVideoTracks().forEach((track) => {
       track.enabled = !next
     })
     setCameraOff(next)

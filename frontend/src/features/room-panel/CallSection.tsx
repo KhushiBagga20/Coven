@@ -65,9 +65,10 @@ export function CallSection({
       {call.peers.some((peer) => peer.failed) && <p className="mt-2 px-1 text-[0.95rem] text-mist">{call.relayAvailable ? 'One line couldn’t connect. That network may be blocking calls.' : 'One line couldn’t connect. People on different networks need a relay, and this site has none.'}</p>}
       {call.gameMuted && <p className="mt-2 px-1 font-medium" role="status">The game has muted you for now. It comes back by itself.</p>}
 
+      {call.error && <p role="alert" className="mt-2 px-1 font-medium text-signal-bright">{call.error}</p>}
       <div className="mt-4 flex items-center gap-2">
         <ControlButton on={!call.muted} label={call.gameMuted ? 'Muted by the game for now' : call.muted ? 'Unmute' : 'Mute'} onClick={call.toggleMute}>{call.muted ? <MicOff aria-hidden className="size-5" /> : <Mic aria-hidden className="size-5" />}</ControlButton>
-        <ControlButton on={!call.cameraOff} label={call.cameraOff ? 'Turn your camera on' : 'Turn your camera off'} onClick={call.toggleCamera}>{call.cameraOff ? <VideoOff aria-hidden className="size-5" /> : <Video aria-hidden className="size-5" />}</ControlButton>
+        <ControlButton on={!call.cameraOff} label={call.cameraOff ? 'Turn your camera on' : 'Turn your camera off'} onClick={() => void call.toggleCamera()}>{call.cameraOff ? <VideoOff aria-hidden className="size-5" /> : <Video aria-hidden className="size-5" />}</ControlButton>
         <button type="button" onClick={call.leave} className="btn btn-small ml-auto min-h-11">Leave the call</button>
       </div>
     </div>

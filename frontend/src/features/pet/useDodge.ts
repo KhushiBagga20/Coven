@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
  * Looked at when the page scrolls or resizes and every second or so for
  * anything that moves on its own; each look is a few dozen hit tests.
  */
-const PRESSABLE = 'button, a[href], input, select, textarea, label, summary, [role="button"], [role="tab"], [role="slider"], [role="link"], [contenteditable="true"]'
+const PRESSABLE = 'button, a[href], input, select, textarea, label, summary, [role="button"], [role="tab"], [role="slider"], [role="link"], [contenteditable="true"], [data-floating-call]'
 const MARGIN = 14
 /** The tucked bubble: what the pet shrinks to when no spot is big enough for all of it. */
 const BUBBLE = { width: 44, height: 44 }

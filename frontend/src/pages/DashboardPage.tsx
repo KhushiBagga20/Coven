@@ -125,6 +125,41 @@ export function DashboardPage() {
    * still see them while a film is on.
    */
   const [poppedOut, setPoppedOut] = useState<string | null>(null)
+  /*
+   * Whether faces float when nobody has been popped out by hand. Left alone
+   * they do on Watch and Listen, where the panel is usually shut and the thing
+   * you came for has no people in it. Asking for them, or closing them, holds
+   * everywhere until the call ends.
+   */
+  const [faces, setFaces] = useState<boolean | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const onCall = call.status === 'live'
+  useEffect(() => {
+    if (!onCall) return
+    return () => {
+      setFaces(null)
+      setPicked(null)
+    }
+  }, [onCall])
+  const facesOn = onCall && (faces ?? ((activity === 'watch' || activity === 'music') && !sideOpen))
+  /* Whoever you chose, or else whoever can be seen, or else whoever is there. */
+  const nextFace = call.peers.find((peer) => peer.socketId === picked) ?? call.peers.find((peer) => !peer.cameraOff && !peer.failed) ?? call.peers[0]
+  const floatingId = poppedOut ?? (facesOn ? (picked === 'self' ? 'self' : nextFace?.socketId ?? (faces ? 'self' : null)) : null)
+  const showFace = (who: string) => (poppedOut ? setPoppedOut(who) : setPicked(who))
+  const hideFaces = () => {
+    setPoppedOut(null)
+    setFaces(false)
+  }
+  /* The panel is where it says why a call couldn't start. Without it, the key on the dock seems dead. */
+  const callFailed = call.status === 'denied' || call.status === 'unsupported' || call.status === 'full'
+  useEffect(() => {
+    if (callFailed) setSideOpen(true)
+  }, [callFailed])
+  const toggleFaces = () => {
+    if (floatingId) return hideFaces()
+    setFaces(true)
+    if (!onCall) void call.join()
+  }
 
   /*
    * The floating face has to be a face that is still there.
@@ -135,8 +170,8 @@ export function DashboardPage() {
    * way to leave cannot forget to do it.
    */
   const floating = useMemo(() => {
-    if (!poppedOut) return null
-    if (poppedOut === 'self') {
+    if (!floatingId) return null
+    if (floatingId === 'self') {
       return {
         stream: call.localStream,
         name: user?.name ?? 'You',
@@ -147,7 +182,7 @@ export function DashboardPage() {
         isSelf: true,
       }
     }
-    const peer = call.peers.find((entry) => entry.socketId === poppedOut)
+    const peer = call.peers.find((entry) => entry.socketId === floatingId)
     if (!peer) return null
     return {
       stream: peer.stream,
@@ -159,7 +194,7 @@ export function DashboardPage() {
       isSelf: false,
     }
   }, [
-    poppedOut,
+    floatingId,
     call.localStream,
     call.peers,
     call.muted,
@@ -456,7 +491,7 @@ export function DashboardPage() {
           key="room-panel"
           chat={chat}
           call={call}
-          poppedOut={poppedOut}
+          poppedOut={floatingId}
           onPopOut={(who) => setPoppedOut((current) => (current === who ? null : who))}
           selfId={user?.id}
           selfName={user?.name ?? 'You'}
@@ -479,7 +514,13 @@ export function DashboardPage() {
         cameraOff={floating.cameraOff}
         failed={floating.failed}
         isSelf={floating.isSelf}
-        onClose={() => setPoppedOut(null)}
+        inset={inset}
+        camera={{ on: call.hasCamera && !call.cameraOff, error: call.error, toggle: () => void call.toggleCamera() }}
+        onNext={call.peers.length > 0 ? () => {
+          const everyFace = [...call.peers.map((peer) => peer.socketId), 'self']
+          showFace(everyFace[(everyFace.indexOf(floatingId ?? '') + 1) % everyFace.length]!)
+        } : undefined}
+        onClose={hideFaces}
       />
     )}
 
@@ -490,6 +531,8 @@ export function DashboardPage() {
       live={{ watch: watch.viewers.length > 0, music: musicLoaded }}
       onGo={go}
       call={call}
+      facesOn={!!floating}
+      onFaces={toggleFaces}
       talkOpen={sideOpen}
       unread={chat.unread}
       onTalk={() => setSideOpen((open) => !open)}

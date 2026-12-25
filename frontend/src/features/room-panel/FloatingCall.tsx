@@ -1,7 +1,7 @@
 import { FaceOf } from '@/features/deck/Face'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Maximize2, MicOff, Minimize2, PictureInPicture2, VideoOff, WifiOff, X } from 'lucide-react'
+import { Maximize2, MicOff, Minimize2, PictureInPicture2, UsersRound, Video, VideoOff, WifiOff, X } from 'lucide-react'
 
 import { WatchCallWindow } from './WatchCallWindow'
 
@@ -43,7 +43,7 @@ type Stored = { corner: Corner; width: number }
 
 /** The smallest the tile may be dragged to, and the width it starts at. */
 const MIN_WIDTH = 150
-const DEFAULT_WIDTH = 172
+const DEFAULT_WIDTH = window.innerWidth < 768 ? 150 : 232
 /** The tile keeps this shape however it is resized — the same one the video is cropped to. */
 const ASPECT = 0.65
 
@@ -76,15 +76,26 @@ function readStored(): Stored {
   return { corner: 'br', width: DEFAULT_WIDTH }
 }
 
+/** Screen that is spoken for, in px: the panel on the right, the dock along the bottom. */
+type Taken = { right: number; bottom: number }
+
+/** An unseen strip as tall as the dock, and the song playing above it when there is one. */
+function bottomStrip() {
+  const strip = document.createElement('div')
+  strip.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:calc(var(--tabs) + var(--song, 0rem))'
+  document.body.append(strip)
+  return strip
+}
+
 /**
  * Corner → pixel position for the current viewport and window size.
  *
  * Recomputed rather than stored, so rotating a phone or resizing a window
  * cannot leave the thing parked off-screen where it can never be recovered.
  */
-function cornerToPoint(corner: Corner, width: number, height: number) {
-  const right = window.innerWidth - width - MARGIN
-  const bottom = window.innerHeight - height - MARGIN
+function cornerToPoint(corner: Corner, width: number, height: number, taken: Taken) {
+  const right = window.innerWidth - width - MARGIN - taken.right
+  const bottom = window.innerHeight - height - MARGIN - taken.bottom
   return {
     x: corner === 'tl' || corner === 'bl' ? MARGIN : Math.max(MARGIN, right),
     y: corner === 'tl' || corner === 'tr' ? MARGIN : Math.max(MARGIN, bottom),
@@ -144,6 +155,8 @@ function watchPictureInPicture() {
   }).documentPictureInPicture
 }
 
+const floatKey = 'grid size-7.5 place-items-center rounded-full bg-press/80 text-bone transition-colors hover:bg-press'
+
 export function FloatingCall({
   stream,
   name,
@@ -153,6 +166,9 @@ export function FloatingCall({
   failed = false,
   isSelf = false,
   onClose,
+  onNext,
+  camera,
+  inset = 0,
   watchRoomId,
 }: {
   stream: MediaStream | null
@@ -164,6 +180,12 @@ export function FloatingCall({
   failed?: boolean
   isSelf?: boolean
   onClose: () => void
+  /** Round to the next face, when there is more than one to see. */
+  onNext?: () => void
+  /** Your own camera, so letting them see you doesn't mean opening the panel. */
+  camera: { on: boolean; error: string | null; toggle: () => void }
+  /** Rem taken by the panel on the right. */
+  inset?: number
   watchRoomId: string | null
 }) {
   const shell = useRef<HTMLDivElement>(null)
@@ -217,6 +239,8 @@ export function FloatingCall({
   const [stored, setStored] = useState<Stored>(readStored)
   const width = clampWidth(stored.width)
   const large = width >= 300
+  /* Too small for the corner grip and the keys to share a row: Enlarge does its job instead. */
+  const roomy = width >= 220
 
   /* Kept in a ref as well, because the pointer handlers below run outside the
      render cycle and must not close over a stale position. */
@@ -226,6 +250,12 @@ export function FloatingCall({
   const [resizing, setResizing] = useState(false)
 
   const size = { width, height: Math.round(width * ASPECT) }
+
+  /* A film on the whole screen has no dock or panel to keep clear of. */
+  const strip = useRef<HTMLDivElement | null>(null)
+  const taken = useCallback((): Taken => host === document.body
+    ? { right: inset * parseFloat(getComputedStyle(document.documentElement).fontSize), bottom: strip.current?.offsetHeight ?? 0 }
+    : { right: 0, bottom: 0 }, [host, inset])
 
   const place = useCallback(
     (x: number, y: number) => {
@@ -239,20 +269,37 @@ export function FloatingCall({
   /* Position on mount and whenever the size or the viewport changes. Layout
      effect so it is never painted at the origin first. */
   useLayoutEffect(() => {
+    const bottom = bottomStrip()
+    strip.current = bottom
     const settle = () => {
-      const { x, y } = cornerToPoint(stored.corner, size.width, size.height)
+      const { x, y } = cornerToPoint(stored.corner, size.width, size.height, taken())
+      const node = shell.current
+      /* A window that has just appeared starts in its corner. Measuring the
+         dock makes the browser settle its styles first, and it would otherwise
+         glide there from the top left. */
+      const fresh = !!node && !node.style.transform
+      if (fresh) node.style.transition = 'none'
       place(x, y)
+      if (fresh) {
+        void node.offsetWidth
+        node.style.transition = ''
+      }
     }
     settle()
+    /* A song starting raises the floor, and stopping lowers it. */
+    const floor = new ResizeObserver(settle)
+    floor.observe(bottom)
     window.addEventListener('resize', settle)
     window.addEventListener('orientationchange', settle)
     return () => {
+      floor.disconnect()
+      bottom.remove()
       window.removeEventListener('resize', settle)
       window.removeEventListener('orientationchange', settle)
     }
     /* `host` for the same reason as the stream below: the replacement node
        carries no transform, so it would otherwise paint at the origin. */
-  }, [stored.corner, size.width, size.height, place, host, watchWindow])
+  }, [stored.corner, size.width, size.height, place, taken, watchWindow])
 
   useEffect(() => {
     try {
@@ -272,10 +319,11 @@ export function FloatingCall({
     }
   }, [stream, host, watchWindow])
 
-  /* Escape closes, matching every other dismissible layer in the app. */
+  /* Escape closes it, but only from inside: it arrives by itself now, so
+     dismissing something else must not take the face away too. */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.fullscreenElement && !watchWindow) onClose()
+      if (event.key === 'Escape' && !document.fullscreenElement && !watchWindow && shell.current?.contains(document.activeElement)) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -369,7 +417,7 @@ export function FloatingCall({
       const height = Math.round(latest * ASPECT)
       node.style.width = `${latest}px`
       node.style.height = `${height}px`
-      const { x, y } = cornerToPoint(stored.corner, latest, height)
+      const { x, y } = cornerToPoint(stored.corner, latest, height, taken())
       place(x, y)
     }
 
@@ -422,15 +470,15 @@ export function FloatingCall({
     <div
       ref={shell}
       role="dialog"
+      data-floating-call
       aria-label={`${isSelf ? 'You' : name}, floating video`}
       tabIndex={0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       style={{ width: size.width, height: size.height }}
       className={cn(
-        'group fixed left-0 top-0 z-[140] overflow-hidden rounded-2xl bg-deep outline-none',
-        '',
-        'ring-1 ring-inset ring-white/[0.12] focus-visible:ring-2 focus-visible:ring-signal',
+        'group fixed left-0 top-0 z-[140] overflow-hidden rounded-[1rem] border-[0.3rem] border-bone bg-deep text-chalk shadow-[0_1rem_1.8rem_-0.6rem_#000] outline-none',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk',
         /* No transition while dragging — the finger is the animation. It is
            only wanted for the snap afterwards, and for resizing. */
         dragging || resizing
@@ -468,7 +516,23 @@ export function FloatingCall({
 
       {/* Controls ride above the video and stop drags of their own, so a tap
           on the close button is never read as the start of a move. */}
-      <div className="absolute inset-x-0 top-0 flex justify-end gap-1 p-1.5 opacity-0 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100">
+      <div className={cn('absolute inset-x-0 top-0 flex justify-end opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100', roomy ? 'gap-1 p-1.5' : 'gap-0.5 p-1', roomy && stored.corner === 'br' && 'pl-9', roomy && stored.corner === 'bl' && 'pr-9')}>
+        <button
+          type="button"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={camera.toggle}
+          aria-pressed={camera.on}
+          aria-label={camera.on ? 'Turn your camera off' : 'Turn your camera on'}
+          title={camera.on ? 'Turn your camera off' : 'Turn your camera on'}
+          className={cn(floatKey, 'mr-auto', !camera.on && 'bg-hearts hover:bg-hearts')}
+        >
+          {camera.on ? <Video aria-hidden className="size-4" /> : <VideoOff aria-hidden className="size-4" />}
+        </button>
+        {onNext && (
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={onNext} aria-label="Next face" title="Next face" className={floatKey}>
+            <UsersRound aria-hidden className="size-4" />
+          </button>
+        )}
         {watchRoomId && watchPictureInPicture() && (
           <button
             type="button"
@@ -477,9 +541,9 @@ export function FloatingCall({
             disabled={openingWatchWindow}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => void floatForWatch()}
-            className="grid size-6 place-items-center rounded-md bg-black/70 text-chalk hover:bg-black/90"
+            className={floatKey}
           >
-            <PictureInPicture2 aria-hidden className="size-4.5" />
+            <PictureInPicture2 aria-hidden className="size-4" />
           </button>
         )}
         <button
@@ -487,31 +551,31 @@ export function FloatingCall({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => setStored((current) => ({ ...current, width: clampWidth(current.width < 300 ? 360 : DEFAULT_WIDTH) }))}
           aria-label={large ? 'Shrink' : 'Enlarge'}
-          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk transition-colors hover:bg-black/80"
+          className={floatKey}
         >
-          {large ? <Minimize2 aria-hidden className="size-4.5" /> : <Maximize2 aria-hidden className="size-4.5" />}
+          {large ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
         </button>
         <button
           type="button"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onClose}
           aria-label="Close floating video"
-          className="grid size-6 place-items-center rounded-full bg-black/60 text-chalk transition-colors hover:bg-signal"
+          className={floatKey}
         >
-          <X aria-hidden className="size-4.5" />
+          <X aria-hidden className="size-4" />
         </button>
       </div>
 
       {/* The grip sits on the corner away from the screen edge it is parked
           against, which is the one direction it can grow in. */}
-      <button
+      {roomy && <button
         type="button"
         onPointerDown={onResizeDown}
         onKeyDown={onResizeKey}
         aria-label="Resize video. Drag the corner, or press plus and minus."
         title="Drag to resize"
         className={cn(
-          'absolute grid size-7 place-items-center rounded-full text-chalk/80 opacity-0 outline-none transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-signal group-hover:opacity-100',
+          'absolute grid size-7 place-items-center rounded-full text-chalk/80 opacity-0 outline-none transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-signal group-hover:opacity-100 [@media(hover:none)]:opacity-100',
           stored.corner.startsWith('b') ? 'top-1' : 'bottom-1',
           stored.corner.endsWith('r') ? 'left-1' : 'right-1',
           /* Diagonal cursor that matches which corner it is. */
@@ -529,11 +593,11 @@ export function FloatingCall({
             stored.corner === 'tl' && 'rounded-br-md border-b-2 border-r-2',
           )}
         />
-      </button>
+      </button>}
 
-      {watchWindowFailed && (
-        <span role="status" className="absolute inset-x-1 top-8 rounded bg-black/85 p-1 text-center text-[0.95rem] text-chalk">
-          Couldn’t open the floating window.
+      {(watchWindowFailed || camera.error) && (
+        <span role="status" className="absolute inset-x-1 top-11 rounded bg-black/85 p-1 text-center text-[0.95rem] text-chalk">
+          {camera.error ?? 'Couldn’t open the floating window.'}
         </span>
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-5">

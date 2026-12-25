@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronsUpDown, Copy, LayoutGrid, MessageCircle, Mic, MicOff, PawPrint, Settings2 } from 'lucide-react'
+import { ChevronsUpDown, Copy, LayoutGrid, MessageCircle, Mic, MicOff, PawPrint, PictureInPicture2, Settings2, Video } from 'lucide-react'
 
 import { spaceCourt } from '@/components/coven/kinds'
 import type { ActivityId } from '@/features/dashboard/hub/activities'
@@ -28,7 +28,7 @@ const PLACES: { id: ActivityId; label: string }[] = [
  * It never changes, whatever is open above it. An activity brings its own
  * controls for the thing itself and none for getting around.
  */
-export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, unread, onTalk, onAbout, onPet, petName, inset }: {
+export function SpaceDock({ room, rooms, activity, live, onGo, call, facesOn, onFaces, talkOpen, unread, onTalk, onAbout, onPet, petName, inset }: {
   room: Room
   rooms: Room[]
   activity: ActivityId | null
@@ -36,6 +36,9 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, u
   live: Partial<Record<ActivityId, boolean>>
   onGo: (activity: ActivityId | null) => void
   call: ReturnType<typeof useMeshCall>
+  /** The floating window with somebody's face in it. */
+  facesOn: boolean
+  onFaces: () => void
   talkOpen: boolean
   unread: number
   onTalk: () => void
@@ -75,6 +78,9 @@ export function SpaceDock({ room, rooms, activity, live, onGo, call, talkOpen, u
       <DockGap />
       <button type="button" onClick={() => (onCall ? call.leave() : void call.join(true))} disabled={call.status === 'requesting'} aria-pressed={onCall} title={call.status === 'denied' ? 'Your browser is blocking the microphone' : onCall ? 'Leave voice' : call.othersOnCall ? `${call.othersOnCall} talking. Join them` : 'Talk out loud'} className={cn(keyLook(false, true), 'max-md:hidden', onCall && 'bg-hearts text-bone! hover:bg-hearts/85')}>
         <KeyFace on={false} bare lit={!onCall && call.othersOnCall > 0} icon={onCall ? <Mic aria-hidden className="size-5.5" /> : <MicOff aria-hidden className="size-5.5" />}>{onCall ? 'Leave voice' : call.status === 'requesting' ? 'Asking for the microphone' : 'Join voice'}</KeyFace>
+      </button>
+      <button type="button" onClick={onFaces} disabled={call.status === 'requesting'} aria-pressed={facesOn} title={!onCall ? 'Start a video call' : facesOn ? 'Hide faces' : 'Show faces'} className={cn(keyLook(false, true), 'max-md:hidden', facesOn && 'bg-elevated text-chalk')}>
+        <KeyFace on={false} bare icon={onCall ? <PictureInPicture2 aria-hidden className="size-5.5" /> : <Video aria-hidden className="size-5.5" />}>{!onCall ? 'Start a video call' : facesOn ? 'Hide faces' : 'Show faces'}</KeyFace>
       </button>
       <button type="button" onClick={onTalk} aria-pressed={talkOpen} title="Chat" className={cn(keyLook(inChat, true), talkOpen && !inChat && 'bg-elevated text-chalk')}>
         <KeyFace on={inChat} bare count={talkOpen ? 0 : unread} icon={<MessageCircle aria-hidden className="size-5.5" />}>Chat</KeyFace>
