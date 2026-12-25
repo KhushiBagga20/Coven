@@ -23,7 +23,7 @@ import { FloatingCall } from '@/features/room-panel/FloatingCall'
 import { ExtensionBridge } from '@/features/watch/ExtensionBridge'
 import { useMeshCall } from '@/features/room-panel/useMeshCall'
 import { useWatchPulse } from '@/features/watch/useWatchPulse'
-import { Invitation } from '@/features/space/Invitation'
+import { Invitation, Invitations } from '@/features/space/Invitation'
 import { GamesStage } from '@/features/games/GamesStage'
 import { StudyStage } from '@/features/study/StudyStage'
 import { WatchStage } from '@/features/watch/WatchStage'
@@ -403,34 +403,6 @@ export function DashboardPage() {
           onName={setPetName}
         />
       </div>
-
-      <AnimatePresence>
-        {call.invite && !sideOpen && (
-          <Invitation
-            key="call-invite"
-            what="wants to talk."
-            name={call.invite.name}
-            onJoin={() => {
-              setSideOpen(true)
-              call.dismissInvite()
-              void call.join()
-            }}
-            onDismiss={call.dismissInvite}
-          />
-        )}
-        {watch.invite && activity !== 'watch' && (
-          <Invitation
-            key="watch-invite"
-            what="put something on."
-            name={watch.invite.name}
-            onJoin={() => {
-              go('watch')
-              watch.dismiss()
-            }}
-            onDismiss={watch.dismiss}
-          />
-        )}
-      </AnimatePresence>
     </main>
 
     {/* Each is walled off, so one that fails takes itself down and not the room. */}
@@ -446,6 +418,34 @@ export function DashboardPage() {
         call={call}
       />,
     )}
+
+    <Invitations inset={inset}>
+      {call.invite && !sideOpen && (
+        <Invitation
+          key="call-invite"
+          what="wants to talk."
+          name={call.invite.name}
+          onJoin={() => {
+            setSideOpen(true)
+            call.dismissInvite()
+            void call.join()
+          }}
+          onDismiss={call.dismissInvite}
+        />
+      )}
+      {watch.invite && activity !== 'watch' && (
+        <Invitation
+          key="watch-invite"
+          what="put something on."
+          name={watch.invite.name}
+          onJoin={() => {
+            go('watch')
+            watch.dismiss()
+          }}
+          onDismiss={watch.dismiss}
+        />
+      )}
+    </Invitations>
 
     <MusicLoaded onChange={setMusicLoaded} />
     <MusicDock visible={musicDockShown} onOpen={() => go('music')} onLeave={() => setLeftMusic(true)} insetRight={inset} />
