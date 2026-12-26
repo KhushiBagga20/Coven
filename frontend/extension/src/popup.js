@@ -22,7 +22,7 @@ function explain(state) {
 
   if (status === 'idle' || status === 'not configured') {
     return {
-      why: 'Nothing to connect to yet. Open your Huddle room in a tab — this reads the API, the room and a token of its own from that page. Nothing to type.',
+      why: 'Nothing to connect to yet. Open your COVEN room in a tab — this reads the API, the room and a token of its own from that page. Nothing to type.',
     }
   }
 
@@ -58,11 +58,20 @@ async function paint() {
   const item = state.snapshot?.item
   const good = state.status === 'connected'
 
-  $('status').innerHTML =
-    `<span class="${good ? 'ok' : 'bad'}">${state.status}</span>` +
-    (state.config?.roomCode ? `<br />Room: ${state.config.roomCode}` : '') +
-    (item ? `<br />On now: ${item.title}` : '<br />Nothing on in the room yet.') +
-    (good ? `<br />Clock offset: ${Math.round(state.offset)}ms` : '')
+  /* Room names and titles are typed by other people, so they go in as text
+     and never as markup. */
+  const line = (text, className = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+  $('status').replaceChildren(
+    line(state.status, good ? 'ok' : 'bad'),
+    ...(state.config?.roomCode ? [line(`Room: ${state.config.roomCode}`)] : []),
+    line(item ? `On now: ${item.title}` : 'Nothing on in the room yet.'),
+    ...(good ? [line(`Clock offset: ${Math.round(state.offset)}ms`)] : []),
+  )
 
   const detail = explain(state)
   $('why').textContent = detail?.why ?? ''
@@ -88,53 +97,5 @@ async function paint() {
   if (auto) auto.style.display = good ? 'none' : 'block'
 }
 
-async function prefill() {
-  const stored = await chrome.storage.local.get(['server', 'roomCode', 'token', 'suggestedToken'])
-  $('server').value = stored.server ?? ''
-  $('code').value = stored.roomCode ?? ''
-  /* A token picked up from the app tab is offered, never used silently — it
-     is in the field where it can be seen and cleared before Connect. */
-  $('token').value = stored.token || stored.suggestedToken || ''
-}
-
-$('save').addEventListener('click', async () => {
-  const button = $('save')
-  button.disabled = true
-  $('status').textContent = 'Connecting…'
-
-  const server = $('server').value.trim().replace(/\/$/, '')
-
-  let origin
-  try {
-    origin = new URL(server).origin
-  } catch {
-    $('status').innerHTML = '<span class="bad">That server URL does not parse.</span>'
-    button.disabled = false
-    return
-  }
-
-  /* Asked for at the moment it is needed, for the one origin just typed,
-     rather than demanding every site up front at install time. */
-  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] })
-  if (!granted) {
-    $('status').innerHTML =
-      '<span class="bad">Permission refused</span><br />The extension cannot reach that server without it.'
-    button.disabled = false
-    return
-  }
-
-  const result = await chrome.runtime.sendMessage({
-    kind: 'save',
-    server,
-    code: $('code').value.trim(),
-    token: $('token').value.trim(),
-  })
-
-  if (!result?.ok) $('status').innerHTML = `<span class="bad">${result?.error ?? 'Could not connect.'}</span>`
-  else setTimeout(paint, 700)
-
-  button.disabled = false
-})
-
-void prefill().then(paint)
+void paint()
 setInterval(paint, 1500)

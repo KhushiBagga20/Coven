@@ -73,9 +73,6 @@ async function load() {
  * is on screen. A tab that is not watching anything simply ignores the push.
  */
 const WATCHABLE = [
-  'https://net77.cc/*',
-  'https://www.net77.cc/*',
-  'https://*.net52.cc/mobile/*',
   'https://*.hotstar.com/*',
   '*://*.netflix.com/*',
   '*://*.primevideo.com/*',
@@ -207,8 +204,8 @@ function disconnect() {
  * page just supplies a truer title than a person guessing from a bare URL.
  */
 async function announce(title, url, position, metadata = {}, stillSelected = () => true) {
-  if (!socket?.connected) throw new Error('Connection lost — wait for Huddle to reconnect.')
-  if (!streamReady) throw new Error('Huddle’s server needs the streaming update. If it was just restarted, reconnect and try again.')
+  if (!socket?.connected) throw new Error('Connection lost — wait for COVEN to reconnect.')
+  if (!streamReady) throw new Error('COVEN’s server needs the streaming update. If it was just restarted, reconnect and try again.')
   if (!Number.isFinite(position) || position < 0) throw new Error('Wait for the video to finish loading, then try again.')
   const connection = socket
   const { server, token, roomId } = config
@@ -237,44 +234,10 @@ async function announce(title, url, position, metadata = {}, stillSelected = () 
   if (!reply?.ok) throw new Error(reply?.error ?? 'The room did not confirm the start. Check the connection and try again.')
 }
 
-/** Turn a room code into the id every socket event is keyed on. */
-async function resolveRoom(server, token, code) {
-  const response = await fetch(`${server}/api/rooms/join`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      'ngrok-skip-browser-warning': 'true',
-    },
-    body: JSON.stringify({ code }),
-  })
-  const body = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(body?.error ?? `Could not join that room (${response.status})`)
-  const id = body?.room?.id ?? body?.id
-  if (!id) throw new Error('The server did not say which room that is.')
-  return id
-}
-
 chrome.runtime.onMessage.addListener((message, _sender, respond) => {
   ;(async () => {
     if (message?.kind === 'movie-hub-launch') {
       respond(await movieHub.launch(message))
-      return
-    }
-
-    if (message?.kind === 'net77-catalog') {
-      const tabs = await chrome.tabs.query({ url: [
-        'https://net77.cc/*', 'https://www.net77.cc/*',
-      ] }).catch(() => [])
-      const tab = tabs.find(candidate => /^https:\/\/(?:www\.)?net77\.cc\/(?:home|movies|series)(?:[/?#]|$)/.test(candidate.url ?? ''))
-      if (tab?.id === undefined) {
-        respond({ status: 'closed' })
-        return
-      }
-      const result = await chrome.tabs.sendMessage(tab.id, {
-        kind: 'net77-catalog', query: message.query, type: message.type,
-      }, { frameId: 0 }).catch(() => null)
-      respond(result ?? { status: 'unavailable' })
       return
     }
 
@@ -304,12 +267,7 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
       const item = snapshot?.item
       const expected = item?.source === 'external' ? globalThis.__huddleStreamingIdentity(item.ref) : null
       const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => [])
-      let actual = movieHub.suppress(active?.id) ? null : globalThis.__huddleStreamingIdentity(active?.url)
-      if (expected?.startsWith('net77:') && active?.id !== undefined &&
-          /^https:\/\/(?:www\.)?(?:net77|net52)\.cc\//.test(active.url ?? '')) {
-        const reply = await chrome.tabs.sendMessage(active.id, { kind: 'net77-active' }, { frameId: 0 }).catch(() => null)
-        actual = globalThis.__huddleStreamingIdentity(reply?.url)
-      }
+      const actual = movieHub.suppress(active?.id) ? null : globalThis.__huddleStreamingIdentity(active?.url)
       respond({ watching: active?.id === _sender.tab.id || Boolean(expected && expected === actual) })
       return
     }
@@ -360,7 +318,7 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
 
     if (message?.kind === 'configure') {
       /*
-       * Handed over by the Huddle tab, rather than typed into the popup.
+       * Handed over by the COVEN tab, rather than typed into the popup.
        *
        * Reconnects only when something actually differs. The page that sends
        * this re-renders for reasons that have nothing to do with the room —
@@ -386,22 +344,6 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
 
     if (message?.kind === 'state') {
       respond(state())
-      return
-    }
-
-    if (message?.kind === 'save') {
-      try {
-        const server = String(message.server ?? '').trim().replace(/\/$/, '')
-        const token = String(message.token ?? '').trim()
-        const code = String(message.code ?? '').trim()
-        const roomId = await resolveRoom(server, token, code)
-        config = { server, token, roomId, roomCode: code }
-        await chrome.storage.local.set(config)
-        connect()
-        respond({ ok: true, roomId })
-      } catch (error) {
-        respond({ ok: false, error: error?.message ?? String(error) })
-      }
       return
     }
 

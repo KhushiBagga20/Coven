@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Shuffle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Wordmark } from '@/components/coven/Wordmark'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -61,7 +62,7 @@ export function LastCall() {
           <p className="max-w-[30ch] text-[1.2rem] font-medium leading-snug">There’s a place in here with your name on it, and a chair for everyone you’d send the link to.</p>
           <Go to={user ? '/dashboard' : '/?signup'} className="btn btn-big btn-ink [--color-chalk:var(--color-press)]! [--color-void:var(--color-bone)]!">{user ? 'Go to your table' : 'Start a table'}</Go>
         </div>
-        <div className="mt-20 flex items-center justify-between gap-4 border-t border-bone/35 pt-6 font-medium"><Wordmark className="text-[1.35rem]" /><p>© {new Date().getFullYear()}</p></div>
+        <div className="mt-20 flex items-center justify-between gap-4 border-t border-bone/35 pt-6 font-medium"><Wordmark className="text-[1.35rem]" /><p className="flex gap-5"><Link to="/privacy" className="link">Privacy</Link> © {new Date().getFullYear()}</p></div>
       </div>
     </footer>
   )

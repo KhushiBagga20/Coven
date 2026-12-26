@@ -1,0 +1,82 @@
+CHROME WEB STORE LISTING
+
+Text to paste into the developer dashboard. This file is not part of the package.
+Build the package with:  node frontend/extension/scripts/package.mjs --store
+Upload:                  frontend/extension/dist/coven-store-<version>.zip
+
+
+STORE LISTING TAB
+
+Category: Entertainment
+Language: English
+
+Description:
+
+Watch films and series with friends who aren't in the room.
+
+COVEN keeps everyone's own player in step. When one person plays, pauses or skips, it happens for everybody.
+
+How it works
+1. Open your space on COVEN and stay signed in. There is nothing to set up.
+2. Open a title on Netflix or Prime Video and press play.
+3. Choose "Start the room on this" in the COVEN panel. Your friends open the same title and join in.
+
+What you get
+- Play, pause and skip together
+- Small speed changes that bring a slow player back in step
+- Reactions that appear over the video
+- Carry on where you left off, together or by yourself
+- Early support for JioHotstar
+
+Good to know
+- You need a free COVEN account.
+- Everyone needs their own subscription to the service and access to the title. COVEN does not provide, share, record or download any video.
+- Works in Chrome on a computer.
+
+COVEN is not affiliated with, endorsed by or sponsored by Netflix, Amazon or JioHotstar. Their names are trademarks of their owners.
+
+Images you need to add:
+- 1 to 5 real screenshots, 1280x800 or 640x400
+- Optional small promo tile, 440x280
+Avoid showing film artwork or service logos you don't have permission to use.
+
+
+PRIVACY TAB
+
+Single purpose:
+Keeps a person's own streaming video tab playing in sync with the other people in their COVEN space.
+
+Why "storage":
+Remembers the COVEN server address, the current space and the extension's sign-in, so sync reconnects after the browser restarts. Session storage remembers which tabs were opened from COVEN.
+
+Why host permissions:
+- netflix.com, primevideo.com, hotstar.com: read the playback position and title, play, pause and seek the video, and show the COVEN panel on the page.
+- amazon.com, amazon.co.uk, amazon.in, amazon.de, amazon.co.jp: Prime Video also plays on Amazon's own sites, under /gp/video/ and /dp/. Scripts load only on those addresses. The panel stays hidden on ordinary product pages.
+- coven-pi.vercel.app (content script): reads which space is open and connects the extension to it.
+
+Remote code: No. All code is in the package.
+
+Data collected (tick these):
+- Authentication information (a COVEN session token)
+- User activity (play, pause, skip and reactions while watching with a space)
+- Website content (title and address of the video being watched)
+Tick all three certifications: not sold, not used for unrelated purposes, not used for credit decisions.
+
+Privacy policy URL: https://coven-pi.vercel.app/privacy
+
+
+TEST INSTRUCTIONS TAB
+
+Give the reviewer a COVEN account made for this, and keep the COVEN server running until the review is over. Enter the login in the dashboard only, never in this file.
+
+1. Sign in at https://coven-pi.vercel.app with the account provided.
+2. Open the space and leave the tab open.
+3. In another tab, open any title on Netflix or Prime Video and play it.
+4. Choose "Start the room on this" in the COVEN panel at the bottom right.
+
+
+AFTER THE FIRST UPLOAD
+
+The store gives the extension its own ID. Before anyone can connect:
+1. Add chrome-extension://<store id> to CLIENT_ORIGIN in backend/.env and restart the server. Do this before submitting, or the reviewer's copy will not connect.
+2. Once published, set VITE_EXTENSION_STORE_URL to the listing address on Vercel and redeploy. The Watch page then shows "Add it to Chrome" instead of the download.

@@ -23,11 +23,11 @@ const src = readFileSync(new URL('../src/popup.js', import.meta.url), 'utf8')
 
 function render(state) {
   const els = {}
-  const make = (id) => (els[id] ??= { id, textContent: '', innerHTML: '', hidden: false, style: {}, value: '', addEventListener() {} })
-  for (const id of ['origin','status','why','auto','server','code','token','save']) make(id)
+  const make = (id) => (els[id] ??= { id, textContent: '', innerHTML: '', children: [], hidden: false, style: {}, replaceChildren(...nodes) { this.children = nodes } })
+  for (const id of ['origin','status','why','auto']) make(id)
 
   const sandbox = {
-    document: { getElementById: (id) => els[id] ?? null },
+    document: { getElementById: (id) => els[id] ?? null, createElement: () => ({ className: '', textContent: '' }) },
     location: { origin: 'chrome-extension://lnngdhodgenaecklihlgfncipilodmla' },
     Math, console, setInterval: () => 0, setTimeout: () => 0,
     chrome: {
@@ -41,19 +41,21 @@ function render(state) {
   return new Promise((r) => setImmediate(() => setImmediate(() => r(els))))
 }
 
+const shown = (els) => els.status.children.map((node) => node.textContent).join('\n')
+
 const R = []
 const check = (n, p, d = '') => R.push({ n, p, d })
 
 {
   const e = await render({ status: 'not configured', config: {}, offset: 0 })
   check('not-configured hides the origin box', e.origin.hidden === true)
-  check('  and says to open the Huddle tab', /Open your Huddle room/.test(e.why.textContent), e.why.textContent)
+  check('  and says to open the COVEN tab', /Open your COVEN room/.test(e.why.textContent), e.why.textContent)
 }
 {
   const e = await render({ status: 'connected', config: { server: 'https://x.dev', roomCode: 'live-a' }, offset: 37.4, snapshot: { item: { title: 'The Bear' } } })
   check('connected hides the origin box', e.origin.hidden === true)
   check('  and offers no explanation to fix', e.why.textContent === '', e.why.textContent)
-  check('  and shows the clock offset', /37ms/.test(e.status.innerHTML), e.status.innerHTML)
+  check('  and shows the clock offset', /37ms/.test(shown(e)), shown(e))
   check('  and folds the setup note away', e.auto.style.display === 'none', e.auto.style.display)
 }
 {
@@ -68,6 +70,13 @@ const check = (n, p, d = '') => R.push({ n, p, d })
   const e = await render({ status: 'disconnected', config: { server: 'https://x.dev' }, offset: 0 })
   check('disconnected hides the origin box', e.origin.hidden === true)
   check('  and says it retries itself', /reconnects on its own/.test(e.why.textContent), e.why.textContent)
+}
+
+{
+  const title = '<img src=x onerror=alert(1)>'
+  const e = await render({ status: 'connected', config: { roomCode: '<b>room</b>' }, offset: 0, snapshot: { item: { title } } })
+  check('a title or room name is shown as text, never as markup',
+    e.status.innerHTML === '' && shown(e).includes(title) && shown(e).includes('<b>room</b>'), shown(e))
 }
 
 let bad = 0

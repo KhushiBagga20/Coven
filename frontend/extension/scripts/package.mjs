@@ -68,7 +68,8 @@ function collect(path, prefix = '') {
  * shipping a "new" download that is identical to the last one.
  */
 export function buildZip({ forStore = false } = {}) {
-  const files = INCLUDE.flatMap((entry) => collect(entry))
+  /* INSTALL.txt explains loading a folder by hand, which a store copy never needs. */
+  const files = INCLUDE.filter((entry) => !forStore || entry !== 'INSTALL.txt').flatMap((entry) => collect(entry))
 
   if (forStore) {
     /*
@@ -85,6 +86,10 @@ export function buildZip({ forStore = false } = {}) {
     const manifestFile = files.find((f) => f.name === 'manifest.json')
     const parsed = JSON.parse(manifestFile.data.toString('utf8'))
     delete parsed.key
+    /* Running against a local copy of the app is for development only. */
+    for (const script of parsed.content_scripts) {
+      script.matches = script.matches.filter((match) => !/^http:\/\/(?:localhost|127\.0\.0\.1)[:/]/.test(match))
+    }
     manifestFile.data = Buffer.from(JSON.stringify(parsed, null, 2) + '\n', 'utf8')
   }
 
@@ -153,8 +158,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outFile = join(
     outDir,
     forStore
-      ? `huddle-store-${manifest.version}.zip`
-      : `huddle-watch-${manifest.version}.zip`,
+      ? `coven-store-${manifest.version}.zip`
+      : `coven-watch-${manifest.version}.zip`,
   )
   mkdirSync(outDir, { recursive: true })
   writeFileSync(outFile, buildZip({ forStore }))

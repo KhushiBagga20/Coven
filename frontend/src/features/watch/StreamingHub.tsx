@@ -9,7 +9,7 @@ import { apiUrl } from '@/lib/config'
 import { cn } from '@/lib/utils'
 import { StreamingSetup } from './StreamingSetup'
 import {
-  catalogPage, discoverPage, netMirrorTitleUrl, openStreamingTitle, PROVIDERS, streamingDetails, streamingResume, streamKey,
+  catalogPage, discoverPage, openStreamingTitle, PROVIDERS, streamingDetails, streamingResume, streamKey,
   type CatalogPage, type Checkpoint, type DiscoverPage, type StreamDetails, type StreamOffer, type StreamProvider, type StreamTitle,
   type ViewingRequest,
 } from './streaming'
@@ -24,7 +24,7 @@ const SERVICES = ['hotstar', 'prime'] as const
 const OPEN = [{ name: 'Netflix', url: 'https://www.netflix.com/' }, ...SERVICES.map((id) => PROVIDERS[id])]
 const KINDS: [Kind, string][] = [['all', 'Everything'], ['movie', 'Films'], ['series', 'Series']]
 
-const providerOf = (key: string) => key.startsWith('net77:') ? 'net77' : key.startsWith('hotstar:') ? 'hotstar' : 'prime'
+const providerOf = (key: string) => key.startsWith('hotstar:') ? 'hotstar' : 'prime'
 const about = (item: StreamTitle) => [item.kind === 'series' ? 'Series' : 'Film', item.year, item.kind === 'movie' && item.runtime ? `${item.runtime} min` : null].filter(Boolean).join(', ')
 
 function TitleCard({ item, onChoose }: { item: StreamTitle; onChoose: (item: StreamTitle) => void }) {
@@ -105,7 +105,6 @@ export function StreamingHub({ roomId, current, ready, visible, children }: {
   const extension = useExtensionInstalled()
   const [major, minor] = (extension ?? '').split('.').map(Number)
   const installed = major > 0 || minor >= 8
-  const netMirrorInstalled = major > 0 || minor >= 9
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
 
@@ -223,8 +222,6 @@ export function StreamingHub({ roomId, current, ready, visible, children }: {
   const discovering = shelves.length > 0
   const roomKey = current?.source === 'external' ? streamKey(current.ref) : null
   const roomProvider = roomKey ? providerOf(roomKey) : null
-  const roomOpenUrl = current && roomKey && roomProvider === 'net77' && netMirrorInstalled
-    ? netMirrorTitleUrl(roomKey.slice('net77:'.length), current.title) : current?.ref
   const roomCard = { line: 'The room is watching', title: current?.title, card: <PictureCard src={current?.thumbnail && apiUrl(current.thumbnail)} className="aspect-video w-32 sm:w-44" /> }
   const chosenOffers = selected?.offers.filter(offer => filter === 'all' || offer.provider === filter) ?? []
   const seasons = [...new Set((details?.episodes ?? []).filter(episode => episode.offers.some(offer => filter === 'all' || offer.provider === filter)).map(episode => episode.season))]
@@ -265,11 +262,11 @@ export function StreamingHub({ roomId, current, ready, visible, children }: {
       </div>
       </>}
 
-      {roomProvider && current && roomOpenUrl && (
+      {roomProvider && current && (
         <div className="mt-8">
-          {(roomProvider === 'net77' ? netMirrorInstalled : installed)
-            ? <OnNow {...roomCard} action="Join them" disabled={!ready || opening} onClick={() => void launch({ url: roomOpenUrl, title: current.title, mode: 'join' })} />
-            : <OnNow {...roomCard} action={`Open ${PROVIDERS[roomProvider].name}`} href={roomOpenUrl} />}
+          {installed
+            ? <OnNow {...roomCard} action="Join them" disabled={!ready || opening} onClick={() => void launch({ url: current.ref, title: current.title, mode: 'join' })} />
+            : <OnNow {...roomCard} action={`Open ${PROVIDERS[roomProvider].name}`} href={current.ref} />}
         </div>
       )}
 

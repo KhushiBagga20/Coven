@@ -3,7 +3,7 @@
  *
  * The popup can still be filled in by hand, and for a while that was the only
  * way: paste an API URL, a room code and a session token into three boxes.
- * Every one of those is something the Huddle tab is already holding — it is
+ * Every one of those is something the COVEN tab is already holding — it is
  * signed in, it is standing in a room, and it knows its own API — so asking a
  * person to copy them across was a setup step that existed only because
  * nothing had been written to carry them.
@@ -164,18 +164,5 @@ document.addEventListener('huddle:movie-hub-launch', async (event) => {
   const reply = await chrome.runtime.sendMessage({ ...request, kind: 'movie-hub-launch' }).catch(() => null)
   document.dispatchEvent(new CustomEvent('huddle:movie-hub-result', { detail: {
     id: request.id, ok: reply?.ok === true, error: reply?.error,
-  } }))
-})
-
-document.addEventListener('huddle:net77-catalog', async (event) => {
-  const node = document.getElementById(BRIDGE_ID)
-  const request = event.detail
-  if (!node?.dataset.roomId || request?.roomId !== node.dataset.roomId || typeof request.id !== 'string') return
-  const reply = await chrome.runtime.sendMessage({
-    kind: 'net77-catalog', query: request.query, type: request.type,
-  }).catch(() => null)
-  if (document.getElementById(BRIDGE_ID) !== node || node.dataset.roomId !== request.roomId) return
-  document.dispatchEvent(new CustomEvent('huddle:net77-catalog-result', { detail: {
-    id: request.id, status: reply?.status ?? 'unavailable', items: reply?.items,
   } }))
 })

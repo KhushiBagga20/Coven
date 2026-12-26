@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8" />
-<title>Huddle</title>
+<title>COVEN</title>
 <style>
   :root { color-scheme: dark; }
   body {
@@ -10,18 +10,6 @@
   }
   h1 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
   p.sub { margin: 0 0 14px; color: #8a8a8f; font-size: 11.5px; }
-  label { display: block; margin-top: 10px; font-size: 11px; color: #a0a0a6; }
-  input {
-    width: 100%; margin-top: 4px; padding: 7px 9px; box-sizing: border-box;
-    background: #161619; border: 1px solid #2a2a30; border-radius: 7px;
-    color: #ececec; font: inherit; font-size: 12px;
-  }
-  input:focus { outline: none; border-color: #4a4a55; }
-  button {
-    width: 100%; margin-top: 14px; padding: 9px; border: 0; border-radius: 7px;
-    background: #e5484d; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
-  }
-  button:disabled { opacity: .5; cursor: default; }
   .status { margin-top: 12px; padding: 8px 10px; border-radius: 7px; background: #161619; font-size: 11.5px; }
   .bad { color: #ff9c9c; font-weight: 600; }
   .ok { color: #86e6a0; font-weight: 600; }
@@ -30,9 +18,8 @@
     background: rgba(134,230,160,.08); border: 1px solid rgba(134,230,160,.18);
     color: #a7d8b4; font-size: 11px; line-height: 1.45;
   }
-  details { margin-top: 12px; }
-  summary { color: #9a9aa0; font-size: 11px; cursor: pointer; outline: none; }
-  summary::-webkit-details-marker { color: #6a6a70; }
+  .foot { display: flex; gap: 14px; margin: 14px 0 0; font-size: 11px; }
+  .foot a { color: #b9b9c0; }
   .origin {
     margin-top: 12px; padding: 9px 11px; border-radius: 8px;
     background: rgba(229,72,77,.07); border: 1px solid rgba(229,72,77,.2);
@@ -43,21 +30,13 @@
   code { background: #1c1c21; padding: 1px 4px; border-radius: 4px; }
 </style>
 
-<h1>Huddle — Watch Together</h1>
-<p class="sub">Holds a Netflix or Prime Video tab to your room's clock.</p>
+<h1>COVEN — Watch Together</h1>
+<p class="sub">Keeps Netflix, Prime Video and JioHotstar in step with your room.</p>
 
 <div class="auto" id="auto">
-  Open your Huddle room in a tab and this fills itself in — the page already
+  Open your COVEN room in a tab and this fills itself in — the page already
   knows the API, the room and your session, so there is nothing to copy.
 </div>
-
-<details id="manual">
-  <summary>Set it up by hand instead</summary>
-  <label>Server URL<input id="server" placeholder="https://your-api.example" /></label>
-  <label>Room code<input id="code" placeholder="live-spsu" /></label>
-  <label>Session token<input id="token" type="password" placeholder="from your Huddle tab" /></label>
-  <button id="save">Connect</button>
-</details>
 
 <div class="status" id="status">Checking…</div>
 <div class="why" id="why"></div>
@@ -72,5 +51,7 @@
   that was already correct while the real cause went unread.
 -->
 <div class="origin" id="origin" hidden></div>
+
+<p class="foot"><a href="https://coven-pi.vercel.app/" target="_blank" rel="noopener noreferrer">Open COVEN</a> <a href="https://coven-pi.vercel.app/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p>
 
 <script src="popup.js"></script>

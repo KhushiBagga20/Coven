@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Huddle \u2014 Watch Together",
-  "version": "0.9.0",
-  "description": "Watch Netflix and Prime Video together. Includes experimental JioHotstar and NetMirror desktop sync.",
+  "name": "COVEN — Watch Together",
+  "version": "1.0.0",
+  "description": "Keep Netflix and Prime Video in sync with friends in your COVEN space. Early JioHotstar support. Bring your own subscriptions.",
+  "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5f/2YUKSA+OOeZOiX+AJ01ddLgGtD+FY9dWAVnaFp6yrt+NRzqBjUvmRdm9RlCoF5SnKvVs5z5Q5fD0wfEyxshXLIuP9lChpQdAwPEOwhTOeJjZYN4jOeR/Ss8ofIp7WM3FK2d7yVG1gTMyx87ahmSLF9Xs8ebUL3M2LZ7UjDwTNDLQ8FSKrLTDLBN0F1bFek3RaNB/xsBW33t/q+drC2KEGAzWdyjh1fhfVJ7d/Bk8R/Bc2Dncp0XthV1JRBHht7P3cxlliXs4qDGk37pKyZ4k9yfuMEGr6Ko9rDj68v/AziMjRppt0rZM0S8VkC5XS75x8tyYstQzzGlg0qcUvUQIDAQAB",
   "icons": {
     "16": "icons/icon-16.png",
@@ -14,7 +15,14 @@
     "storage"
   ],
   "host_permissions": [
-    "*://*/*"
+    "https://*.netflix.com/*",
+    "https://*.primevideo.com/*",
+    "https://*.hotstar.com/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.amazon.in/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.co.jp/*"
   ],
   "background": {
     "service_worker": "src/worker.js",
@@ -22,7 +30,7 @@
   },
   "action": {
     "default_popup": "src/popup.html",
-    "default_title": "Huddle",
+    "default_title": "COVEN",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -33,7 +41,7 @@
   "content_scripts": [
     {
       "matches": [
-        "*://*.netflix.com/*"
+        "https://*.netflix.com/*"
       ],
       "js": [
         "src/bridge.js"
@@ -43,7 +51,7 @@
     },
     {
       "matches": [
-        "*://*.netflix.com/*"
+        "https://*.netflix.com/*"
       ],
       "js": [
         "src/title-match.js",
@@ -56,14 +64,14 @@
     },
     {
       "matches": [
-        "*://*.primevideo.com/*",
-        "*://*.amazon.com/gp/video/*",
-        "*://*.amazon.co.uk/gp/video/*",
-        "*://*.amazon.in/gp/video/*",
-        "*://*.amazon.in/dp/*",
-        "*://*.amazon.com/dp/*",
-        "*://*.amazon.de/gp/video/*",
-        "*://*.amazon.co.jp/gp/video/*"
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/gp/video/*",
+        "https://*.amazon.co.uk/gp/video/*",
+        "https://*.amazon.in/gp/video/*",
+        "https://*.amazon.in/dp/*",
+        "https://*.amazon.com/dp/*",
+        "https://*.amazon.de/gp/video/*",
+        "https://*.amazon.co.jp/gp/video/*"
       ],
       "js": [
         "src/bridge-prime.js"
@@ -73,14 +81,14 @@
     },
     {
       "matches": [
-        "*://*.primevideo.com/*",
-        "*://*.amazon.com/gp/video/*",
-        "*://*.amazon.co.uk/gp/video/*",
-        "*://*.amazon.in/gp/video/*",
-        "*://*.amazon.in/dp/*",
-        "*://*.amazon.com/dp/*",
-        "*://*.amazon.de/gp/video/*",
-        "*://*.amazon.co.jp/gp/video/*"
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/gp/video/*",
+        "https://*.amazon.co.uk/gp/video/*",
+        "https://*.amazon.in/gp/video/*",
+        "https://*.amazon.in/dp/*",
+        "https://*.amazon.com/dp/*",
+        "https://*.amazon.de/gp/video/*",
+        "https://*.amazon.co.jp/gp/video/*"
       ],
       "js": [
         "src/title-match.js",
@@ -95,7 +103,7 @@
       "matches": [
         "http://localhost:*/*",
         "http://127.0.0.1:*/*",
-        "https://*.vercel.app/*"
+        "https://coven-pi.vercel.app/*"
       ],
       "js": [
         "src/handoff.js"
@@ -123,26 +131,6 @@
         "src/hotstar.js",
         "src/overlay.js"
       ],
-      "world": "ISOLATED",
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://*.net77.cc/*", "https://*.net52.cc/*"],
-      "js": ["src/net77-media.js"],
-      "all_frames": true,
-      "world": "ISOLATED",
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://*.net77.cc/*", "https://*.net52.cc/mobile/*"],
-      "exclude_matches": ["https://*.net77.cc/verify*", "https://*.net77.cc/login*"],
-      "js": ["src/title-match.js", "src/sync.js", "src/net77.js", "src/overlay.js"],
-      "world": "ISOLATED",
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://*.net77.cc/home*", "https://*.net77.cc/movies*", "https://*.net77.cc/series*"],
-      "js": ["src/net77-catalog.js"],
       "world": "ISOLATED",
       "run_at": "document_idle"
     }

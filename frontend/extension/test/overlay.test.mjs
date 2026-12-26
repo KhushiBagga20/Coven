@@ -40,6 +40,7 @@ function mount(options = {}) {
   let onPlayer = null
   let onRoom = null
   let repaint = null
+  let host = null
   const shadow = { innerHTML: '', getElementById: (id) => els[id] ?? null }
 
   const sandbox = {
@@ -53,12 +54,12 @@ function mount(options = {}) {
     document: {
       readyState: 'complete',
       title: 'Some Film - Prime Video',
-      createElement: () => ({ style: {}, attachShadow: () => shadow }),
+      createElement: () => (host = { style: {}, attachShadow: () => shadow }),
       documentElement: { appendChild() {} },
       addEventListener() {},
       activeElement: null,
     },
-    location: { href: 'https://www.primevideo.com/detail/B0X/ref=dv', pathname: '/detail/B0X/ref=dv' },
+    location: options.location ?? { hostname: 'www.primevideo.com', href: 'https://www.primevideo.com/detail/B0X/ref=dv', pathname: '/detail/B0X/ref=dv' },
     chrome: {
       runtime: {
         sendMessage: async (message) => { sent.push(message); return { ok: true } },
@@ -71,7 +72,6 @@ function mount(options = {}) {
     __huddleResync() {},
     __huddleMatchesRoom: options.matchesRoom,
     __huddleRoomUrl: options.roomUrl,
-    __huddleNet77Title: options.localTitle,
     __huddleStats: options.stats ? () => options.stats : undefined,
   }
   sandbox.window.window = sandbox.window
@@ -80,7 +80,7 @@ function mount(options = {}) {
   vm.runInContext(src, sandbox)
 
   return {
-    els, sent,
+    els, sent, host,
     player: (position) => onPlayer({ source: sandbox.window, data: { channel: 'huddle', kind: 'state', ready: true, position } }),
     tell: (m) => {
       onRoom?.(m)
@@ -114,7 +114,7 @@ const check = (n, p, d = '') => R.push({ n, p, d })
     /Connected/.test(o.els.status.textContent),
     o.els.status.textContent,
   )
-  check('  and the pill agrees', o.els.pillText.textContent === 'Huddle · connected', o.els.pillText.textContent)
+  check('  and the pill agrees', o.els.pillText.textContent === 'COVEN · connected', o.els.pillText.textContent)
 }
 
 {
@@ -122,7 +122,7 @@ const check = (n, p, d = '') => R.push({ n, p, d })
   o.tell({ kind: 'room', snapshot: null, offset: 0, status: 'not configured' })
   check(
     'genuinely unconfigured says so, and says what to do',
-    /Not set up yet\. Open your Huddle room/.test(o.els.status.textContent),
+    /Not set up yet\. Open your COVEN room/.test(o.els.status.textContent),
     o.els.status.textContent,
   )
 }
@@ -201,8 +201,7 @@ const check = (n, p, d = '') => R.push({ n, p, d })
 
 {
   const oldTitle = 'https://www.hotstar.com/in/movies/test/123456/watch'
-  const net77Title = { title: 'Fixture · S1 E2', url: 'https://net77.cc/home#huddle-net77=fixture.1.2' }
-  const panel = mount({ matchesRoom: () => false, roomUrl: () => oldTitle, localTitle: () => net77Title })
+  const panel = mount({ matchesRoom: () => false, roomUrl: () => oldTitle })
   const room = { kind: 'room', snapshot: { item: { id: 'old', title: 'Old movie' } }, status: 'connected' }
   panel.tell(room)
   check('a browsing tab can still open the existing room title', panel.els.joinTitle.style.display === 'block')
@@ -211,8 +210,20 @@ const check = (n, p, d = '') => R.push({ n, p, d })
   check('a new detected title takes priority over the old room link', panel.els.joinTitle.style.display === 'none')
   check('the action clearly offers to switch the room', panel.els.announce.textContent === 'Switch room to this')
   await panel.els.announce._click()
-  check('switching sends the new episode at its current time', panel.sent.some(m =>
-    m.kind === 'announce' && m.url === net77Title.url && m.position === 615))
+  check('switching sends the new title at its current time', panel.sent.some(m =>
+    m.kind === 'announce' && m.url === 'https://www.primevideo.com/detail/B0X/ref=dv' && m.position === 615))
+}
+
+{
+  const amazon = (pathname) => ({ hostname: 'www.amazon.in', href: `https://www.amazon.in${pathname}`, pathname })
+  const shopping = mount({ location: amazon('/dp/B0KETTLE') })
+  shopping.tell({ kind: 'room', snapshot: null, status: 'connected' })
+  check('the panel stays hidden on an ordinary Amazon product page', shopping.host.style.display === 'none')
+  shopping.player(12)
+  shopping.tell({ kind: 'room', snapshot: null, status: 'connected' })
+  check('  and appears once a video is playing there', shopping.host.style.display === 'block')
+  check('Prime Video pages on Amazon show it straight away', mount({ location: amazon('/gp/video/detail/B0X') }).host.style.display === 'block')
+  check('streaming sites show it straight away', mount().host.style.display === 'block')
 }
 
 let bad = 0

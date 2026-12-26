@@ -1,7 +1,7 @@
 /**
  * The one thing missing from what already worked: doing it on the page.
  *
- * Everything up to this point required a second tab — open the Huddle app,
+ * Everything up to this point required a second tab — open the COVEN app,
  * find Watch, add "Netflix, Prime, others" as a source, type the title. That
  * is a correct description of what has to happen (the room's `item` has to
  * exist before there is anything to hold this tab to), but it is also every
@@ -155,7 +155,7 @@
         <div class="stats" id="stats"></div>
       </div>
       <div id="bursts" aria-live="polite"></div>
-      <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillText">Huddle</span></div>
+      <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillText">COVEN</span></div>
     `
 
     document.documentElement.appendChild(host)
@@ -202,6 +202,11 @@
       chrome.runtime.sendMessage({ kind: 'react', reaction, itemId: latest.room.item.id }).catch(() => undefined)
     })
 
+    /* A film and a kettle share the same kind of Amazon address, so on those
+       pages the panel stays out of sight until a video is really playing. */
+    const mayBeShopping = /(?:^|\.)amazon\./.test(String(location.hostname)) && !location.pathname.startsWith('/gp/video/')
+    let sawVideo = false
+
     let open = true
     el.panel.classList.toggle('open', true)
     let busy = false
@@ -223,17 +228,9 @@
         render()
         return
       }
-      const net77Title = window.__huddleNet77Title?.()
-      if (window.__huddleNet77Title && !net77Title) {
-        busy = false
-        el.err.textContent = 'Net77 has not identified this title yet.'
-        el.err.style.display = 'block'
-        render()
-        return
-      }
-      const title = net77Title?.title ?? (el.detectedTitle.textContent || cleanTitle())
+      const title = el.detectedTitle.textContent || cleanTitle()
       const result = await chrome.runtime
-        .sendMessage({ kind: 'announce', title, url: net77Title?.url ?? location.href, position: player.position })
+        .sendMessage({ kind: 'announce', title, url: location.href, position: player.position })
         .catch((error) => ({ ok: false, error: error?.message ?? String(error) }))
       busy = false
       if (!result?.ok) {
@@ -286,25 +283,23 @@
        * there and this file stops needing to know which site it is on.
        */
       const onWatchPage = Boolean(player?.ready)
+      sawVideo ||= onWatchPage
+      el.host.style.display = mayBeShopping && !sawVideo ? 'none' : 'block'
 
       el.dot.className = 'dot' + (connected ? ' on' : '')
-      el.pillText.textContent = connected ? 'Huddle · connected' : 'Huddle'
+      el.pillText.textContent = connected ? 'COVEN · connected' : 'COVEN'
       el.status.textContent = connected
         ? `Connected · offset ${Math.round(offset)}ms`
         : !heard
           ? 'Checking…'
           : status && status !== 'idle' && status !== 'not configured'
             ? `${status} — the room's server is not answering.`
-            : 'Not set up yet. Open your Huddle room in a tab.'
+            : 'Not set up yet. Open your COVEN room in a tab.'
 
       const hasRoomItem = Boolean(room?.item) && (window.__huddleMatchesRoom ? window.__huddleMatchesRoom(room) : true)
       const roomUrl = window.__huddleRoomUrl?.(room)
-      const findingNet77 = !onWatchPage && window.__huddleNet77PlayerOpen?.()
-      el.joinTitle.style.display = roomUrl && !hasRoomItem && !onWatchPage && !findingNet77 ? 'block' : 'none'
+      el.joinTitle.style.display = roomUrl && !hasRoomItem && !onWatchPage ? 'block' : 'none'
       el.joinTitle.href = roomUrl || '#'
-      el.joinTitle.textContent = roomUrl?.includes('#huddle-net77=')
-        ? `Open Net77 and select ${room.item.title}`
-        : 'Open the room’s video'
       el.idleRow.style.display = hasRoomItem ? 'none' : 'block'
       el.followingRow.style.display = hasRoomItem ? 'block' : 'none'
 
@@ -314,11 +309,8 @@
            mean it announces whatever `document.title` happens to say. */
         el.onTitle.style.display = onWatchPage ? 'block' : 'none'
         el.offTitleHint.style.display = onWatchPage ? 'none' : 'block'
-        el.offTitleHint.textContent = findingNet77
-          ? 'Waiting for Net77 to load and identify the video.'
-          : 'Open a title and start playing it to sync the room to it.'
         if (onWatchPage) {
-          if (document.activeElement !== el.detectedTitle) el.detectedTitle.textContent = window.__huddleNet77Title?.()?.title ?? cleanTitle()
+          if (document.activeElement !== el.detectedTitle) el.detectedTitle.textContent = cleanTitle()
           el.announce.disabled = busy || !connected || !!player.buffering
           el.announce.textContent = busy ? 'Starting…' : room?.item ? 'Switch room to this' : 'Start the room on this'
         }

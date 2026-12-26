@@ -13,6 +13,7 @@ import { RequireAuth } from '@/pages/RequireAuth'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { lazyChunk } from '@/lib/lazyChunk'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 
 /*
  * The hub is the whole app — the table, every activity — and a visitor
@@ -29,8 +30,8 @@ const GamesPage = lazyChunk(() => import('@/pages/club/GamesPage'))
 const CardPage = lazyChunk(() => import('@/pages/club/CardPage'))
 const CommonsPage = lazyChunk(() => import('@/pages/club/CommonsPage'))
 
-/** Pages outside the club: the front door, and signing in. Only these get the header. */
-const OUTSIDE = ['/', '/signin', '/signup']
+/** Pages outside the club: the front door, signing in, and privacy. Only these get the header. */
+const OUTSIDE = ['/', '/signin', '/signup', '/privacy']
 
 export default function App() {
   const { pathname } = useLocation()
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         {/* Protected: everything nested here needs a signed-in user. */}
         <Route element={<RequireAuth />}>
           <Route path="/r/:code" element={<InvitePage />} />
