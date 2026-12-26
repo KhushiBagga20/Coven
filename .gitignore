@@ -30,7 +30,7 @@ logs
 docs/
 *.md
 !README.md
-.claude/
+.cl*/
 .mcp.json
 .vercel
 
