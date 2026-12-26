@@ -18,6 +18,10 @@ const boards = new Set<Ripple>()
 /** Drop something on the board: the squares light up outwards from there. Window coordinates. */
 export const ripple: Ripple = (x, y, reach) => boards.forEach((board) => board(x, y, reach))
 
+let hushed = false
+/** Stop the squares answering the mouse, while there's something on top to read. */
+export const hushBoard = (quiet: boolean) => { hushed = quiet }
+
 /**
  * A chessboard under everything. Squares light up as you cross them, and
  * pressing sends a ring of light out across the board.
@@ -113,13 +117,14 @@ export function Board({ className, live = true, floor = false }: { className?: s
       return { column: Math.min(columns - 1, Math.floor(across / square)), row: Math.min(rows - 1, Math.floor(down / square)) }
     }
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') return
+      if (hushed || event.pointerType !== 'mouse') return
       const spot = at(event.clientX, event.clientY)
       if (!spot) return
       heat[spot.row * columns + spot.column] = 0.95
       wake()
     }
     const drop: Ripple = (x, y, reach = 5) => {
+      if (hushed) return
       const spot = at(x, y)
       if (!spot) return
       rings.push({ ...spot, since: performance.now(), reach })

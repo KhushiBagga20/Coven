@@ -5,6 +5,7 @@ import { CovenLoader } from '@/components/mobius/Mobius'
 import * as studyApi from '@/features/study/api'
 import { SubjectBar } from '@/features/study/SubjectBar'
 import { Card } from '@/features/deck/Card'
+import { hushBoard } from '@/features/play/Board'
 import { StageTitle } from '@/features/play/StageTitle'
 import { FocusTimer, TimerChip } from '@/features/study/FocusTimer'
 import { SECTIONS, sectionOf, type StudyTab } from '@/features/study/sections'
@@ -197,6 +198,12 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
   const paneProps = { roomId, subject, caps, capsProblem, announce, selfId, go, seed }
 
   const none = subjects?.length === 0
+  /* The board is company on the overview and a nuisance behind a page of notes. */
+  const reading = !none && (tab !== 'home' || tutorOpen)
+  useEffect(() => {
+    hushBoard(reading)
+    return () => hushBoard(false)
+  }, [reading])
   const section = sectionOf(tab)
   const openTimer = () => go(tab === 'timer' ? 'home' : 'timer')
   const subjectBar = (
@@ -221,6 +228,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
   return (
     <TutorContext.Provider value={tutor}>
       <div className={cn('stage study-scope', theme === 'light' && 'stock')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
+        {theme !== 'light' && <span aria-hidden className={cn('study-hush', reading && 'on')} />}
         {!wide && (
           <header className={cn('shrink-0', !none && 'border-b border-line')}>
             <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-7 sm:pt-5">

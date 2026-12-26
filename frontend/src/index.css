@@ -685,6 +685,9 @@ body::-webkit-scrollbar {
 }
 /* The light theme is a sheet of bone laid over the board. The dark one is the board. */
 .study-scope.stock { background: var(--study-bg); }
+/* While there's something to read, the board behind goes out of focus and nearly dark. */
+.study-hush { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgb(12 10 10 / 0.72); backdrop-filter: blur(26px); opacity: 0; visibility: hidden; transition: opacity 450ms ease, visibility 0s 450ms; }
+.study-hush.on { opacity: 1; visibility: visible; transition: opacity 450ms ease; }
 .study-scope[data-study-accent='amber'] { --study-accent: #f4b740; --study-accent-soft: rgb(244 183 64 / 0.2); }
 .study-scope[data-study-accent='emerald'] { --study-accent: #5fba85; --study-accent-soft: rgb(95 186 133 / 0.2); }
 .study-scope[data-study-accent='violet'] { --study-accent: #bfb0a8; --study-accent-soft: rgb(191 176 168 / 0.2); }
