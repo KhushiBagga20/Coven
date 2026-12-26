@@ -111,7 +111,7 @@ export function HandScreen({ label, items, start = 0, corner, note }: { label: s
         onPointerMove={(event) => {
           if (event.pointerType !== 'mouse' || narrow || event.buttons || !gap) return
           const edge = event.currentTarget.getBoundingClientRect()
-          look(Math.round((event.clientX - edge.left - edge.width / 2 - (spare ? slide : 0)) / gap + middle))
+          look(Math.round((event.clientX - edge.left - edge.width / 2 - (spare ? slide : 0)) / gap + middle), true)
         }}
       >
         {box.width > 0 && items.map((entry, i) => {

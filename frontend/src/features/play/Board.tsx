@@ -13,6 +13,23 @@ const NEAR = 1.3
 /** How wide a square is on a board this wide, so a whole number of them fit. */
 export const squareFor = (width: number) => width / Math.max(5, Math.round(width / 78))
 
+const PICTURE = 'button, a[href], input, select, textarea, label, svg, img, video, canvas, iframe, [role="dialog"], [role="menu"]'
+/**
+ * Whether there's a box between the cursor and the board: something to press, a
+ * picture, or anything with a colour or an edge of its own. Bare words and the
+ * empty space that lays a page out don't count.
+ */
+const covered = (target: Element | null, board: Element) => {
+  if (target?.closest(PICTURE)) return true
+  for (let one = target; one && !one.contains(board); one = one.parentElement) {
+    const look = getComputedStyle(one)
+    const clear = /^(transparent|rgba\(.*, 0\)|.*\/ 0\))$/.test(look.backgroundColor)
+    const edged = ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(look[`border${side}Width` as 'borderTopWidth']) > 0)
+    if (!clear || edged || look.backgroundImage !== 'none') return true
+  }
+  return false
+}
+
 type Ripple = (x: number, y: number, reach?: number) => void
 const boards = new Set<Ripple>()
 /** Drop something on the board: the squares light up outwards from there. Window coordinates. */
@@ -23,8 +40,8 @@ let hushed = false
 export const hushBoard = (quiet: boolean) => { hushed = quiet }
 
 /**
- * A chessboard under everything. Squares light up as you cross them, and
- * pressing sends a ring of light out across the board.
+ * A chessboard under everything. Squares light up as you cross them, unless
+ * you're over something lying on it, and pressing sends a ring of light out across the board.
  *
  * The board itself is one CSS gradient. The light is a canvas that draws only
  * while something is lit, so a still page costs nothing.
@@ -116,8 +133,11 @@ export function Board({ className, live = true, floor = false }: { className?: s
       }
       return { column: Math.min(columns - 1, Math.floor(across / square)), row: Math.min(rows - 1, Math.floor(down / square)) }
     }
+    let over: { target: EventTarget | null; covered: boolean } = { target: null, covered: false }
     const move = (event: PointerEvent) => {
       if (hushed || event.pointerType !== 'mouse') return
+      if (over.target !== event.target) over = { target: event.target, covered: event.target instanceof Element && covered(event.target, box) }
+      if (over.covered) return
       const spot = at(event.clientX, event.clientY)
       if (!spot) return
       heat[spot.row * columns + spot.column] = 0.95
