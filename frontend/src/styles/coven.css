@@ -134,12 +134,11 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 /* The songs, in the room with the record: the light goes down behind them, with no edge to it. */
 .song-shelf { background: linear-gradient(to right, transparent, rgb(12 10 10 / 0.72) 9%); }
 
-/* The words. The line being sung fills up as it's sung; the rest fall away from it. */
+/* The words. The line being sung is solid white; the room shows through the rest. */
 .words { mask-image: linear-gradient(to bottom, transparent 2%, #000 24% 74%, transparent 98%); }
-.word-line { display: block; width: 100%; padding: 0.2em 0; text-align: left; text-wrap: balance; transform-origin: 0 50%; opacity: var(--near); scale: 0.8; transition: opacity 700ms ease, scale 700ms cubic-bezier(0.22, 1, 0.36, 1); }
-.word-line:hover, .word-line:focus-visible { opacity: 0.9; }
-.word-line[aria-current] { opacity: 1; scale: 1; }
-.word-line[aria-current] > span { --sung: 0%; color: transparent; background: linear-gradient(to right, var(--color-bone) var(--sung), color-mix(in oklab, var(--tint) 45%, white) calc(var(--sung) + 1%), rgb(245 238 225 / 0.42) calc(var(--sung) + 9%)); background-clip: text; -webkit-background-clip: text; box-decoration-break: slice; }
+.word-line { display: block; width: 100%; padding: 0.2em 0; text-align: left; text-wrap: balance; transform-origin: 0 50%; color: #fff; opacity: var(--near); scale: 0.8; transition: opacity 700ms ease, scale 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.word-line:hover, .word-line:focus-visible { opacity: 0.7; }
+.word-line[aria-current] { opacity: 1; scale: 1; transition-duration: 350ms, 700ms; }
 
 /* A panel: the ground, raised one step. */
 .panel { border-radius: var(--radius-panel); background: var(--color-deep); }

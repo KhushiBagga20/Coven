@@ -11,8 +11,7 @@ import { cn, type CSSVars } from '@/lib/utils'
  * The words, following the record.
  *
  * Written straight onto the room, with no box round them. The line being sung
- * is full size and fills with light as it goes; the others get smaller and
- * dimmer the further they are from it. A lyric view is read at a glance
+ * is full size and solid white; the others are smaller, and see-through. A lyric view is read at a glance
  * from across a room, so the question it answers has to be "where are we"
  * rather than "what does the page say".
  *
@@ -100,15 +99,6 @@ export function LyricsPanel({
           indexRef.current = next
           setIndex(next)
         }
-        /* How much of the line has gone. Until the next one starts, or as long as
-           saying it would take, so it doesn't crawl through a held silence. */
-        const line = current[next]
-        const node = lineRefs.current[next]
-        if (line && node) {
-          const lasts = Math.max(0.6, Math.min((current[next + 1]?.at ?? Infinity) - line.at, 0.7 + line.text.length * 0.085))
-          const gone = Math.min(1, (clock.current() - line.at) / lasts)
-          node.style.setProperty('--sung', `${(gone * 104).toFixed(1)}%`)
-        }
       }
       frame = requestAnimationFrame(read)
     }
@@ -151,10 +141,10 @@ export function LyricsPanel({
           {lyrics.lines.map((line, at) => {
             const current = at === index
             const away = Math.abs(at - Math.max(0, index))
-            const fade = { '--near': (at < index ? 0.42 : 0.72) * Math.max(0.35, 1 - (away - 1) * 0.16) } as CSSVars
+            const fade = { '--near': 0.36 * Math.max(0.5, 1 - Math.max(0, away - 1) * 0.12) } as CSSVars
             /* Instrumental gaps carry no words. Marked rather than skipped, because the pause is part of the song. */
             if (!line.text) return <div key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node as unknown as HTMLButtonElement }} aria-hidden className={cn('flex gap-3 py-4 transition-opacity duration-500', current ? 'opacity-100' : 'opacity-25')}>{[0, 1, 2].map((one) => <span key={one} className="size-3.5 rotate-45 rounded-[0.15rem] bg-hearts" />)}</div>
-            return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,3.7rem)] leading-[1.04]"><span>{line.text}</span></button>
+            return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,3.7rem)] leading-[1.04]">{line.text}</button>
           })}
         </div>
       </div>
