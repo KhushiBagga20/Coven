@@ -1,9 +1,10 @@
-import { Router } from 'express'
+import { Router, raw } from 'express'
 
 import * as musicController from '../controllers/music.controller.js'
 import * as studyController from '../controllers/study.controller.js'
 import * as roomController from '../controllers/room.controller.js'
 import * as streamingController from '../controllers/streaming.controller.js'
+import * as whiteboardController from '../controllers/whiteboard.controller.js'
 import * as watchController from '../controllers/watch.controller.js'
 import { asyncHandler } from '../middleware/asyncHandler.js'
 import { byUser, rateLimit } from '../middleware/rateLimit.js'
@@ -133,6 +134,13 @@ roomRoutes.get('/:id/study/notes', asyncHandler(studyController.listNotes))
 roomRoutes.post('/:id/study/notes', writeLimit, asyncHandler(studyController.createNote))
 roomRoutes.get('/:id/study/notes/:noteId', asyncHandler(studyController.getNote))
 roomRoutes.delete('/:id/study/notes/:noteId', asyncHandler(studyController.deleteNote))
+
+/* Whiteboards. What's on them is on the socket; this is the shelf they sit on, and their pictures. */
+const pictureLimit = rateLimit({ max: 120, windowMs: 10 * 60 * 1000, key: byUser, message: 'That is a lot of pictures at once. Try again in a few minutes.' })
+roomRoutes.get('/:id/study/whiteboards', asyncHandler(whiteboardController.list))
+roomRoutes.post('/:id/study/whiteboards', asyncHandler(whiteboardController.create))
+roomRoutes.post('/:id/study/whiteboards/:boardId/pictures', pictureLimit, memberFirst, raw({ type: 'image/*', limit: '3mb' }), asyncHandler(whiteboardController.addPicture))
+roomRoutes.get('/:id/study/whiteboards/:boardId/pictures/:file', asyncHandler(whiteboardController.picture))
 
 roomRoutes.get('/:id/study/coding', asyncHandler(studyController.listProblems))
 roomRoutes.post('/:id/study/coding', writeLimit, asyncHandler(studyController.createProblem))

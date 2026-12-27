@@ -16,6 +16,7 @@ import * as speech from '../services/speech.service.js'
 import { assertMembership } from '../services/room.service.js'
 import * as syllabus from '../services/syllabus.service.js'
 import { discardUpload, finishUpload } from '../services/upload.service.js'
+import * as whiteboards from '../services/whiteboard.service.js'
 import { HttpError } from '../utils/HttpError.js'
 import { tidy } from '../utils/text.js'
 
@@ -56,6 +57,7 @@ export async function capabilities(req: Request, res: Response) {
   await gate(req)
   res.json({
     ai: azure.configured(),
+    whiteboards: await whiteboards.ready(),
     /* Independent of `ai`. Chat and embeddings are separate deployments on a
        resource, or separate providers entirely — Azure can write questions
        with no embedding deployment behind it, and a room can search its
@@ -134,6 +136,7 @@ export async function deleteSubject(req: Request, res: Response) {
   for (const file of files) await resources.remove(file.id)
   const lessons = await prisma.explainer.findMany({ where: { subjectId: subject.id }, select: { id: true } })
   for (const lesson of lessons) await explainer.discardAudio(lesson.id)
+  await whiteboards.discardPicturesOf(subject.id)
 
   await prisma.$transaction([
     /* Its tutor conversations only note which subject they were about, so nothing takes them with it. */

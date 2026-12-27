@@ -8,7 +8,7 @@ import { Card } from '@/features/deck/Card'
 import { hushBoard } from '@/features/play/Board'
 import { StageTitle } from '@/features/play/StageTitle'
 import { FocusTimer, TimerChip } from '@/features/study/FocusTimer'
-import { SECTIONS, sectionOf, type StudyTab } from '@/features/study/sections'
+import { sectionOf, sectionsFor, type StudyTab } from '@/features/study/sections'
 import { StudySettings } from '@/features/study/StudySettings'
 import { TutorContext, type Tutor as TutorHandle, type TutorAsk } from '@/features/study/tutorContext'
 import { gateReason, useCapabilities } from '@/features/study/useCapabilities'
@@ -31,6 +31,7 @@ const PANE_CODE = [
   () => import('@/features/study/panes/NotesPane'),
   () => import('@/features/study/panes/CodingPane'),
   () => import('@/features/study/panes/ExplainersPane'),
+  () => import('@/features/study/panes/WhiteboardsPane'),
 ] as const
 const HomePane = lazyChunk(loadHome)
 const ResourcesPane = lazyChunk(PANE_CODE[1])
@@ -38,6 +39,9 @@ const McqPane = lazyChunk(PANE_CODE[2])
 const NotesPane = lazyChunk(PANE_CODE[3])
 const CodingPane = lazyChunk(PANE_CODE[4])
 const ExplainersPane = lazyChunk(PANE_CODE[5])
+const WhiteboardsPane = lazyChunk(PANE_CODE[6])
+const loadWhiteboard = () => import('@/features/study/whiteboard/Whiteboard')
+const Whiteboard = lazyChunk(loadWhiteboard)
 const loadTutor = () => import('@/features/study/Tutor')
 const Tutor = lazyChunk(loadTutor)
 
@@ -80,6 +84,7 @@ function prefetch(roomId: string, subjectId: string | null) {
   const rest = () => {
     PANE_CODE.slice(1).forEach((load) => void load().catch(() => undefined))
     void loadTutor().catch(() => undefined)
+    void loadWhiteboard().catch(() => undefined)
   }
   if ('requestIdleCallback' in window) window.requestIdleCallback(rest, { timeout: 3000 })
   else setTimeout(rest, 1500)
@@ -188,6 +193,10 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
     [caps, capsProblem],
   )
 
+  /* One open whiteboard has the whole stage, so there's room to write. It goes if its subject does. */
+  const [board, setBoard] = useState<{ id: string; subjectId: string } | null>(null)
+  if (board && subjects && !subjects.some((row) => row.id === board.subjectId)) setBoard(null)
+
   const go = useCallback((next: string, topic?: string) => {
     setTab(next as StudyTab)
     setSeed(topic ?? null)
@@ -204,7 +213,8 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
     hushBoard(reading)
     return () => hushBoard(false)
   }, [reading])
-  const section = sectionOf(tab)
+  const sections = sectionsFor(!!caps?.whiteboards)
+  const section = sections.find((one) => one.id === sectionOf(tab)?.id)
   const openTimer = () => go(tab === 'timer' ? 'home' : 'timer')
   const subjectBar = (
     <SubjectBar
@@ -225,6 +235,14 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
   )
   const tutorButton = (look: string, word?: string) => <button type="button" onClick={() => (tutorOpen ? setTutorOpen(false) : tutor.open())} disabled={!caps?.ai || !subject} aria-pressed={tutorOpen} title={gateReason(caps, capsProblem, 'ai') ?? 'Ask about this subject'} className={cn('btn', look, tutorOpen && 'btn-ink')}><MessageCircleQuestion aria-hidden className="size-4.5" /><span className={word}>Ask the tutor</span></button>
 
+  if (board) {
+    return (
+      <Suspense fallback={<div className="stage"><CovenLoader mood="content" className="h-full" /></div>}>
+        <Whiteboard roomId={roomId} boardId={board.id} look={cn('stage study-scope', theme === 'light' ? 'stock' : 'bg-void')} accent={preferences.accent} insetRight={insetRight} onClose={() => setBoard(null)} />
+      </Suspense>
+    )
+  }
+
   return (
     <TutorContext.Provider value={tutor}>
       <div className={cn('stage study-scope', theme === 'light' && 'stock')} data-study-accent={preferences.accent} style={{ paddingRight: `${insetRight}rem`, fontSize: preferences.roomy ? '1.18rem' : undefined }}>
@@ -242,13 +260,13 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
             {none ? <div className="h-3" /> : (
               <nav aria-label="In this subject" className="px-4 pb-3 pt-3 sm:px-7">
                 <div className="grid grid-cols-3 gap-1 rounded-[0.9rem] bg-deep p-1">
-                  {SECTIONS.map((one) => (
+                  {sections.map((one) => (
                     <button key={one.id} type="button" onClick={() => section?.id !== one.id && go(one.tabs[0]!.id)} aria-current={section?.id === one.id ? 'true' : undefined} className={cn('min-h-10 rounded-[0.65rem] font-semibold transition-colors', section?.id === one.id ? 'bg-chalk text-void' : 'text-mist hover:text-chalk')}>{one.label}</button>
                   ))}
                 </div>
                 {section && section.tabs.length > 1 && (
-                  <div className="mt-2.5 flex gap-2">
-                    {section.tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} className={cn('flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[0.65rem] border font-semibold', tab === id ? 'border-[var(--study-accent)] text-chalk' : 'border-line text-mist')}><Icon aria-hidden className="size-4.5" /> {label}</button>)}
+                  <div className="mt-2.5 flex gap-1.5 sm:gap-2">
+                    {section.tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} className={cn('flex min-h-10 flex-auto items-center justify-center gap-2 rounded-[0.65rem] border px-1.5 font-semibold', section.tabs.length > 3 && 'max-sm:text-[0.97rem] max-sm:[&_svg]:hidden', tab === id ? 'border-[var(--study-accent)] text-chalk' : 'border-line text-mist')}><Icon aria-hidden className="size-4.5" /> {label}</button>)}
                   </div>
                 )}
               </nav>
@@ -262,7 +280,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
               <div className="px-3">{subjectBar}</div>
               {!none && (
                 <nav aria-label="In this subject" className="mt-5 [@media(max-height:50rem)]:mt-2.5">
-                  {SECTIONS.map((one) => (
+                  {sections.map((one) => (
                     <div key={one.id} className="mb-5 [@media(max-height:50rem)]:mb-2.5">
                       {one.tabs.length > 1 && <p id={`study-${one.id}`} className="px-3 pb-1.5 text-[0.95rem] text-dusk">{one.label}</p>}
                       <ul aria-labelledby={one.tabs.length > 1 ? `study-${one.id}` : undefined}>
@@ -315,6 +333,7 @@ export function StudyStage({ roomId, selfId, insetRight = 0 }: { roomId: string;
                     {tab === 'resources' && <ResourcesPane {...paneProps} />}
                     {tab === 'mcq' && <McqPane {...paneProps} />}
                     {tab === 'notes' && <NotesPane {...paneProps} />}
+                    {tab === 'whiteboards' && <WhiteboardsPane {...paneProps} openWhiteboard={(id) => subject && setBoard({ id, subjectId: subject.id })} />}
                     {tab === 'coding' && <CodingPane {...paneProps} />}
                   </Suspense>
                 </div>

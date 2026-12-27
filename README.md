@@ -16,7 +16,7 @@ COVEN is a redesign of [Huddle](https://github.com/tzxh45dhff-art/Huddle) and ru
 
 - **Spaces** for friends, couples, study groups, families, project teams, gaming crews and creators. Private by default; an open one is listed under Open spaces.
 - **Your card**: a chess piece on a playing card. Pick the piece, colours, robe and weave; it is saved to your account and is how friends see you everywhere.
-- **Watch** YouTube, direct links and uploads in sync. **Listen** to a shared queue with timed lyrics. **Study** with a shared timer, documents and coding problems.
+- **Watch** YouTube, direct links and uploads in sync. **Listen** to a shared queue with timed lyrics. **Study** with a shared timer, documents, coding problems and whiteboards you all write on at once.
 - **Chat, voice and video**, emotes, things to throw at each other, and a pet.
 
 ## The games
@@ -168,6 +168,8 @@ The frontend is on Vercel (project root: `frontend`). The backend needs a machin
 3. In Vercel, set `VITE_API_URL` to the `https://` address the script prints, and redeploy.
 
 To go back, stop COVEN and start Huddle again. Anything people did in COVEN in between stays in COVEN.
+
+**Updating it.** Stop it, `git pull`, and run `./start-server.sh` again. It backs up the database and adds any new tables itself.
 
 **A second drive.** If the machine has a small fast drive and a big slow one, put `COLD_DIR=/path/on/the/big/drive` in `backend/.env`. On its next start the script moves uploads, database backups and old logs there, checking each copy before removing the original, and leaves the database, code and caches on the fast drive. If the big drive is ever missing, the server says so and starts without it.
 

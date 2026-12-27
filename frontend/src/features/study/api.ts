@@ -1,3 +1,4 @@
+import type { Item, Paper } from '@/features/study/whiteboard/model'
 import { api } from '@/lib/api'
 import { API_BASE, API_HEADERS, getToken } from '@/lib/config'
 import { sendFile } from '@/lib/upload'
@@ -23,6 +24,20 @@ export type Capabilities = {
   narration: boolean
   voices: Voice[]
   chatModel: string | null
+  /** Missing from a server that hasn't been updated for them. */
+  whiteboards?: boolean
+}
+
+export type WhiteboardSummary = {
+  id: string
+  title: string
+  dark: boolean
+  updatedAt: string
+  createdBy: { id: string; name: string }
+  pageCount: number
+  cover: { paper: Paper; items: Item[] }
+  /** Who has it open right now. */
+  here: { id: string; name: string }[]
 }
 
 export type Subject = {
@@ -358,6 +373,13 @@ export const createNote = (
 
 export const deleteNote = (roomId: string, noteId: string) =>
   write.del<{ ok: true }>(`${base(roomId)}/notes/${noteId}`)
+
+export const whiteboards = reader<[string, string], { boards: WhiteboardSummary[] }>(
+  (roomId, subjectId) => `${base(roomId)}/whiteboards?subjectId=${encodeURIComponent(subjectId)}`,
+)
+
+export const createWhiteboard = (roomId: string, input: { subjectId: string; title: string }) =>
+  write.post<{ board: { id: string; title: string } }>(`${base(roomId)}/whiteboards`, input)
 
 export const problems = reader<[string, string], { problems: ProblemSummary[] }>(
   (roomId, subjectId) => `${base(roomId)}/coding?subjectId=${subjectId}`,

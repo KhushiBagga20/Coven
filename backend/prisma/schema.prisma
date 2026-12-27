@@ -31,6 +31,7 @@ model User {
   mcqSets     McqSet[]
   mcqAttempts McqAttempt[]
   notes       Note[]
+  whiteboards Whiteboard[]
   explainers  Explainer[]
   problems    CodingProblem[]
   submissions CodingSubmission[]
@@ -66,7 +67,7 @@ model Room {
   createdAt  DateTime @default(now())
 
   ownerId   String
-  owner     User         @relation("RoomOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User          @relation("RoomOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members   Membership[]
   queue     QueueItem[]
   tracks    TrackItem[]
@@ -75,14 +76,15 @@ model Room {
   likes     LikedTrack[]
   messages  Message[]
 
-  subjects   Subject[]
-  resources  Resource[]
-  chunks     ResourceChunk[]
-  mcqSets    McqSet[]
-  notes      Note[]
-  explainers Explainer[]
-  problems   CodingProblem[]
-  assistant  AssistantMessage[]
+  subjects    Subject[]
+  resources   Resource[]
+  chunks      ResourceChunk[]
+  mcqSets     McqSet[]
+  notes       Note[]
+  whiteboards Whiteboard[]
+  explainers  Explainer[]
+  problems    CodingProblem[]
+  assistant   AssistantMessage[]
 
   moments     Moment[]
   wallItems   WallItem[]
@@ -301,12 +303,13 @@ model Subject {
   room        Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
   createdBy   User   @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
-  syllabus   Syllabus?
-  resources  Resource[]
-  mcqSets    McqSet[]
-  notes      Note[]
-  explainers Explainer[]
-  problems   CodingProblem[]
+  syllabus    Syllabus?
+  resources   Resource[]
+  mcqSets     McqSet[]
+  notes       Note[]
+  whiteboards Whiteboard[]
+  explainers  Explainer[]
+  problems    CodingProblem[]
 
   @@index([roomId, createdAt])
 }
@@ -533,6 +536,64 @@ model Note {
   @@index([roomId])
 }
 
+/// A notebook everybody writes in at once: pages of ink, shapes, words and
+/// pictures, for explaining something to each other.
+model Whiteboard {
+  id        String   @id @default(cuid())
+  title     String
+  /// White on black, like a blackboard. The ink called "ink" turns with it.
+  dark      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roomId      String
+  subjectId   String
+  createdById String
+  room        Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  subject     Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdBy   User    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  pages WhiteboardPage[]
+
+  @@index([subjectId, updatedAt])
+  @@index([roomId])
+}
+
+model WhiteboardPage {
+  id       String @id @default(cuid())
+  /// Where it comes in the notebook. Only the order matters, not the numbers.
+  position Int
+  /// plain | lines | grid | dots
+  paper    String @default("dots")
+
+  boardId String
+  board   Whiteboard       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  items   WhiteboardItem[]
+
+  @@index([boardId, position])
+}
+
+/// One stroke, shape, piece of text or picture.
+///
+/// A row each rather than one drawing per page, so two people writing at the
+/// same moment never overwrite each other.
+model WhiteboardItem {
+  /// Made up by whoever drew it, so it can be shown before the server answers.
+  id        String   @id
+  /// ink | shape | text | picture
+  kind      String
+  /// What it looks like, as JSON. Checked by whiteboard.service on the way in.
+  data      String
+  /// Higher is nearer the top.
+  z         Float
+  updatedAt DateTime @updatedAt
+
+  pageId String
+  page   WhiteboardPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, z])
+}
+
 /// A narrated, animated lesson on one topic.
 ///
 /// The beats are the whole thing: a JSON array of `{ say, show, audio }`,
@@ -547,28 +608,28 @@ model Note {
 /// are drawn from data by the same renderers the notes use, not generated as
 /// pixels by a model that cannot spell.
 model Explainer {
-  id       String  @id @default(cuid())
-  title    String
-  topic    String
+  id        String  @id @default(cuid())
+  title     String
+  topic     String
   /// How the student asked to be taught, in their words. Kept so the request
   /// is visible on the lesson it produced, and so a regeneration can honour
   /// the same one.
-  style    String  @default("")
+  style     String  @default("")
   /// The Azure neural voice the narration was generated with. Recorded
   /// because the audio is baked — changing this later means re-narrating.
-  voice    String
+  voice     String
   /// JSON array of beats, including each one's audio path and duration.
-  beats    String  @default("[]")
+  beats     String  @default("[]")
   /// Whole-lesson runtime in seconds, summed from the narration clips.
-  duration Float   @default(0)
+  duration  Float   @default(0)
   /// True when the room's own documents fed the script — same honesty rule
   /// the notes and question generators follow.
-  grounded Boolean @default(false)
-  sources  String  @default("[]")
+  grounded  Boolean @default(false)
+  sources   String  @default("[]")
   /// JSON array of resource ids the student narrowed this to, empty for the
   /// whole shelf. Stored rather than used and forgotten, because a retry has
   /// to draw on the same documents or it is not a retry of the same lesson.
-  resources String @default("[]")
+  resources String  @default("[]")
 
   /// pending | scripting | narrating | ready | failed
   status    String   @default("pending")
@@ -685,7 +746,6 @@ model AssistantMessage {
   @@index([roomId, userId, createdAt])
 }
 
-
 // ─── The fun side of a room ─────────────────────────────────────────────────
 //
 // Everything below is what two people leave behind from an evening together:
@@ -800,13 +860,12 @@ model RoomPet {
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
 }
 
-
 /// Cached results from the streaming availability catalog.
 model StreamingCatalogPage {
-  key        String   @id
-  payload    String
-  expiresAt  DateTime
-  savedAt    DateTime @updatedAt
+  key       String   @id
+  payload   String
+  expiresAt DateTime
+  savedAt   DateTime @updatedAt
 
   @@index([savedAt])
 }

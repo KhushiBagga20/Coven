@@ -34,7 +34,7 @@ function numberFrom(raw: unknown, key: string): number | undefined {
 }
 
 /** What changed, so a client knows which list to refetch rather than all of them. */
-const SYNC_KINDS = ['subjects', 'resources', 'mcq', 'notes', 'coding', 'explainers'] as const
+const SYNC_KINDS = ['subjects', 'resources', 'mcq', 'notes', 'coding', 'explainers', 'whiteboards'] as const
 type SyncKind = (typeof SYNC_KINDS)[number]
 
 export function attachStudyGateway(io: Server) {

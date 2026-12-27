@@ -19,6 +19,7 @@ import { attachMusicGateway } from './sockets/music.gateway.js'
 import { attachPresenceGateway } from './sockets/presence.gateway.js'
 import { attachStudyGateway } from './sockets/study.gateway.js'
 import { attachWatchGateway } from './sockets/watch.gateway.js'
+import { attachWhiteboardGateway } from './sockets/whiteboard.gateway.js'
 import { report } from './utils/contain.js'
 
 const httpServer = createServer(createApp())
@@ -41,6 +42,7 @@ attachChatGateway(io)
 attachCallGateway(io)
 attachGameGateway(io)
 attachStudyGateway(io)
+attachWhiteboardGateway(io)
 attachFunGateway(io)
 attachPartyGateway(io)
 attachPetGateway(io)

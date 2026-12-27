@@ -1,6 +1,6 @@
-import { BookOpen, CirclePlay, Code2, Compass, ListChecks, NotebookPen, type LucideIcon } from 'lucide-react'
+import { BookOpen, CirclePlay, Code2, Compass, ListChecks, NotebookPen, Presentation, type LucideIcon } from 'lucide-react'
 
-export type StudyTab = 'home' | 'resources' | 'notes' | 'explainers' | 'mcq' | 'coding' | 'timer'
+export type StudyTab = 'home' | 'resources' | 'notes' | 'whiteboards' | 'explainers' | 'mcq' | 'coding' | 'timer'
 export type Section = { id: string; label: string; tabs: { id: StudyTab; label: string; icon: LucideIcon }[] }
 
 /**
@@ -14,6 +14,7 @@ export const SECTIONS: Section[] = [
   { id: 'learn', label: 'Learn', tabs: [
     { id: 'resources', label: 'Library', icon: BookOpen },
     { id: 'notes', label: 'Notes', icon: NotebookPen },
+    { id: 'whiteboards', label: 'Whiteboards', icon: Presentation },
     { id: 'explainers', label: 'Lessons', icon: CirclePlay },
   ] },
   { id: 'practise', label: 'Practise', tabs: [
@@ -21,5 +22,8 @@ export const SECTIONS: Section[] = [
     { id: 'coding', label: 'Problems', icon: Code2 },
   ] },
 ]
+
+/** What this server can do. Whiteboards came later, so an older one is left without them. */
+export const sectionsFor = (whiteboards: boolean) => (whiteboards ? SECTIONS : SECTIONS.map((section) => ({ ...section, tabs: section.tabs.filter((tab) => tab.id !== 'whiteboards') })))
 
 export const sectionOf = (tab: StudyTab) => SECTIONS.find((section) => section.tabs.some((one) => one.id === tab))
