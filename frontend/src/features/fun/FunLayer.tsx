@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { Crown, Star } from 'lucide-react'
 
 import { emoteById, throwById, type ThrowDef } from '@/features/fun/catalog'
 import { anchorFor, requestWave, type Anchor } from '@/features/fun/anchors'
 import { ThrowArt } from '@/features/fun/ThrowArt'
 import type { EmoteEvent, FunEvent, ThrowEvent, ToyEvent } from '@/features/fun/useFun'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { cn } from '@/lib/utils'
 
 /**
  * Everything fun that is happening in the room, drawn over the people doing it.
@@ -24,7 +26,10 @@ const emojiFont: CSSProperties = {
 
 export function FunLayer({ events, youId }: { events: FunEvent[]; youId: string | null }) {
   const reduced = usePrefersReducedMotion()
-  const toy = [...events].reverse().find((e): e is ToyEvent => e.kind === 'toy')
+  const toys = events.filter((e): e is ToyEvent => e.kind === 'toy')
+  const bottle = toys.findLast((e): e is ToyEvent & { toy: 'bottle' } => e.toy === 'bottle')
+  /* The last thing each person played, and only the last few of those. The bottle clears the table. */
+  const results = toys.slice(bottle ? toys.indexOf(bottle) : 0).filter((e): e is Exclude<ToyEvent, { toy: 'bottle' }> => e.toy !== 'bottle').filter((e, i, all) => !all.slice(i + 1).some((later) => later.from.id === e.from.id)).slice(-3)
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
@@ -37,9 +42,9 @@ export function FunLayer({ events, youId }: { events: FunEvent[]; youId: string 
           ) : null,
         )}
       </AnimatePresence>
-      <AnimatePresence mode="wait">
-        {toy && <Toy key={toy.id} event={toy} reduced={reduced} youId={youId} />}
-      </AnimatePresence>
+      <AnimatePresence mode="wait">{bottle && <Bottle key={bottle.id} event={bottle} reduced={reduced} youId={youId} />}</AnimatePresence>
+      {/* Measured afresh each time there's something to show, since people come, go and step back. */}
+      <Results key={results.length > 0 ? 'on' : 'off'} toys={results} reduced={reduced} youId={youId} />
     </div>
   )
 }
@@ -378,65 +383,69 @@ function Impact({ def, at, reduced }: { def: ThrowDef; at: Anchor; reduced: bool
 
 // ── toys ──────────────────────────────────────────────────────────────────────
 
-/**
- * Where a toy's card sits: a single compact row, in the sky above everybody.
- *
- * Its bottom edge goes just above the highest head in the room so nobody's
- * face is covered while the result is on screen, and it never rises into the
- * top bar. The card is one row tall on purpose — on a laptop screen the
- * characters stand high, and a tall card had nowhere to go but over a face.
- */
-function useCardSpot() {
+const PLATE = 'flex max-w-full items-center gap-4 rounded-[1.25rem] bg-deep py-3 pl-4 pr-6 text-left max-sm:gap-3 max-sm:py-2 max-sm:pl-3 max-sm:pr-4 text-chalk shadow-[0_1.4rem_2.8rem_-0.8rem_#000,0_0_0_1px_var(--color-line)]'
+
+/** Everyone at the table, as one box: what's drawn between them has to know where they are, and not where the screen is. */
+function useTable() {
   return useState(() => {
-    const heads = [...document.querySelectorAll<HTMLElement>('[data-hub-member]')]
-      .map((el) => anchorFor(el.dataset.hubMember!)?.y)
-      .filter((y): y is number => typeof y === 'number')
-    const highest = heads.length ? Math.min(...heads) : window.innerHeight * 0.3
-    /* Head anchors are the crown; leave a little air above it. */
-    return { bottom: Math.min(Math.max(window.innerHeight - (highest - 14), 0), window.innerHeight - 100), minTop: 12 }
+    const people = [...document.querySelectorAll<HTMLElement>('[data-hub-member]')].map((node) => node.getBoundingClientRect())
+    const row = document.querySelector('[data-hub-row]')?.getBoundingClientRect()
+    const left = row?.left ?? 16
+    const width = row?.width ?? window.innerWidth - 32
+    return {
+      left,
+      width,
+      middle: people.length ? (Math.min(...people.map((box) => box.left)) + Math.max(...people.map((box) => box.right))) / 2 : left + width / 2,
+      heads: people.length ? Math.min(...people.map((box) => box.top)) : window.innerHeight * 0.3,
+      feet: people.length ? Math.max(...people.map((box) => box.bottom)) : window.innerHeight * 0.7,
+      tall: people.length ? Math.max(...people.map((box) => box.height)) : 300,
+    }
   })[0]
 }
 
-function Toy({ event, reduced, youId }: { event: ToyEvent; reduced: boolean; youId: string | null }) {
-  const who = event.from.id === youId ? 'You' : event.from.name
-  const spot = useCardSpot()
-  if (event.toy === 'bottle') return <Bottle event={event} reduced={reduced} youId={youId} />
-
-  const verb = { dice: 'rolled', coin: 'flipped', fortune: 'cracked a fortune', eightball: 'asked the 8-ball' }[event.toy]
-
+/**
+ * What came of a toy, on a plate over the heads of the table.
+ *
+ * One for each person, so two of you rolling to see who goes first can both be
+ * read. It comes out of whoever played it.
+ */
+function Results({ toys, reduced, youId }: { toys: Exclude<ToyEvent, { toy: 'bottle' }>[]; reduced: boolean; youId: string | null }) {
+  const table = useTable()
+  /* Down to the highest head. More than fits there comes down over them, and never off the top. */
   return (
-    <motion.div
-      className="absolute left-1/2 w-max max-w-[min(34rem,90vw)] -translate-x-1/2"
-      style={{ bottom: spot.bottom, maxHeight: `calc(100vh - ${spot.bottom}px - ${spot.minTop}px)` }}
-      initial={{ opacity: 0, y: -14, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.97 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-    >
-      <div className="flex items-center gap-4 rounded-[1.25rem] bg-bone py-2.5 pl-3 pr-5 text-press">
-        {event.toy === 'dice' && <Dice values={event.values} reduced={reduced} who={who} verb={verb} />}
-        {event.toy === 'coin' && <Coin side={event.side} reduced={reduced} who={who} verb={verb} />}
-        {event.toy === 'fortune' && <Fortune text={event.text} reduced={reduced} who={who} />}
-        {event.toy === 'eightball' && (
-          <EightBall question={event.question} text={event.text} reduced={reduced} who={who} />
-        )}
-      </div>
-    </motion.div>
+    <div className="absolute top-3 flex flex-wrap content-end items-end justify-center gap-2" style={{ left: table.left, width: table.width, minHeight: Math.max(92, table.heads - 22) }}>
+      <AnimatePresence mode="popLayout">
+        {toys.map((event) => {
+          const from = anchorFor(event.from.id)
+          const who = event.from.id === youId ? 'You' : event.from.name
+          return (
+            <motion.div
+              key={event.id}
+              layout="position"
+              className={PLATE}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4, x: from ? from.x - table.left - table.width / 2 : 0, y: from ? Math.max(40, from.y - table.heads + 60) : 40 }}
+              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.16 } }}
+              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+            >
+              {event.toy === 'dice' && <Dice values={event.values} reduced={reduced} who={who} />}
+              {event.toy === 'coin' && <Coin side={event.side} reduced={reduced} who={who} />}
+              {event.toy === 'fortune' && <Fortune text={event.text} reduced={reduced} who={who} />}
+              {event.toy === 'eightball' && <EightBall question={event.question} text={event.text} reduced={reduced} who={who} />}
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+    </div>
   )
 }
 
-/** Who did it, then what came of it — the text half of every toy card. */
-function Caption({ who, verb, result, done }: { who: string; verb: string; result: string; done: boolean }) {
+/** Who did it, then what came of it. */
+function Caption({ line, result, done, long }: { line: string; result: string; done: boolean; /** A sentence and not a word. */ long?: boolean }) {
   return (
-    <div className="min-w-0 text-left">
-      <p className="text-[0.95rem] font-semibold text-mist">
-        {who} {verb}
-      </p>
-      <motion.p
-        className="title text-[1.3rem] leading-tight text-chalk"
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: done ? 1 : 0, y: done ? 0 : 4 }}
-      >
+    <div className="min-w-0">
+      <p className="line-clamp-2 max-w-[22rem] text-mist">{line}</p>
+      <motion.p className={cn('title text-chalk', long ? 'max-w-[22rem] text-[1.3rem] leading-tight [text-wrap:wrap]' : 'whitespace-nowrap text-[2rem] leading-none')} initial={false} animate={{ opacity: done ? 1 : 0, y: done ? 0 : 6 }}>
         {result}
       </motion.p>
     </div>
@@ -462,63 +471,39 @@ const PIPS: Record<number, [number, number][]> = {
   5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
   6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]],
 }
+/** Where each number is on the cube, as the turn that puts it there. Turning the cube back by as much brings it to the front. */
+const SIDES: Record<number, { x: number; y: number }> = { 1: { x: 0, y: 0 }, 2: { x: 90, y: 0 }, 3: { x: 0, y: 90 }, 4: { x: 0, y: -90 }, 5: { x: -90, y: 0 }, 6: { x: 0, y: 180 } }
 
-function Die({ value, delay, reduced }: { value: number; delay: number; reduced: boolean }) {
-  /* Tumbles through random faces, then lands on the one the server rolled —
-     everyone's screen settles on the same number. */
-  const [face, setFace] = useState(reduced ? value : 1 + Math.floor(Math.random() * 6))
-  useEffect(() => {
-    if (reduced) return
-    let ticks = 0
-    const timer = setInterval(() => {
-      ticks += 1
-      if (ticks >= 9) {
-        setFace(value)
-        clearInterval(timer)
-      } else setFace(1 + Math.floor(Math.random() * 6))
-    }, 85)
-    return () => clearInterval(timer)
-  }, [value, reduced])
-
+/** A die that really tumbles, and stops on the number the server rolled. */
+function Die({ value, place, reduced }: { value: number; place: number; reduced: boolean }) {
+  const end = { rotateX: -SIDES[value]!.x, rotateY: -SIDES[value]!.y }
   return (
-    <motion.svg
-      viewBox="0 0 100 100"
-      className="size-12 shrink-0 drop-"
-      initial={reduced ? false : { rotate: -220, y: -26, scale: 0.6 }}
-      animate={{ rotate: 0, y: 0, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 150, damping: 12, delay }}
-    >
-      <defs>
-        <linearGradient id="dieShade" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.14" />
-        </linearGradient>
-      </defs>
-      <rect x="6" y="6" width="88" height="88" rx="20" fill="#fafafa" />
-      <rect x="6" y="6" width="88" height="88" rx="20" fill="url(#dieShade)" />
-      {PIPS[face]!.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="8.5" fill={face === 1 ? '#e63946' : '#18181b'} />
-      ))}
-    </motion.svg>
+    <div className="size-13 shrink-0 [perspective:320px]">
+      <motion.div className="size-full" initial={reduced ? false : { y: -46 }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 190, damping: 9, delay: place * 0.12 }} style={{ transformStyle: 'preserve-3d' }}>
+        <motion.div className="relative size-full" style={{ transformStyle: 'preserve-3d' }} initial={reduced ? false : { rotateX: end.rotateX - 540 - place * 180, rotateY: end.rotateY + 450 }} animate={end} transition={{ duration: 1 + place * 0.15, ease: [0.15, 0.7, 0.25, 1] }}>
+          {Object.entries(SIDES).map(([side, turn]) => (
+            <svg key={side} viewBox="0 0 100 100" className="absolute inset-0 size-full" style={{ transform: `rotateY(${turn.y}deg) rotateX(${turn.x}deg) translateZ(1.6rem)`, backfaceVisibility: 'hidden' }}>
+              <rect width="100" height="100" rx="17" className="fill-hearts" />
+              {PIPS[Number(side)]!.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="9" className="fill-bone" />)}
+            </svg>
+          ))}
+        </motion.div>
+      </motion.div>
+    </div>
   )
 }
 
-function Dice({ values, reduced, who, verb }: { values: number[]; reduced: boolean; who: string; verb: string }) {
-  const done = useSettled(900, reduced)
-  const total = values.reduce((a, b) => a + b, 0)
+function Dice({ values, reduced, who }: { values: number[]; reduced: boolean; who: string }) {
+  const done = useSettled(1150, reduced)
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2">
-        {values.map((v, i) => (
-          <Die key={i} value={v} delay={i * 0.08} reduced={reduced} />
-        ))}
-      </div>
-      <Caption who={who} verb={verb} done={done} result={values.length > 1 ? `${values.join(' + ')} = ${total}` : String(total)} />
+      <div className="flex shrink-0 gap-3 px-1.5">{values.map((value, i) => <Die key={i} value={value} place={i} reduced={reduced} />)}</div>
+      <Caption line={`${who} rolled`} done={done} result={String(values.reduce((a, b) => a + b, 0))} />
     </>
   )
 }
 
-function Coin({ side, reduced, who, verb }: { side: 'heads' | 'tails'; reduced: boolean; who: string; verb: string }) {
+function Coin({ side, reduced, who }: { side: 'heads' | 'tails'; reduced: boolean; who: string }) {
   const done = useSettled(1300, reduced)
   /* An even number of half-turns lands heads-up; odd lands tails. */
   const turns = side === 'heads' ? 8 : 9
@@ -526,161 +511,102 @@ function Coin({ side, reduced, who, verb }: { side: 'heads' | 'tails'; reduced: 
     <>
       <div className="shrink-0 [perspective:500px]">
         <motion.div
-          className="relative size-12"
+          className="relative size-15"
           style={{ transformStyle: 'preserve-3d' }}
           initial={reduced ? false : { rotateX: 0, y: 0 }}
           animate={reduced ? { rotateX: side === 'heads' ? 0 : 180 } : { rotateX: turns * 180, y: [0, -46, 0] }}
           transition={{ duration: 1.3, ease: [0.2, 0.7, 0.3, 1] }}
         >
           {(['heads', 'tails'] as const).map((face) => (
-            <div
-              key={face}
-              className="absolute inset-0 grid place-items-center rounded-full title text-[1.15rem] text-amber-950"
-              style={{
-                background: 'radial-gradient(circle at 35% 30%, #ffe8a3, #f2b33d 55%, #b9771a)',
-                backfaceVisibility: 'hidden',
-                transform: face === 'tails' ? 'rotateX(180deg)' : undefined,
-              }}
-            >
-              {face === 'heads' ? '₹' : '★'}
+            <div key={face} className="absolute inset-0 grid place-items-center rounded-full bg-candle text-press shadow-[inset_0_0_0_0.28rem_rgb(0_0_0/0.16)]" style={{ backfaceVisibility: 'hidden', transform: face === 'tails' ? 'rotateX(180deg)' : undefined }}>
+              {face === 'heads' ? <Crown className="size-7 fill-current" /> : <Star className="size-7 fill-current" />}
             </div>
           ))}
         </motion.div>
       </div>
-      <Caption who={who} verb={verb} done={done} result={side === 'heads' ? 'Heads' : 'Tails'} />
+      <Caption line={`${who} flipped`} done={done} result={side === 'heads' ? 'Heads' : 'Tails'} />
     </>
   )
 }
 
 function Fortune({ text, reduced, who }: { text: string; reduced: boolean; who: string }) {
+  const done = useSettled(750, reduced)
   return (
     <>
-      <div className="relative h-10 w-14 shrink-0">
-        {/* The cookie cracks in two and the halves tip apart. */}
+      <div className="relative h-12 w-16 shrink-0">
+        {/* The cookie cracks in two around its slip of paper. */}
+        <motion.span className="absolute left-1/2 top-4 block h-4 w-9 -translate-x-1/2 rounded-[2px] bg-bone" initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ delay: reduced ? 0 : 0.4 }} />
         {[-1, 1].map((dir) => (
-          <motion.div
+          <motion.span
             key={dir}
-            className="absolute top-1 h-8 w-7 rounded-[50%_50%_45%_45%/70%_70%_30%_30%]"
-            style={{
-              left: dir < 0 ? 0 : '50%',
-              background: 'radial-gradient(circle at 40% 30%, #ffd89a, #e2a24c 60%, #b8742a)',
-              boxShadow: 'inset 0 -4px 8px rgba(0,0,0,.2)',
-            }}
-            initial={false}
-            animate={reduced ? {} : { x: [0, 0, dir * 6], rotate: [0, dir * -4, dir * 24], y: [0, -3, 2] }}
-            transition={{ duration: 0.8, times: [0, 0.35, 1], ease: 'easeOut' }}
+            className={cn('absolute top-1 block h-10 w-8 bg-[#e2a24c] shadow-[inset_0_-0.4rem_0_#c4843a]', dir < 0 ? 'left-0 rounded-[90%_12%_20%_70%]' : 'right-0 rounded-[12%_90%_70%_20%]')}
+            initial={reduced ? false : { x: 0, rotate: 0 }}
+            animate={{ x: reduced ? dir * 7 : [0, dir * -2, dir * 7], rotate: reduced ? dir * 16 : [0, dir * -5, dir * 16] }}
+            transition={{ duration: 0.7, times: reduced ? undefined : [0, 0.5, 1], ease: 'easeOut' }}
           />
         ))}
       </div>
-      <div className="min-w-0 text-left">
-        <p className="text-[0.95rem] font-semibold text-mist">{who} cracked a fortune</p>
-        <motion.p
-          className="max-w-[26rem] text-[1rem] italic leading-snug text-chalk"
-          initial={reduced ? false : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
-          animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
-          transition={{ delay: reduced ? 0 : 0.55, duration: 0.7, ease: 'easeOut' }}
-        >
-          “{text}”
-        </motion.p>
-      </div>
+      <Caption line={who === 'You' ? 'Your fortune' : `${who}’s fortune`} done={done} result={text} long />
     </>
   )
 }
 
 function EightBall({ question, text, reduced, who }: { question: string; text: string; reduced: boolean; who: string }) {
-  const done = useSettled(1000, reduced)
+  const done = useSettled(1100, reduced)
   return (
     <>
       <motion.div
-        className="relative grid size-14 shrink-0 place-items-center rounded-full"
-        style={{ background: 'radial-gradient(circle at 34% 28%, #55555e, #0b0b0d 62%)', boxShadow: '0 12px 26px -10px rgba(0,0,0,.8)' }}
-        animate={reduced ? {} : { x: [0, -6, 6, -5, 5, -2, 2, 0], rotate: [0, -8, 8, -6, 6, -2, 2, 0] }}
-        transition={{ duration: 0.85 }}
+        className="grid size-15 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_34%_26%,#6a6163,#0a0808_60%)] shadow-[0_0_0_1px_var(--color-line)]"
+        animate={reduced ? {} : { x: [0, -7, 7, -6, 6, -3, 3, 0], rotate: [0, -12, 12, -9, 9, -4, 4, 0] }}
+        transition={{ duration: 1 }}
       >
-        <motion.span
-          className="block size-6"
-          style={{ clipPath: 'polygon(50% 100%, 0 0, 100% 0)', background: 'linear-gradient(#3d5bff, #1c2fa8)' }}
-          initial={{ opacity: reduced ? 1 : 0 }}
-          animate={{ opacity: done ? 1 : 0 }}
-        />
+        <span className="grid size-8 place-items-center rounded-full bg-bone"><motion.span className="title text-[1.3rem] leading-none text-press" initial={false} animate={{ scale: done ? [1, 1.25, 1] : 1 }}>8</motion.span></span>
       </motion.div>
-      <div className="min-w-0 text-left">
-        <p className="truncate text-[0.95rem] font-semibold text-mist">
-          {question ? `${who}: “${question}”` : `${who} asked the 8-ball`}
-        </p>
-        <motion.p
-          className="title text-[1.3rem] leading-tight text-chalk"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: done ? 1 : 0 }}
-        >
-          {text}
-        </motion.p>
-      </div>
+      <Caption line={question ? `${who}: “${question}”` : `${who} asked the 8-ball`} done={done} result={text} long />
     </>
   )
 }
 
+/** How much shorter a thing lying on the board looks than one held up. */
+const FLAT = 0.62
+
+/** Spun on the board at everybody's feet, until it points at somebody. */
 function Bottle({ event, reduced, youId }: { event: ToyEvent & { toy: 'bottle' }; reduced: boolean; youId: string | null }) {
-  const stage = document.querySelector<HTMLElement>('[data-hub-stage]')?.getBoundingClientRect()
-  const cx = stage ? stage.left + stage.width / 2 : window.innerWidth / 2
-  /* On the floor between everyone, where a bottle would actually be spun. */
-  const cy = stage ? stage.top + stage.height * 0.84 : window.innerHeight * 0.7
+  const table = useTable()
   const target = useAnchor(event.target.id)
-  /* 0deg points straight up; aim the neck at the target's head. */
-  const aim = (Math.atan2(target.y - cy, target.x - cx) * 180) / Math.PI + 90
-  const final = event.turns * 360 + aim
-  const [done, setDone] = useState(reduced)
+  const done = useSettled(2600, reduced)
+  const length = Math.max(130, Math.min(200, table.tall * 0.42))
+  const at = { x: table.middle, y: table.feet - length * 0.28 }
+  /* 0deg points straight up. The aim is at their middle, and measured on the board, which is seen at a slant. */
+  const aim = (Math.atan2((target.y + target.h * 0.45 - at.y) / FLAT, target.x - at.x) * 180) / Math.PI + 90
   useEffect(() => {
-    if (reduced) return
-    const timer = setTimeout(() => setDone(true), 2600)
-    return () => clearTimeout(timer)
-  }, [reduced])
-  const name = event.target.id === youId ? 'You!' : `${event.target.name}!`
+    if (done) requestWave(event.target.id)
+  }, [done, event.target.id])
 
   return (
-    <>
-      <motion.div
-        className="absolute"
-        style={{ left: cx, top: cy, x: '-50%', y: '-50%' }}
-        initial={{ opacity: 0, scale: 0.7 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.9 }}
-      >
-        <motion.svg
-          viewBox="0 0 40 120"
-          width={46}
-          height={138}
-          initial={{ rotate: reduced ? aim : 0 }}
-          animate={{ rotate: final }}
-          transition={{ duration: reduced ? 0 : 2.6, ease: [0.12, 0.65, 0.2, 1] }}
-          style={{ filter: 'drop-shadow(0 12px 18px rgba(0,0,0,.55))' }}
-        >
-          <defs>
-            <linearGradient id="glass" x1="0" x2="1">
-              <stop offset="0" stopColor="#0d5c3a" />
-              <stop offset="0.45" stopColor="#2fa36b" />
-              <stop offset="1" stopColor="#0a4a2e" />
-            </linearGradient>
-          </defs>
-          <rect x="15" y="2" width="10" height="8" rx="2" fill="#c9a227" />
-          <path d="M16 10h8v22c0 6 10 12 10 24v54a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V56c0-12 10-18 10-24z" fill="url(#glass)" />
-          <path d="M11 60c0-6 2-10 5-13" stroke="#fff" strokeOpacity=".45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-          <rect x="8" y="70" width="24" height="26" rx="3" fill="#f4ecd8" opacity=".9" />
+    <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+      <div className="absolute" style={{ left: at.x, top: at.y, transform: `translate(-50%, -50%) scaleY(${FLAT})` }}>
+        <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.75),transparent)]" style={{ width: length * 1.5, height: length * 1.5 }} />
+        <motion.svg viewBox="0 0 40 120" height={length} width={length / 3} className="relative block overflow-visible" initial={{ rotate: reduced ? aim : 0 }} animate={{ rotate: event.turns * 360 + aim }} transition={{ duration: reduced ? 0 : 2.6, ease: [0.12, 0.65, 0.2, 1] }}>
+          <path d="M16 10h8v22c0 6 10 12 10 24v54a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V56c0-12 10-18 10-24z" className="fill-[#2c8a5b] stroke-bone" strokeWidth="2.5" strokeLinejoin="round" />
+          <rect x="15" y="1" width="10" height="10" rx="2" className="fill-candle stroke-bone" strokeWidth="2.5" />
+          <path d="M12 62c0-6 2-9 5-12" className="stroke-bone" strokeOpacity=".7" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <rect x="7.5" y="72" width="25" height="24" className="fill-bone" />
+          <path d="M20 91c-6-4-8-7-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 3-2 6-8 10z" className="fill-hearts" />
         </motion.svg>
-      </motion.div>
+      </div>
+      {/* Across their middle, where no result ever is and their face still shows. */}
       {done && (
-        <motion.div
-          className="absolute"
-          style={{ left: target.x, top: target.y - 10, x: '-50%', y: '-100%' }}
-          initial={{ opacity: 0, scale: 0.5, y: '-80%' }}
-          animate={{ opacity: 1, scale: 1, y: '-100%' }}
-          transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+        <motion.span
+          className="title absolute block whitespace-nowrap rounded-[0.9rem] bg-hearts px-5 py-2 text-[1.7rem] leading-tight text-bone max-sm:rounded-[0.65rem] max-sm:px-3 max-sm:py-1 max-sm:text-[1.15rem] shadow-[0_1rem_2rem_-0.6rem_#000]"
+          style={{ left: target.x, top: target.y + target.h * 0.5, x: '-50%', y: '-50%' }}
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 16 }}
         >
-          <span className="title block whitespace-nowrap rounded-full bg-bone px-5 py-2 text-[1.5rem] text-press">
-            {name}
-          </span>
-        </motion.div>
+          {event.target.id === youId ? 'You!' : `${event.target.name}!`}
+        </motion.span>
       )}
-    </>
+    </motion.div>
   )
 }

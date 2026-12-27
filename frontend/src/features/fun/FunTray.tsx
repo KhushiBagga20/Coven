@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 
 import { EMOTES, QUICK_EMOTES, THROWABLES, TOYS, throwById } from '@/features/fun/catalog'
 import { ThrowArt } from '@/features/fun/ThrowArt'
@@ -53,6 +53,9 @@ export function FunTray({ others, holding, onHold, onEmote, onThrow, onToy, onCl
 }) {
   const [tab, setTab] = useState<Tab>('emotes')
   const [question, setQuestion] = useState('')
+  const [asking, setAsking] = useState(false)
+  const ask = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (asking) ask.current?.focus() }, [asking])
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -76,9 +79,9 @@ export function FunTray({ others, holding, onHold, onEmote, onThrow, onToy, onCl
     >
       <div className="flex items-center gap-1.5">
         <div role="tablist" aria-label="Kind" className="flex gap-1.5">
-          {([['emotes', 'Emotes'], ['throw', 'Throw'], ['toys', 'Toys']] as const).map(([key, label]) => <button key={key} role="tab" type="button" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { setTab(key); onHold(null) }} className="choice min-h-9 px-3">{label}</button>)}
+          {([['emotes', 'Emotes'], ['throw', 'Throw'], ['toys', 'Toys']] as const).map(([key, label]) => <button key={key} role="tab" type="button" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { setTab(key); onHold(null); setAsking(false) }} className="choice min-h-9 px-3">{label}</button>)}
         </div>
-        <p className="ml-2 truncate text-mist max-sm:hidden">{tab === 'emotes' ? 'Keys 1 to 9 do the first nine' : tab === 'throw' && holding ? 'Now press whoever should get it' : ''}</p>
+        <p className="ml-2 truncate text-mist max-sm:hidden">{tab === 'emotes' ? 'Keys 1 to 9 do the first nine' : tab === 'throw' && holding ? 'Now press whoever should get it' : tab === 'toys' ? (asking ? 'Ask the 8-ball a yes or no question' : 'Everyone sees what you get') : ''}</p>
         <button type="button" onClick={onClose} aria-label="Close" className="btn btn-icon btn-quiet ml-auto size-9 min-h-9"><X aria-hidden className="size-5" /></button>
       </div>
       <div className="mt-1.5 flex h-13 items-center gap-1 overflow-x-auto [scrollbar-width:none]" data-lenis-prevent>
@@ -92,14 +95,18 @@ export function FunTray({ others, holding, onHold, onEmote, onThrow, onToy, onCl
           </>
         ) : THROWABLES.map((t) => <button key={t.id} type="button" onClick={() => (others.length === 1 ? onThrow(others[0]!.id, t.id) : onHold(t.id))} title={t.label} aria-label={`Throw ${t.label.toLowerCase()}${others.length === 1 ? ` at ${others[0]!.name}` : ''}`} className={cn(square, 'sm:flex-1')}><ThrowArt def={t} size={34} /></button>))}
 
-        {tab === 'toys' && TOYS.map((toy) => toy.id === 'eightball' ? (
-          <form key={toy.id} onSubmit={(event) => { event.preventDefault(); onToy('eightball', { question }); setQuestion('') }} className="flex min-w-60 flex-1 items-center gap-1.5">
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={140} aria-label="Ask the magic 8-ball a yes or no question" placeholder={`${toy.glyph} Ask the 8-ball`} className="field min-h-11" />
-            <button type="submit" className="btn">Shake</button>
+        {tab === 'toys' && (asking ? (
+          <form onSubmit={(event) => { event.preventDefault(); onToy('eightball', { question }); setQuestion('') }} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button type="button" onClick={() => setAsking(false)} aria-label="Back to the toys" className="btn btn-icon btn-quiet"><ArrowLeft aria-hidden className="size-5" /></button>
+            <input ref={ask} value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={140} aria-label="Ask the magic 8-ball a yes or no question" placeholder="Will I…?" className="field min-h-11 min-w-0 flex-1" />
+            <button type="submit" className="btn btn-main shrink-0">Shake it</button>
           </form>
-        ) : (
-          <button key={toy.id} type="button" title={toy.hint} onClick={() => onToy(toy.id, toy.id === 'dice' ? { count: 2 } : {})} className={chip}><span aria-hidden className="text-[1.35rem] leading-none">{toy.glyph}</span>{toy.label}</button>
-        ))}
+        ) : TOYS.map((toy) => (
+          <button key={toy.id} type="button" title={toy.hint} aria-label={toy.hint} onClick={() => (toy.id === 'eightball' ? setAsking(true) : onToy(toy.id, toy.id === 'dice' ? { count: 2 } : {}))} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-center rounded-[0.75rem] font-semibold transition-colors hover:bg-elevated sm:flex-row sm:gap-2.5 sm:bg-elevated sm:hover:bg-line">
+            <span aria-hidden className="text-[1.6rem] leading-none transition-[scale,rotate] duration-300 ease-(--spring) group-hover:-rotate-12 group-hover:scale-120 group-active:scale-90">{toy.glyph}</span>
+            <span className="text-[0.9rem] leading-tight sm:text-[1.05rem]">{toy.label}</span>
+          </button>
+        )))}
       </div>
     </motion.section>
   )

@@ -157,7 +157,7 @@ export function Table({ room, rooms, people, watching, door, onGo, onAbout, onPe
             <RoomMenu room={room} rooms={rooms} door={door} onAbout={onAbout} onPet={onPet} petName={petName} side="bottom" className="mx-auto flex w-full items-center justify-center gap-2 md:hidden"><Poster as="p" text={room.name} most={4.4} share={84} className="pb-1 text-hearts" /><ChevronDown aria-hidden className="size-6 shrink-0 text-mist" /></RoomMenu>
           </header>
           <span className="sr-only" role="status" aria-live="polite">{latest ? describe(latest, youId) : ''}</span>
-          <ul aria-label="At the table" className="relative mt-auto flex w-full flex-wrap items-end justify-center gap-y-1" style={{ columnGap: apart }}>
+          <ul data-hub-row aria-label="At the table" className="relative mt-auto flex w-full flex-wrap items-end justify-center gap-y-1" style={{ columnGap: apart }}>
             <AnimatePresence mode="popLayout" initial>
               {seated.flatMap((person, i) => [
                   i > 0 && i % across === 0 && <li key={`row-${i}`} aria-hidden className="h-0 basis-full" />,

@@ -69,11 +69,11 @@ export const THROWABLES: ThrowDef[] = [
 export type ToyDef = { id: string; glyph: string; label: string; hint: string }
 
 export const TOYS: ToyDef[] = [
-  { id: 'dice', glyph: '🎲', label: 'Roll dice', hint: 'Two dice, rolled for everyone' }, // toy
-  { id: 'coin', glyph: '🪙', label: 'Flip a coin', hint: 'Heads or tails' }, // toy
-  { id: 'bottle', glyph: '🍾', label: 'Spin the bottle', hint: 'Points at someone in the room' }, // toy
-  { id: 'fortune', glyph: '🥠', label: 'Fortune cookie', hint: 'Crack one open' }, // toy
-  { id: 'eightball', glyph: '🎱', label: 'Magic 8-ball', hint: 'Ask it anything' }, // toy
+  { id: 'dice', glyph: '🎲', label: 'Dice', hint: 'Roll two dice' }, // toy
+  { id: 'coin', glyph: '🪙', label: 'Coin', hint: 'Flip a coin' }, // toy
+  { id: 'bottle', glyph: '🍾', label: 'Bottle', hint: 'Spin the bottle' }, // toy
+  { id: 'fortune', glyph: '🥠', label: 'Fortune', hint: 'Open a fortune cookie' }, // toy
+  { id: 'eightball', glyph: '🎱', label: '8-ball', hint: 'Ask the magic 8-ball' }, // toy
 ]
 
 export const emoteById = (id: string) => EMOTES.find((e) => e.id === id)
