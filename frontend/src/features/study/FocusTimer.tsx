@@ -57,6 +57,27 @@ export function TimerChip({ timer, open, onOpen, wide }: { timer: Timer; open: b
   )
 }
 
+/** A sitting that's been started and not put away: counting, paused part of the way through, or just run out. */
+export const timerIsOn = ({ snapshot, remaining }: Timer) => !!snapshot && (snapshot.running || (remaining() > 0 && remaining() < snapshot.durations[snapshot.phase]))
+
+/** The clock at the table, for as long as there's a sitting on. */
+export function TableTimer({ timer, onOpen }: { timer: Timer; onOpen: () => void }) {
+  const { snapshot, remaining, send, connected } = timer
+  useTick(!!snapshot?.running)
+  if (!snapshot) return null
+  const left = remaining()
+  const over = left <= 0
+  const focus = snapshot.phase === 'focus'
+  return (
+    <span className={cn('flex max-w-full items-center rounded-[0.75rem]', focus && (snapshot.running || over) ? 'bg-diamonds text-bone' : 'bg-elevated text-chalk', !connected && 'opacity-50')}>
+      <button type="button" onClick={onOpen} title={connected ? 'Open Study' : 'Reconnecting'} className={cn('min-h-[2.85rem] rounded-[0.75rem] pl-4 font-semibold', over ? 'pr-4' : 'pr-1.5')}>
+        {over ? (focus ? 'Time for a break' : 'Break’s over') : <>{PHASE[snapshot.phase]}{!snapshot.running && ', paused'} <span className="title ml-1.5 text-[1.3rem] tabular-nums">{clock(left)}</span></>}
+      </button>
+      {!over && <button type="button" onClick={() => send({ action: snapshot.running ? 'pause' : 'start' })} aria-label={snapshot.running ? 'Pause the timer for everyone' : 'Carry on with the timer'} title={snapshot.running ? 'Pause for everyone' : 'Carry on'} className="grid size-11 shrink-0 place-items-center rounded-[0.75rem]">{snapshot.running ? <Pause aria-hidden className="size-4.5 fill-current" /> : <Play aria-hidden className="size-4.5 fill-current" />}</button>}
+    </span>
+  )
+}
+
 export function FocusTimer({ timer }: { timer: Timer }) {
   const { snapshot, remaining, send } = timer
   useTick(!!snapshot?.running)

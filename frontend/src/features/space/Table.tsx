@@ -18,6 +18,8 @@ import type { Room } from '@/features/rooms/api'
 import { arrange } from '@/features/space/arrange'
 import { RoomMenu } from '@/features/space/SpaceDock'
 import type { Door } from '@/features/space/useDoor'
+import { TableTimer, timerIsOn } from '@/features/study/FocusTimer'
+import { useStudyTimer } from '@/features/study/useStudyTimer'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import type { Character } from '@/lib/characters'
 import { calm, SPRING } from '@/lib/motion'
@@ -92,7 +94,10 @@ export function Table({ room, rooms, people, watching, door, onGo, onAbout, onPe
   const others = useMemo(() => people.filter((person) => !person.you).map(({ id, name }) => ({ id, name })), [people])
   const names = watching.map((viewer) => (viewer.id === youId ? 'You' : viewer.name))
   const viewers = names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} others`
-  const quiet = watching.length === 0 && (roomy || !song)
+  /* Study listens for itself while it's open; the table does the rest of the time. */
+  const timer = useStudyTimer(room.id, !covered)
+  const timing = timer.snapshot?.roomId === room.id && timerIsOn(timer)
+  const quiet = watching.length === 0 && (roomy || !song) && !timing
   const doing = (id: string) => {
     if (watching.some((viewer) => viewer.id === id)) return 'Watching'
     const hears = song && snapshot?.playing ? snapshot.listeners.find((one) => one.id === id) : undefined
@@ -140,6 +145,7 @@ export function Table({ room, rooms, people, watching, door, onGo, onAbout, onPe
                 {error ? <p role="alert" className="font-medium text-signal-bright">{error}</p>
                   : quiet ? <p className="max-md:mt-2">{others.length === 0 ? 'Just you so far. Pick something below, or send someone the link.' : 'Nothing on yet. Pick something below.'}</p> : (
                     <>
+                      {timing && <TableTimer timer={timer} onOpen={() => onGo('study')} />}
                       {watching.length > 0 && <button type="button" onClick={() => onGo('watch')} className="btn max-w-full"><span aria-hidden className="lit" /><span className="truncate">{viewers} {names.length === 1 && names[0] !== 'You' ? 'is' : 'are'} watching</span></button>}
                       {song && !roomy && <button type="button" onClick={() => onGo('music')} className="btn max-w-full"><span aria-hidden className="lit" /><span className="truncate">{snapshot?.playing ? 'On now' : 'Paused'}: {song.title}</span></button>}
                     </>

@@ -226,8 +226,11 @@ export function apply(
       break
   }
 
-  if (control.action !== 'open') state.seq += 1
-  state.by = { id: user.id, name: user.name, action: control.action }
+  /* Only looking at it isn't doing something to it: whoever started it still did. */
+  if (control.action !== 'open') {
+    state.seq += 1
+    state.by = { id: user.id, name: user.name, action: control.action }
+  }
 
   return snapshot(roomId)
 }
