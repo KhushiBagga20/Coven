@@ -144,7 +144,7 @@ export function LyricsPanel({
             const fade = { '--near': 0.36 * Math.max(0.5, 1 - Math.max(0, away - 1) * 0.12) } as CSSVars
             /* Instrumental gaps carry no words. Marked rather than skipped, because the pause is part of the song. */
             if (!line.text) return <div key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node as unknown as HTMLButtonElement }} aria-hidden className={cn('flex gap-3 py-4 transition-opacity duration-500', current ? 'opacity-100' : 'opacity-25')}>{[0, 1, 2].map((one) => <span key={one} className="size-3.5 rotate-45 rounded-[0.15rem] bg-hearts" />)}</div>
-            return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,3.7rem)] leading-[1.04]">{line.text}</button>
+            return <button key={`${line.at}-${at}`} ref={(node) => { lineRefs.current[at] = node }} type="button" onClick={() => { follow(); onSeek(line.at) }} aria-current={current ? 'true' : undefined} style={fade} className="word-line title text-[clamp(2rem,4.1vw,var(--words-most,3.7rem))] leading-[1.04]">{line.text}</button>
           })}
         </div>
       </div>

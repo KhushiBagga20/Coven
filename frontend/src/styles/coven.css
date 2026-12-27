@@ -125,7 +125,7 @@ select.field option { background: var(--color-deep); color: var(--color-chalk); 
 
 /* The record, big enough to be the room. */
 .disc-room { container-type: size; display: grid; place-items: center; flex: 1; min-height: 6rem; width: 100%; }
-.disc { --beat: 0; position: relative; display: grid; place-items: center; width: min(94cqh, 84cqw, 34rem); aspect-ratio: 1; border-radius: 50%; transform: scale(calc(1 + var(--beat) * 0.012)); will-change: transform; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.disc { --beat: 0; position: relative; display: grid; place-items: center; width: min(94cqh, 84cqw, var(--disc-most, 34rem)); aspect-ratio: 1; border-radius: 50%; transform: scale(calc(1 + var(--beat) * 0.012)); will-change: transform; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .disc-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, var(--tint) 52%, transparent); opacity: calc(0.34 + var(--beat) * 0.14); will-change: opacity; filter: blur(1.4rem); }
 .disc-vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle at center, #0b0909 0 2px, #1f1817 2px 3px); box-shadow: 0 2rem 4rem -1rem #000, inset 0 0 0 1px rgb(245 238 225 / 0.14); }
 /* The shine stays where the lamp is while the record goes round under it. */
@@ -223,6 +223,15 @@ a:hover > .lift, button:hover:not(:disabled) > .lift, .group:hover .lift, a:focu
 }
 
 .stage.song-ink { transition: padding-right 300ms cubic-bezier(0.22, 1, 0.36, 1), --tint 1.4s ease, --tint-2 1.4s ease, --tint-room 1.4s ease, --tint-room-2 1.4s ease; }
+
+/* The whole screen. `fill` is for phones that won't hand it over: it covers the page and the dock instead. */
+.stage-full { --disc-most: 50rem; --title-long: 4.4rem; --title-short: 6.4rem; --words-most: 5.4rem; inset: 0; background: var(--color-void); padding-bottom: env(safe-area-inset-bottom); }
+.stage-fill { z-index: 148; }
+/* Left alone, the buttons and the dark behind them go, and come back at a touch. */
+.stage-full .idles, .stage-full .floor-shade { transition: opacity 600ms ease; }
+.stage-idle { cursor: none; }
+.stage-idle .idles { opacity: 0; pointer-events: none; }
+.stage-idle .floor-shade { opacity: 0.45; }
 
 /* The loop, at the size of a letter. */
 .mobius-mark path:last-child { animation: mobius-run 1.5s linear infinite; }

@@ -35,7 +35,7 @@ export function Deck({ liked, onToggleLike, beside, onBeside, hasWords, selfId }
   const doing = [...listeners.filter((one) => one.singing).map((one) => `${one.id === selfId ? 'You’re' : `${one.name} is`} singing`), ...(recorders.length ? [`${recorders.map((one) => (one.id === selfId ? 'you' : one.name)).join(' and ')} recording`] : [])].join(', ')
   const note = trouble ?? (elsewhere ? 'Playing in your other tab. Press anywhere to hear it here.' : soundHeld && snapshot?.playing ? 'Tap anywhere to hear it.' : null)
   return (
-    <section aria-label="On now" className="relative z-10 mx-auto w-full max-w-[66rem] shrink-0 px-4 pb-3 sm:px-7">
+    <section aria-label="On now" className="idles relative z-10 mx-auto w-full max-w-[66rem] shrink-0 px-4 pb-3 sm:px-7">
       {/* Not a button: the song is already in step, only muted until the browser sees a touch. */}
       {note && <p role={trouble ? 'alert' : 'status'} className="mx-auto mb-1 w-fit rounded-[0.8rem] bg-press px-4 py-2 text-center font-semibold text-bone">{note}</p>}
       <SongTime />

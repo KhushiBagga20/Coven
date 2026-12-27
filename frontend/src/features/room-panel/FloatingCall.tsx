@@ -477,7 +477,7 @@ export function FloatingCall({
       onKeyDown={onKeyDown}
       style={{ width: size.width, height: size.height }}
       className={cn(
-        'group fixed left-0 top-0 z-[140] overflow-hidden rounded-[1rem] border-[0.3rem] border-bone bg-deep text-chalk shadow-[0_1rem_1.8rem_-0.6rem_#000] outline-none',
+        'group fixed left-0 top-0 z-[140] [:root:has(.stage-fill)_&]:z-[149] overflow-hidden rounded-[1rem] border-[0.3rem] border-bone bg-deep text-chalk shadow-[0_1rem_1.8rem_-0.6rem_#000] outline-none',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk',
         /* No transition while dragging — the finger is the animation. It is
            only wanted for the snap afterwards, and for resizing. */
